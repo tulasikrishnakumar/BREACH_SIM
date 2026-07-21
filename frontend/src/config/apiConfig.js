@@ -8,42 +8,48 @@
  * 1. import.meta.env.VITE_API_BASE_URL (e.g. "https://breach-simu-api.onrender.com")
  * 2. Fallback to current window location in development/local mode
  */
+const sanitizeUrl = (url) => {
+  if (!url) return url;
+  // Fix legacy / misspelled Render backend URL
+  return url.replace("breach-simu-api.onrender.com", "breach-simu.onrender.com").trim().replace(/\/+$/, "");
+};
+
 export const getApiBaseUrl = () => {
   const envUrl = import.meta.env.VITE_API_BASE_URL;
   if (envUrl && envUrl.trim() !== "") {
-    return envUrl.trim().replace(/\/+$/, "");
+    return sanitizeUrl(envUrl);
   }
   if (typeof window !== "undefined") {
+    // If running on Vercel, fallback directly to Render backend
+    if (window.location.host.includes("vercel.app")) {
+      return "https://breach-simu.onrender.com";
+    }
     return `${window.location.protocol}//${window.location.host}`;
   }
-  return "http://localhost:8000";
+  return "https://breach-simu.onrender.com";
 };
 
-/**
- * Resolves the backend WebSocket URL endpoint.
- * Priorities:
- * 1. import.meta.env.VITE_WS_BASE_URL (e.g. "wss://breach-simu-api.onrender.com/ws")
- * 2. Derived from VITE_API_BASE_URL
- * 3. Fallback to current window location
- */
 export const getWsBaseUrl = () => {
   const envWsUrl = import.meta.env.VITE_WS_BASE_URL;
   if (envWsUrl && envWsUrl.trim() !== "") {
-    return envWsUrl.trim().replace(/\/+$/, "");
+    return sanitizeUrl(envWsUrl);
   }
 
   const envApiUrl = import.meta.env.VITE_API_BASE_URL;
   if (envApiUrl && envApiUrl.trim() !== "") {
-    const cleanUrl = envApiUrl.trim().replace(/\/+$/, "");
+    const cleanUrl = sanitizeUrl(envApiUrl);
     const wsProtocol = cleanUrl.startsWith("https") ? "wss:" : "ws:";
     const host = cleanUrl.replace(/^https?:\/\//, "");
     return `${wsProtocol}//${host}/ws`;
   }
 
   if (typeof window !== "undefined") {
+    if (window.location.host.includes("vercel.app")) {
+      return "wss://breach-simu.onrender.com/ws";
+    }
     const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     return `${wsProtocol}//${window.location.host}/ws`;
   }
 
-  return "ws://localhost:8000/ws";
+  return "wss://breach-simu.onrender.com/ws";
 };
