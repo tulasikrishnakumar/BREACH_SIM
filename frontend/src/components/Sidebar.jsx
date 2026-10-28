@@ -2,7 +2,8 @@ import { Link, useLocation } from "react-router-dom";
 import { useContext, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useSecurity } from "../context/SecurityContext";
-import { LayoutDashboard, LogOut, X, ServerCrash, Crosshair, AlertCircle, Box, Cpu, User } from "lucide-react";
+import { LayoutDashboard, LogOut, X, ServerCrash, Crosshair, AlertCircle, Box, Cpu, User, FileText } from "lucide-react";
+import { getApiBaseUrl } from "../config/apiConfig";
 import ConfirmModal from "./ConfirmModal";
 
 export default function Sidebar({ isOpen, setIsOpen }) {
@@ -67,8 +68,24 @@ export default function Sidebar({ isOpen, setIsOpen }) {
           })}
         </div>
 
-        {/* Sidebar Footer - Sign Out */}
-        <div className="mt-auto border-t border-[#253040] p-4">
+        {/* Sidebar Footer - Platform Docs & Sign Out */}
+        <div className="mt-auto border-t border-[#253040] p-4 flex flex-col gap-2">
+          <a
+            href={`${getApiBaseUrl()}/docs-pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-between px-3 py-2 bg-slate-900/40 border border-cyan-500/30 hover:border-cyan-400 hover:bg-cyan-500/10 text-cyan-300 hover:text-cyan-200 text-[13px] font-semibold transition-all cursor-pointer rounded-sm group"
+            title="Download RoBlockSec Technical Audit Documentation (PDF)"
+          >
+            <div className="flex items-center gap-2.5">
+              <FileText size={14} className="shrink-0 text-cyan-400 group-hover:scale-110 transition-transform" />
+              <span>Platform Docs</span>
+            </div>
+            <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              PDF
+            </span>
+          </a>
+
           <button
             onClick={() => setShowSignOutModal(true)}
             className="w-full flex items-center gap-3 px-3 py-2 bg-slate-900/30 border border-slate-700/30 hover:border-red-500 hover:bg-red-500/10 text-slate-400 hover:text-red-500 text-[13px] font-semibold transition-all cursor-pointer rounded-sm"

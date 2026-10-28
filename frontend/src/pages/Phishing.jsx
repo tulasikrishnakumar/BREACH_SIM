@@ -4,7 +4,7 @@ import API from "../services/api";
 import { getWsBaseUrl } from "../config/apiConfig";
 import { Chart as ArcChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
-import { Crosshair, ShieldAlert, FileSpreadsheet, Send, TerminalSquare, LayoutGrid, Download, History, Trash2, Sliders, Eye } from "lucide-react";
+import { Crosshair, ShieldAlert, FileSpreadsheet, Send, TerminalSquare, LayoutGrid, Download, History, Trash2, Sliders, Eye, Plus, Copy, ExternalLink } from "lucide-react";
 
 import CustomSelect from '../components/CustomSelect';
 import ConfirmModal from '../components/ConfirmModal';
@@ -41,7 +41,21 @@ export default function Phishing() {
     sessionStorage.setItem("phish_template", template);
   }, [emails, subject, campaignName, template]);
 
-   const [logs, setLogs] = useState([]);
+  const [logs, setLogs] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem("phish_logs");
+      return saved ? JSON.parse(saved) : [];
+    } catch (_) {
+      return [];
+    }
+  });
+
+  // Persist Phishing terminal logs across reloads
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("phish_logs", JSON.stringify(logs.slice(0, 100)));
+    } catch (_) {}
+  }, [logs]);
   const [campaignId, setCampaignId] = useState("");
   const [notification, setNotification] = useState(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -60,23 +74,29 @@ export default function Phishing() {
       .catch((err) => console.error("Summary Sync Error:", err));
   }, [campaignId, isPreviewOpen]);
 
+  // Load campaigns on mount
   useEffect(() => {
-    API.get("/dashboard/campaigns").then((res) => {
-      setCampaigns(res.data);
-      if (!campaignId) {
-        const active = res.data.find(c => c.status === "active");
-        if (active) {
-          setCampaignId(active.id);
-        } else {
-          setCampaignId("");
+    API.get("/dashboard/campaigns")
+      .then((res) => {
+        setCampaigns(res.data);
+        if (!campaignId) {
+          const active = res.data.find(c => c.status === "active");
+          if (active) {
+            setCampaignId(active.id);
+          } else if (res.data.length > 0) {
+            setCampaignId(res.data[0].id);
+          }
         }
-      }
-    });
+      })
+      .catch((err) => console.error("Campaigns load error:", err));
+  }, []);
 
+  // Sync campaign user details whenever campaignId changes
+  useEffect(() => {
     if (campaignId) {
       API.get(`/dashboard/phishing/${campaignId}/details`)
         .then((res) => {
-          setUsers(res.data);
+          setUsers(res.data || []);
           // Set target emails list based on the targets from this campaign
           if (res.data && res.data.length > 0) {
             setEmails(res.data.map(u => u.email));
@@ -84,63 +104,94 @@ export default function Phishing() {
         })
         .catch((err) => console.error("Sync Error:", err));
     }
+  }, [campaignId]);
 
-    const ws = new WebSocket(getWsBaseUrl());
+  // Live WebSocket Breach Stream
+  useEffect(() => {
+    let ws = null;
+    let isCurrent = true;
 
-    ws.onopen = () => {
-      console.log("📡 Breach Stream Connected");
-    };
+    try {
+      ws = new WebSocket(getWsBaseUrl());
 
-    ws.onerror = () => {
-      // Handle socket error gracefully
-    };
+      ws.onopen = () => {
+        if (isCurrent) console.log("📡 Breach Stream Connected");
+      };
 
-    ws.onmessage = (event) => {
-      try {
-        const message = JSON.parse(event.data);
-        const time = new Date().toLocaleTimeString();
+      ws.onerror = () => {
+        // Handle socket error gracefully
+      };
 
-        const logEntry = `[${time}] ${message.type.toUpperCase()} → ${message.email || message.tracking_id}`;
-        setLogs((prev) => [logEntry, ...prev]);
+      ws.onmessage = (event) => {
+        if (!isCurrent) return;
+        try {
+          const message = JSON.parse(event.data);
+          const time = new Date().toLocaleTimeString();
 
-        setUsers((prev) => {
-          let updated = [...prev];
-          let userIndex = updated.findIndex((u) => u.tracking_id === message.tracking_id || u.email === message.email);
-
-          if (userIndex !== -1) {
-            if (message.type === "sent") updated[userIndex].sent = true;
-            if (message.type === "opened") updated[userIndex].opened = true;
-            if (message.type === "clicked") updated[userIndex].clicked = true;
-            if (message.type === "submitted") {
-              updated[userIndex].submitted = true;
-              updated[userIndex].capturedUsername = message.email; 
-              updated[userIndex].password = message.password;
-              updated[userIndex].opened = true;
-              updated[userIndex].clicked = true;
-            }
+          const logEntry = `[${time}] ${message.type.toUpperCase()} → ${message.email || message.tracking_id}`;
+          if (message.type === "sent" && message.link) {
+            setLogs((prev) => [`[${time}] LINK → ${message.link}`, logEntry, ...prev]);
           } else {
-            updated.push({
-              email: message.email || "unknown",
-              sent: message.type === "sent",
-              opened: message.type === "opened",
-              clicked: message.type === "clicked",
-              submitted: message.type === "submitted",
-              capturedUsername: message.type === "submitted" ? message.email : "",
-              password: message.password || "",
-              tracking_id: message.tracking_id
-            });
+            setLogs((prev) => [logEntry, ...prev]);
           }
-          return [...updated];
-        });
-      } catch (e) {
-        console.error("WS Packet Error:", e);
-      }
-    };
+
+          setUsers((prev) => {
+            let updated = [...prev];
+            let userIndex = updated.findIndex((u) => u.tracking_id === message.tracking_id || u.email === message.email);
+
+            if (userIndex !== -1) {
+              if (message.type === "sent") {
+                updated[userIndex].sent = true;
+                if (message.link) updated[userIndex].link = message.link;
+              }
+              if (message.type === "opened") updated[userIndex].opened = true;
+              if (message.type === "clicked") updated[userIndex].clicked = true;
+              if (message.type === "submitted") {
+                updated[userIndex].submitted = true;
+                updated[userIndex].capturedUsername = message.email; 
+                updated[userIndex].password = message.password;
+                updated[userIndex].opened = true;
+                updated[userIndex].clicked = true;
+              }
+            } else {
+              updated.push({
+                email: message.email || "unknown",
+                sent: message.type === "sent",
+                opened: message.type === "opened",
+                clicked: message.type === "clicked",
+                submitted: message.type === "submitted",
+                capturedUsername: message.type === "submitted" ? message.email : "",
+                password: message.password || "",
+                tracking_id: message.tracking_id
+              });
+            }
+            return [...updated];
+          });
+        } catch (e) {
+          console.error("WS Packet Error:", e);
+        }
+      };
+    } catch (e) {
+      console.warn("WebSocket init error:", e);
+    }
 
     return () => {
-      ws.close();
+      isCurrent = false;
+      if (ws) {
+        ws.onopen = null;
+        ws.onerror = null;
+        ws.onmessage = null;
+        ws.onclose = null;
+        if (ws.readyState === WebSocket.OPEN) {
+          try { ws.close(); } catch (_) {}
+        } else if (ws.readyState === WebSocket.CONNECTING) {
+          ws.onopen = () => {
+            try { ws.close(); } catch (_) {}
+          };
+        }
+      }
     };
-  }, [campaignId]);
+  }, []);
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
@@ -156,14 +207,59 @@ export default function Phishing() {
     reader.readAsArrayBuffer(file);
   };
 
+  const startNewCampaign = () => {
+    setCampaignId("");
+    setCampaignName("");
+    setEmails([]);
+    setSubject("");
+    setTemplate("security");
+    setUsers([]);
+    sessionStorage.removeItem("phish_emails");
+    sessionStorage.removeItem("phish_subject");
+    sessionStorage.removeItem("phish_campaignName");
+    sessionStorage.removeItem("phish_template");
+    setNotification({
+      type: "info",
+      title: "New Campaign Draft",
+      message: "Form unlocked. You can now configure and launch a new campaign."
+    });
+  };
+
+  const cloneIntoNewCampaign = () => {
+    setCampaignId(""); // Disconnect from old campaign ID so backend creates a brand new one
+    setCampaignName(prev => prev ? `${prev} (Copy)` : "New Phishing Campaign");
+    setNotification({
+      type: "info",
+      title: "Draft Created",
+      message: "Target emails and subject copied. Edit fields and click Launch to deploy."
+    });
+  };
+
   const sendEmails = async () => {
     if (isSending) return;
+    if (!campaignName.trim()) {
+      setNotification({
+        type: "error",
+        title: "Missing Campaign Name",
+        message: "Please enter a Campaign Name before launching."
+      });
+      return;
+    }
+    const validEmails = emails.filter(e => e && e.trim().includes("@"));
+    if (validEmails.length === 0) {
+      setNotification({
+        type: "error",
+        title: "Missing Target Emails",
+        message: "Please provide at least one valid email address."
+      });
+      return;
+    }
     setIsSending(true);
     try {
       const res = await API.post("/phishing/send", {
-        emails,
-        subject,
-        campaign_name: campaignName,
+        emails: validEmails,
+        subject: subject.trim() || "Urgent: Security Notice",
+        campaign_name: campaignName.trim(),
         template,
         campaign_id: campaignId ? parseInt(campaignId) : null,
       });
@@ -179,10 +275,13 @@ export default function Phishing() {
         message: "Breach social engineering simulation launched successfully."
       });
     } catch (err) {
+      console.error(err);
+      const detail = err.response?.data?.detail;
+      const errorMsg = typeof detail === "string" ? detail : (err.response?.data?.message || err.message || "Failed to deploy the social engineering simulation. Check parameters.");
       setNotification({
         type: "error",
         title: "Deployment Failed",
-        message: "Failed to deploy the social engineering simulation. Check parameters."
+        message: errorMsg
       });
     } finally {
       setIsSending(false);
@@ -200,14 +299,15 @@ export default function Phishing() {
       setNotification({
         type: "success",
         title: "Simulation Stopped",
-        message: "Phishing campaign has been stopped successfully."
+        message: "Phishing campaign has been stopped. You can now launch a new campaign."
       });
     } catch (err) {
       console.error(err);
+      const detail = err.response?.data?.detail;
       setNotification({
         type: "error",
         title: "Stop Failed",
-        message: "Failed to stop the campaign. Try again."
+        message: typeof detail === "string" ? detail : "Failed to stop the campaign. Try again."
       });
     }
   };
@@ -460,16 +560,25 @@ export default function Phishing() {
                 <History className="text-purple-400" size={16} />
                 <h2 className="text-xs font-bold uppercase text-white tracking-wider">Campaign History</h2>
               </div>
-              <button 
-                onClick={() => {
-                  if (activeCampaign) return;
-                  setIsManagerOpen(true);
-                }}
-                disabled={!!activeCampaign}
-                className={`flex items-center gap-1.5 text-[10px] font-bold transition-colors uppercase border px-2 py-1 rounded bg-blue-500/5 ${activeCampaign ? 'text-gray-500 border-gray-700/50 bg-transparent cursor-not-allowed' : 'text-blue-400 hover:text-blue-300 border-blue-500/20 cursor-pointer animate-pulse hover:animate-none'}`}
-              >
-                <Sliders size={10} /> Manage
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={startNewCampaign}
+                  className="flex items-center gap-1 text-[10px] font-bold transition-colors uppercase border px-2 py-1 rounded bg-blue-500/10 text-blue-400 hover:text-blue-300 border-blue-500/30 cursor-pointer"
+                  title="Create New Campaign"
+                >
+                  <Plus size={10} /> New
+                </button>
+                <button 
+                  onClick={() => {
+                    if (activeCampaign) return;
+                    setIsManagerOpen(true);
+                  }}
+                  disabled={!!activeCampaign}
+                  className={`flex items-center gap-1.5 text-[10px] font-bold transition-colors uppercase border px-2 py-1 rounded bg-blue-500/5 ${activeCampaign ? 'text-gray-500 border-gray-700/50 bg-transparent cursor-not-allowed' : 'text-blue-400 hover:text-blue-300 border-blue-500/20 cursor-pointer animate-pulse hover:animate-none'}`}
+                >
+                  <Sliders size={10} /> Manage
+                </button>
+              </div>
             </div>
             <CustomSelect 
               value={campaignId}
@@ -491,7 +600,7 @@ export default function Phishing() {
                 }
               }}
               options={[
-                { value: "", label: "-- Select Past Campaign --" },
+                { value: "", label: "➕ Create New Campaign (Draft)" },
                 ...campaigns.map(c => ({
                   value: String(c.id),
                   label: `${c.name || `Campaign #${c.id}`} (Status: ${c.status})`
@@ -499,18 +608,66 @@ export default function Phishing() {
               ]}
             />
             {activeCampaign && (
-              <p className="text-[10px] text-amber-500 mt-2 font-mono">
-                ⚠️ Active simulation running. Stop it to switch campaigns.
-              </p>
+              <div className="mt-2.5 p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                  <span className="text-[10px] text-emerald-400 font-mono font-bold">
+                    LIVE: Campaign #{activeCampaign.id} ({activeCampaign.name || "Active"}) is currently running.
+                  </span>
+                </div>
+                <button
+                  onClick={() => stopCampaign(activeCampaign.id)}
+                  className="px-2 py-0.5 bg-red-600 hover:bg-red-500 text-white rounded text-[9px] font-bold uppercase tracking-wider cursor-pointer transition-all"
+                  title="Stop this running simulation"
+                >
+                  Stop
+                </button>
+              </div>
             )}
           </div>
 
           {/* Setup New Attack */}
           <div className="bg-[#111827] p-6 rounded-xl border border-white/5">
-            <div className="flex items-center gap-3 border-b border-white/5 pb-3 mb-4">
-              <ShieldAlert className="text-blue-400" size={16} />
-              <h2 className="text-xs font-bold uppercase text-white tracking-wider">Setup Campaign</h2>
+            <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-4">
+              <div className="flex items-center gap-3">
+                <ShieldAlert className="text-blue-400" size={16} />
+                <h2 className="text-xs font-bold uppercase text-white tracking-wider">
+                  {isViewingInactive ? "Campaign Details" : "Setup Campaign"}
+                </h2>
+              </div>
+              {isViewingInactive && (
+                <button
+                  onClick={startNewCampaign}
+                  className="flex items-center gap-1 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded transition-all cursor-pointer shadow-xs"
+                >
+                  <Plus size={12} /> New Campaign
+                </button>
+              )}
             </div>
+
+            {isViewingInactive && (
+              <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-amber-400 text-[11px] font-mono">
+                  ⚠️ Viewing stopped campaign <strong>{selectedCampaign?.name || `#${campaignId}`}</strong> (Read-only).
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    onClick={cloneIntoNewCampaign}
+                    className="text-[10px] font-bold uppercase bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 px-2 py-1 rounded cursor-pointer transition-all"
+                    title="Reuse targets and subject for a new campaign"
+                  >
+                    Copy to New
+                  </button>
+                  <button
+                    onClick={startNewCampaign}
+                    className="text-[10px] font-bold uppercase bg-blue-600 hover:bg-blue-500 text-white px-2 py-1 rounded cursor-pointer transition-all"
+                  >
+                    Start New
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="space-y-4">
               <div>
                 <label className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1.5 block">Campaign Name</label>
@@ -575,46 +732,46 @@ export default function Phishing() {
             </div>
 
             <div className="flex gap-3 mt-4">
+              {isViewingInactive ? (
+                <div className="flex gap-2 flex-1">
+                  <button 
+                    onClick={startNewCampaign}
+                    className="flex-1 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                  >
+                    <Plus size={14} /> Start New Campaign
+                  </button>
+                  <button 
+                    onClick={cloneIntoNewCampaign}
+                    className="px-3 py-3 bg-[var(--bg-elevated)] hover:bg-[var(--accent-dim)] border border-[var(--border-bright)] text-[var(--text-primary)] hover:text-cyan-400 rounded-lg font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+                    title="Reuse these target emails and subject to launch a new campaign"
+                  >
+                    <Copy size={13} /> Copy Draft
+                  </button>
+                </div>
+              ) : activeCampaign && String(activeCampaign.id) === String(campaignId) ? (
+                <button 
+                  onClick={() => stopCampaign(activeCampaign.id)}
+                  className="flex-1 py-3 bg-red-600 hover:bg-red-500 text-white rounded-lg font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                >
+                  ✕ Stop Active Simulation
+                </button>
+              ) : (
+                <button 
+                  onClick={sendEmails} 
+                  disabled={isSending}
+                  className={`flex-1 py-3 rounded-lg font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isSending ? 'bg-blue-800 text-white cursor-not-allowed opacity-75' : 'bg-blue-600 hover:bg-blue-500 text-white shadow-md'}`}
+                >
+                  <Send size={14} /> {isSending ? "Deploying Simulation..." : "Launch Campaign"}
+                </button>
+              )}
               <button 
-                onClick={sendEmails} 
-                disabled={isSending || isViewingInactive}
-                className={`flex-1 py-3 rounded-lg font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer ${isSending ? 'bg-blue-800 text-white cursor-not-allowed opacity-75' : isViewingInactive ? 'bg-gray-800 text-gray-400 border border-gray-700/50 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-500 text-white'}`}
-              >
-                {isViewingInactive ? (
-                  <>Locked</>
-                ) : (
-                  <>
-                    <Send size={14} /> {isSending ? "Sending..." : "Send"}
-                  </>
-                )}
-              </button>
-              <button 
-                onClick={() => {
-                  setCampaignId("");
-                  setCampaignName("");
-                  setEmails([]);
-                  setSubject("");
-                  setTemplate("security");
-                  setUsers([]);
-                  sessionStorage.removeItem("phish_emails");
-                  sessionStorage.removeItem("phish_subject");
-                  sessionStorage.removeItem("phish_campaignName");
-                  sessionStorage.removeItem("phish_template");
-                }}
+                onClick={startNewCampaign}
                 className="px-4 py-3 bg-[var(--bg-elevated)] hover:bg-[var(--accent-dim)] border border-[var(--border-bright)] text-[var(--text-primary)] hover:text-red-500 rounded-lg font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                title="Reset fields to empty draft"
               >
                 Reset
               </button>
             </div>
-            {campaignId && campaigns.find(c => String(c.id) === String(campaignId))?.status === "active" && (
-              <button 
-                onClick={() => stopCampaign(campaignId)} 
-                style={{ color: '#ffffff' }}
-                className="w-full bg-red-600 hover:bg-red-500 border border-transparent py-3 rounded-lg font-bold uppercase tracking-wider text-xs text-white transition-all flex items-center justify-center gap-1.5 mt-2 cursor-pointer"
-              >
-                ✕ Stop Simulation
-              </button>
-            )}
           </div>
         </div>
 
@@ -645,7 +802,20 @@ export default function Phishing() {
                   )}
                   {users.map((u, i) => (
                     <tr key={i} className="hover:bg-white/5 transition-colors">
-                      <td className="py-3 pl-3 font-mono text-blue-400 text-xs">{u.email}</td>
+                      <td className="py-3 pl-3 font-mono text-blue-400 text-xs">
+                        <div>{u.email}</div>
+                        {u.link && (
+                          <a
+                            href={u.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] text-cyan-400 hover:text-cyan-300 underline mt-1"
+                            title="Open simulated phishing landing link directly"
+                          >
+                            <ExternalLink size={10} /> Test Attack Link
+                          </a>
+                        )}
+                      </td>
                       <td className="py-3 text-center">
                         <span className={`inline-flex h-2 w-2 rounded-full ${u.sent || u.opened || u.clicked || u.submitted ? 'bg-blue-500' : 'bg-gray-700'}`}></span>
                       </td>
@@ -669,7 +839,21 @@ export default function Phishing() {
           <div className="bg-[#030712] p-6 rounded-xl border border-white/5 h-[230px] flex flex-col">
             <div className="text-[10px] font-black text-white uppercase tracking-widest mb-3 border-b border-white/5 pb-2 flex justify-between items-center">
               <span className="flex items-center gap-1.5"><TerminalSquare size={14} className="text-emerald-500"/> Intel Output Feed</span>
-              <span className="text-emerald-500 animate-pulse font-mono text-[9px] bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">LIVE_CAP</span>
+              <div className="flex items-center gap-2">
+                {logs.length > 0 && (
+                  <button 
+                    onClick={() => {
+                      setLogs([]);
+                      try { sessionStorage.removeItem("phish_logs"); } catch (_) {}
+                    }}
+                    className="text-[9px] font-mono text-gray-400 hover:text-red-400 bg-white/5 hover:bg-red-500/10 px-2 py-0.5 rounded border border-white/10 hover:border-red-500/30 transition-all cursor-pointer"
+                    title="Clear Terminal Feed"
+                  >
+                    Clear
+                  </button>
+                )}
+                <span className="text-emerald-500 animate-pulse font-mono text-[9px] bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">LIVE_CAP</span>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto font-mono text-emerald-400 text-xs space-y-1 pr-2 scrollbar-thin scrollbar-thumb-white/10">
               {logs.length === 0 && <div className="text-gray-600 italic">// Awaiting simulation capture...</div>}
@@ -957,7 +1141,7 @@ export default function Phishing() {
                     setCampaignName("All Previous Campaigns");
                     setSubject("Integrated Audits");
                     setTemplate("security");
-                  } else if (targetId.includes(",")) {
+                  } else if (String(targetId).includes(",")) {
                     setCampaignName("Selected Campaigns");
                     setSubject("Selected Audits");
                     setTemplate("security");
@@ -983,7 +1167,7 @@ export default function Phishing() {
                       const link = document.createElement('a');
                       link.href = url;
                       const companyName = (user?.name || "audit").replace(/\s+/g, "_").toLowerCase();
-                      const safeCampaignStr = targetId.replace(/,/g, "_");
+                      const safeCampaignStr = String(targetId).replace(/,/g, "_");
                       link.setAttribute('download', `roblocksec_phishing_${companyName}_campaign_${safeCampaignStr}.pdf`);
                       document.body.appendChild(link);
                       link.click();
@@ -1014,7 +1198,7 @@ export default function Phishing() {
         type="phishing"
         data={{
           campaignId: campaignId,
-          campaignName: campaignId === "all" ? "All Previous Campaigns" : campaignId.includes(",") ? "Selected Campaigns" : (campaigns.find(c => c.id === parseInt(campaignId))?.name || "Tactical Phishing Simulation"),
+          campaignName: campaignId === "all" ? "All Previous Campaigns" : String(campaignId || "").includes(",") ? "Selected Campaigns" : (campaigns.find(c => String(c.id) === String(campaignId))?.name || "Tactical Phishing Simulation"),
           subject: subject,
           template: template,
           users: users,

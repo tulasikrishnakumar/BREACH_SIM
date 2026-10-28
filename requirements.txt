@@ -15,3 +15,5 @@ python-jose[cryptography]
 python-multipart
 requests
 scapy
+websockets
+pefile

@@ -87,34 +87,54 @@ def get_template(template_id, name, link):
 
 # ---------- SEND (sync + async wrapper) ----------
 
+def _log_mock_link(to_email, subject, html_content):
+    import re
+    print(f"    To: {to_email}")
+    print(f"    Subject: {subject}")
+    links = re.findall(r'href=["\'](http[s]?://[^"\']+)["\']', html_content)
+    if links:
+        print(f"    Simulation Click Link: {links[0]}")
+    else:
+        print("    No links found in HTML content.")
+
 def send_email(to_email, subject, html_content):
     msg = MIMEMultipart()
-    msg["From"] = formataddr(("RoblockSec", EMAIL or "mock@simulation.local"))
+    msg["From"] = formataddr(("RoblockSec Security Alert", EMAIL or "security@simulation.local"))
     msg["To"] = to_email
     msg["Subject"] = subject
     msg.attach(MIMEText(html_content, "html"))
 
+    if not EMAIL or not PASSWORD:
+        print(f"[-] SMTP credentials not configured. Mock-delivering email for {to_email}:")
+        _log_mock_link(to_email, subject, html_content)
+        return
+
+    delivered = False
+    # Attempt 1: Port 587 (STARTTLS)
     try:
-        if not EMAIL or not PASSWORD:
-            raise smtplib.SMTPException("SMTP credentials not configured. Falling back to mock delivery.")
-        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
+        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT or 587, timeout=12)
         server.starttls()
         server.login(EMAIL, PASSWORD)
         server.send_message(msg)
         server.quit()
-        print(f"[+] Phishing email successfully sent to {to_email} via SMTP.")
-    except Exception as e:
-        print(f"[!] SMTP Delivery failed for {to_email}: {e}")
-        print("[-] FALLBACK: Mock-delivering email. See details below:")
-        print(f"    To: {to_email}")
-        print(f"    Subject: {subject}")
-        # Find click link in html content to make testing/clicks easy
-        import re
-        links = re.findall(r'href=["\'](http[s]?://[^"\']+)["\']', html_content)
-        if links:
-            print(f"    Simulation Click Link: {links[0]}")
-        else:
-            print("    No links found in HTML content.")
+        delivered = True
+        print(f"[+] Phishing email successfully sent to {to_email} via SMTP (Port 587).")
+    except Exception as e1:
+        print(f"[!] SMTP Port 587 failed ({e1}). Attempting automatic fallback to Port 465 SSL...")
+        # Attempt 2: Port 465 (SSL fallback)
+        try:
+            server_ssl = smtplib.SMTP_SSL(SMTP_SERVER, 465, timeout=12)
+            server_ssl.login(EMAIL, PASSWORD)
+            server_ssl.send_message(msg)
+            server_ssl.quit()
+            delivered = True
+            print(f"[+] Phishing email successfully sent to {to_email} via SMTP SSL (Port 465).")
+        except Exception as e2:
+            print(f"[!] SMTP Port 465 fallback also failed: {e2}")
+
+    if not delivered:
+        print(f"[-] FALLBACK: Mock-delivering email. See details below:")
+        _log_mock_link(to_email, subject, html_content)
 
 async def send_email_async(to_email, subject, html_content):
     loop = asyncio.get_event_loop()

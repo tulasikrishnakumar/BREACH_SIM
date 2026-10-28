@@ -1,7 +1,7 @@
 from collections import defaultdict
 import socket
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 import psutil
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -125,7 +125,8 @@ def get_timeline(current_org: Organization = Depends(get_current_organization), 
 
         return {str(day): count for day, count in rows if day is not None}
     except Exception as e:
-        pass
+        print(f"[!] Error in get_timeline: {e}")
+        return {}
 
 
 @router.get("/campaigns")
@@ -146,7 +147,8 @@ def get_campaigns(current_org: Organization = Depends(get_current_organization),
             for campaign in campaigns
         ]
     except Exception as e:
-        pass
+        print(f"[!] Error in get_campaigns: {e}")
+        return []
 
 
 from app.models.credential import Credential
@@ -210,8 +212,11 @@ def get_phishing_details(campaign_id: str, current_org: Organization = Depends(g
                 user_state["capturedUsername"] = email
 
         return list(users.values())
+    except HTTPException:
+        raise
     except Exception as e:
-        pass
+        print(f"[!] Error in get_phishing_details: {e}")
+        return []
 
 
 @router.get("/interfaces")

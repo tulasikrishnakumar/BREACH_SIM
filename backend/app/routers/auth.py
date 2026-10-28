@@ -18,14 +18,12 @@ class EmailOtpRequest(BaseModel):
 class PhoneOtpRequest(BaseModel):
     phone_number: str
 
-# Helper to validate Gmail
-def validate_gmail(email: str):
-    # Matches alphanumeric, dot, underscore, plus, minus before @gmail.com
-    pattern = re.compile(r"^[a-zA-Z0-9_.+-]+@gmail\.com$", re.IGNORECASE)
+def validate_email_format(email: str):
+    pattern = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
     if not pattern.match(email):
         raise HTTPException(
             status_code=400,
-            detail="Only Gmail addresses (@gmail.com) are allowed."
+            detail="Invalid email format."
         )
 
 # Helper to validate strong password
@@ -58,7 +56,7 @@ def validate_password_strength(password: str):
 
 @router.post("/send-email-otp")
 async def request_email_otp(req: EmailOtpRequest):
-    validate_gmail(req.email)
+    validate_email_format(req.email)
     otp = await send_email_otp(req.email)
     return {"message": "OTP sent to email", "mock_otp": otp}
 
@@ -67,15 +65,7 @@ async def request_phone_otp(req: PhoneOtpRequest):
     if not req.phone_number or len(req.phone_number) < 10:
         raise HTTPException(status_code=400, detail="Invalid phone number format.")
     otp = send_phone_otp(req.phone_number)
-    return {"message": "OTP sent to phone (mocked in console)", "mock_otp": otp}
-
-def validate_email_format(email: str):
-    pattern = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
-    if not pattern.match(email):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid email format."
-        )
+    return {"message": "OTP sent to phone (mocked in console if Twilio is not configured)", "mock_otp": otp}
 
 @router.post("/register", response_model=OrganizationResponse)
 def register_organization(org_in: OrganizationCreate, db: Session = Depends(get_db)):

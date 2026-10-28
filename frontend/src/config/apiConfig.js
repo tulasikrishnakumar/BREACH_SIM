@@ -47,6 +47,10 @@ export const getWsBaseUrl = () => {
     if (window.location.host.includes("vercel.app")) {
       return "wss://breach-simu.onrender.com/ws";
     }
+    // If developing locally on port 5173, connect directly to backend on 8000
+    if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+      return "ws://127.0.0.1:8000/ws";
+    }
     const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     return `${wsProtocol}//${window.location.host}/ws`;
   }

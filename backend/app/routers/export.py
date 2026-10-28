@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse
 from reportlab.lib.pagesizes import A4
@@ -278,7 +279,10 @@ def export_pdf(campaign_id: str, current_org: Organization = Depends(get_current
     )
     
     from reportlab.platypus import Image
-    logo_img_path = "../frontend/public/logo.png"
+    _current_dir = os.path.dirname(os.path.abspath(__file__))
+    logo_img_path = os.path.abspath(os.path.join(_current_dir, "..", "..", "..", "frontend", "public", "logo.png"))
+    if not os.path.exists(logo_img_path):
+        logo_img_path = os.path.abspath(os.path.join(_current_dir, "..", "..", "frontend", "public", "logo.png"))
     if os.path.exists(logo_img_path):
         logo_flowable = Image(logo_img_path, width=35, height=10)
         logo_flowable.hAlign = 'LEFT'

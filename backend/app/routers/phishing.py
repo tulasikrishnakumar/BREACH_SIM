@@ -22,10 +22,12 @@ from app.models.organization import Organization
 limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()
 
+import os
+
 # 🟢 AUTOMATION ENGINE: Cloudflare Tunnel Manager
 class TunnelManager:
     def __init__(self):
-        self.current_url = "http://localhost:8000"
+        self.current_url = os.getenv("PHISHING_BASE_URL", os.getenv("PUBLIC_URL", "http://localhost:8000")).rstrip("/")
         self.process = None
 
     def start_tunnel(self):
@@ -91,6 +93,14 @@ async def send_phishing(request: Request, data: EmailSchema, current_org: Organi
             db.refresh(campaign)
 
     if not campaign:
+        # Auto-deactivate previous active phishing campaigns for this organization to prevent state collisions
+        db.query(Campaign).filter(
+            Campaign.organization_id == current_org.id,
+            Campaign.type == "phishing",
+            Campaign.status == "active"
+        ).update({"status": "stopped"})
+        db.commit()
+
         campaign = Campaign(
             name=data.campaign_name,
             type="phishing",
@@ -129,7 +139,8 @@ async def send_phishing(request: Request, data: EmailSchema, current_org: Organi
         await manager.broadcast({
             "type": "sent", 
             "email": email, 
-            "tracking_id": tracking_id
+            "tracking_id": tracking_id,
+            "link": click_link
         })
 
     db.commit()

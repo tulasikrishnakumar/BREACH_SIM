@@ -61,6 +61,21 @@ async def favicon():
 # SERVING THE PHISHING PAGE
 app.mount("/phishing-site", StaticFiles(directory=PHISHING_SITE_DIR), name="phishing-site")
 
+# 🟢 SERVE DOCUMENTATION PDF DIRECTLY
+@app.get("/docs-pdf")
+async def download_docs_pdf():
+    pdf_path = os.path.abspath(os.path.join(BASE_DIR, "..", "..", "RoBlockSec_BreachSimu_Documentation.pdf"))
+    if not os.path.exists(pdf_path):
+        pdf_path = os.path.abspath(os.path.join(BASE_DIR, "..", "RoBlockSec_BreachSimu_Documentation.pdf"))
+    if os.path.exists(pdf_path):
+        return FileResponse(
+            pdf_path,
+            media_type="application/pdf",
+            filename="RoBlockSec_BreachSimu_Documentation.pdf"
+        )
+    return JSONResponse(status_code=404, content={"error": "Documentation PDF not found"})
+
+
 
 
 # ROUTERS

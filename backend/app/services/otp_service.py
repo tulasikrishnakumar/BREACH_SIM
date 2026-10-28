@@ -60,19 +60,17 @@ async def send_email_otp(email: str) -> str:
     return otp
 
 def send_phone_otp(phone_number: str) -> str:
-    """Generates and sends a real Twilio SMS OTP to the given phone number."""
+    """Generates an OTP and attempts real Twilio SMS delivery if configured, otherwise falls back to console output."""
     otp = generate_otp(phone_number)
     
     account_sid = os.getenv("TWILIO_ACCOUNT_SID")
     auth_token = os.getenv("TWILIO_AUTH_TOKEN")
     twilio_number = os.getenv("TWILIO_PHONE_NUMBER")
 
-    # If keys are missing, raise ValueError so router handles it cleanly
+    # If keys are missing, fallback to console mock delivery
     if not account_sid or not auth_token or not twilio_number:
-        raise ValueError(
-            "Twilio credentials (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER) "
-            "are not configured in your backend/.env file. Please add them to enable real SMS OTPs."
-        )
+        print(f"\n[OTP SERVICE] (Console Mock) Generated Phone OTP for {phone_number}: {otp}\n")
+        return otp
 
     # Dispatches the real Twilio request
     url = f"https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Messages.json"
@@ -85,12 +83,12 @@ def send_phone_otp(phone_number: str) -> str:
     try:
         response = requests.post(url, data=data, auth=(account_sid, auth_token))
         if response.status_code not in (200, 201):
-            error_data = response.json()
+            error_data = response.json() if response.content else {}
             error_msg = error_data.get("message", "Unknown Twilio API failure")
-            raise RuntimeError(f"Twilio API Error: {error_msg}")
+            print(f"[OTP SERVICE] Twilio API Warning ({response.status_code}): {error_msg}. Using console fallback OTP: {otp}")
+        else:
+            print(f"\n[OTP SERVICE] Real SMS OTP dispatched to {phone_number}\n")
     except Exception as e:
-        print(f"[OTP SERVICE] Twilio request failed: {e}")
-        raise RuntimeError(f"Failed to send SMS via Twilio: {str(e)}")
+        print(f"[OTP SERVICE] Twilio request failed: {e}. Using console fallback OTP: {otp}")
 
-    print(f"\n[OTP SERVICE] Real SMS OTP dispatched to {phone_number}\n")
     return otp

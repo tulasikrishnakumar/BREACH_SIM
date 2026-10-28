@@ -11,7 +11,8 @@ import Profile from "./pages/Profile";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { useContext, useState } from "react";
-import { Menu, Building, LogOut, Sun, Moon, User } from "lucide-react";
+import { Menu, Building, LogOut, Sun, Moon, User, FileText } from "lucide-react";
+import { getApiBaseUrl } from "./config/apiConfig";
 import OrgLogin from "./pages/OrgLogin";
 import OrgRegister from "./pages/OrgRegister";
 
@@ -69,6 +70,15 @@ const ProtectedRoute = ({ children }) => {
                 {isDark ? <Moon size={14} className="animate-pulse" /> : <Sun size={14} className="animate-pulse" />}
               </div>
             </button>
+            <a 
+              href={`${getApiBaseUrl()}/docs-pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center w-8 h-8 rounded-lg border border-cyan-500/40 bg-cyan-950/40 text-cyan-400 hover:text-cyan-300 hover:border-cyan-400 cursor-pointer transition-all duration-300 active:scale-90"
+              title="Audit Documentation (PDF)"
+            >
+              <FileText size={14} />
+            </a>
             <Link 
               to="/profile"
               className="flex items-center justify-center w-8 h-8 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-[#2563EB] hover:border-[#2563EB] cursor-pointer transition-all duration-300 active:scale-90"
@@ -117,6 +127,18 @@ const ProtectedRoute = ({ children }) => {
                 {isDark ? <Moon size={12} style={{ color: '#ffffff' }} className="animate-pulse" /> : <Sun size={12} style={{ color: '#451a03' }} className="animate-pulse" />}
               </div>
             </button>
+
+            {/* Documentation PDF shortcut */}
+            <a 
+              href={`${getApiBaseUrl()}/docs-pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-2.5 h-8 rounded-sm border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 hover:border-cyan-400 cursor-pointer transition-all duration-200 text-xs font-semibold"
+              title="Download Platform Documentation (PDF)"
+            >
+              <FileText size={13} />
+              <span>Docs PDF</span>
+            </a>
 
             {/* Profile settings shortcut */}
             <Link 
