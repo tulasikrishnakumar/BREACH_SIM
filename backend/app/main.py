@@ -10,7 +10,49 @@ from app.routers import dashboard, export, ddos, scanner, bruteforce, phishing, 
 # Load environment variables
 load_dotenv()
 
-app = FastAPI(title="BreachSimu API")
+ENABLE_DOCS = os.getenv("ENABLE_DOCS", "false").lower() == "true"
+
+app = FastAPI(
+    title="Security Gateway",
+    docs_url="/docs" if ENABLE_DOCS else None,
+    redoc_url="/redoc" if ENABLE_DOCS else None,
+    openapi_url="/openapi.json" if ENABLE_DOCS else None,
+)
+
+# 🟢 ANTI-RECONNAISSANCE & SECURITY HEADERS MIDDLEWARE
+@app.middleware("http")
+async def security_hardening_middleware(request: Request, call_next):
+    # 1. Drop common automated hacker / bot scanner probe paths immediately
+    probe_prefixes = (
+        "/.env", "/.git", "/wp-admin", "/wp-login.php", "/phpmyadmin",
+        "/config.json", "/admin.php", "/xmlrpc.php", "/actuator", "/vendor/"
+    )
+    req_path = request.url.path.lower()
+    if any(req_path.startswith(p) for p in probe_prefixes):
+        return Response(status_code=404, content=b"")
+
+    response = await call_next(request)
+
+    # 2. Strip server and technology disclosure banners
+    if "server" in response.headers:
+        del response.headers["server"]
+    if "x-powered-by" in response.headers:
+        del response.headers["x-powered-by"]
+
+    # 3. Add defense-in-depth security headers
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    return response
+
+# 🟢 GLOBAL SANITIZED EXCEPTION HANDLER (Prevents leaking local paths / SQL errors)
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    print(f"[!] Security Alert: Unhandled exception on {request.url.path}: {exc}")
+    return JSONResponse(
+        status_code=500,
+        content={"error": "An internal service error occurred. The incident has been recorded."}
+    )
 
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
@@ -44,14 +86,10 @@ app.add_middleware(
 def startup():
     init_db()
 
-# 🟢 FIX: Handle Root URL (/) to prevent 404 errors
+# 🟢 STEALTH ROOT ENDPOINT (No software name, technology, or version disclosure)
 @app.get("/")
 async def root():
-    return JSONResponse(content={
-        "status": "online",
-        "module": "BreachSimu Backend",
-        "version": "1.0.0"
-    })
+    return JSONResponse(status_code=200, content={"status": "healthy"})
 
 # 🟢 FIX: Handle Favicon.ico 404 error
 @app.get("/favicon.ico", include_in_schema=False)

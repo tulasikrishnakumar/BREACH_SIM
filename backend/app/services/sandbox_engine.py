@@ -5,10 +5,12 @@ import math
 import re
 from app.websocket.manager import manager
 
-# --- AUTHENTICATED API KEYS ---
-VT_API_KEY = "32dda6ca15c86f7aab88cebb925c20450893c99d567eff5864fac2dad32b66ee"
-HA_API_KEY = "qoyj9h1e4934726b2ld9zdzg3b54bc5414af1ol80b928260fe3ib4ka2d8d00c6"
-ABUSE_IP_KEY = "ceb9e98e3342546731728a06cb88f1445dda4c1279852b1f8a338018e7c4252e460e18e44f30eddc"
+import os
+
+# --- SECURE CREDENTIAL LOADER (Loaded from environment variables) ---
+VT_API_KEY = os.getenv("VT_API_KEY", "")
+HA_API_KEY = os.getenv("HA_API_KEY", "")
+ABUSE_IP_KEY = os.getenv("ABUSE_IP_KEY", "")
 
 def calculate_entropy(data: bytes) -> float:
     """Calculates Shannon Entropy (0.0 - 8.0) to detect packed or encrypted payloads."""

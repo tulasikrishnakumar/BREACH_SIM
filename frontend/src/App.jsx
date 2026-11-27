@@ -178,36 +178,38 @@ const ProtectedRoute = ({ children }) => {
   );
 };
 
+import { ModalProvider } from "./context/ModalContext";
+
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/" element={<Landing />} />
-          <Route path="/org-login" element={<OrgLogin />} />
-          <Route path="/register" element={<OrgRegister />} />
-          <Route path="/login" element={<Login />} />
+    <ModalProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<Landing />} />
+            <Route path="/org-login" element={<OrgLogin />} />
+            <Route path="/register" element={<OrgRegister />} />
+            <Route path="/login" element={<Login />} />
 
-          
-          {/* Protected Layout */}
-          <Route path="/*" element={
-            <ProtectedRoute>
-              <Routes>
-                <Route path="/dashboard" element={<Home />} />
-                <Route path="/phishing" element={<Phishing />} />
-                <Route path="/bruteforce" element={<Bruteforce />} />
-                <Route path="/sandbox" element={<Sandbox />} />
-                <Route path="/hardware" element={<Hardware />} />
-                <Route path="/ddos" element={<Ddos />} />
-                <Route path="/profile" element={<Profile />} />
-              </Routes>
-            </ProtectedRoute>
-
-          } />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            {/* Protected Layout */}
+            <Route path="/*" element={
+              <ProtectedRoute>
+                <Routes>
+                  <Route path="/dashboard" element={<Home />} />
+                  <Route path="/phishing" element={<Phishing />} />
+                  <Route path="/bruteforce" element={<Bruteforce />} />
+                  <Route path="/sandbox" element={<Sandbox />} />
+                  <Route path="/hardware" element={<Hardware />} />
+                  <Route path="/ddos" element={<Ddos />} />
+                  <Route path="/profile" element={<Profile />} />
+                </Routes>
+              </ProtectedRoute>
+            } />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ModalProvider>
   );
 }
 
