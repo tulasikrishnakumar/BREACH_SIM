@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, FileResponse
 from app.database import init_db
 from app.websocket.manager import manager
-from app.routers import dashboard, export, ddos, scanner, bruteforce, phishing, sandbox, auth
+from app.routers import dashboard, export, ddos, scanner, bruteforce, phishing, sandbox, auth, risk_profile
 
 # Load environment variables
 load_dotenv()
@@ -125,6 +125,7 @@ app.include_router(bruteforce.router, prefix="/bruteforce")
 app.include_router(scanner.router, prefix="/scanner", tags=["Scanner"])
 app.include_router(sandbox.router, prefix="/sandbox", tags=["Sandbox"])
 app.include_router(auth.router, prefix="/auth", tags=["Auth"])
+app.include_router(risk_profile.router, prefix="/risk-profile", tags=["Risk Profiling"])
 # Ensure this is included
 
 # WEBSOCKET ENDPOINT

@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useContext, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useSecurity } from "../context/SecurityContext";
-import { LayoutDashboard, LogOut, X, ServerCrash, Crosshair, AlertCircle, Box, Cpu, User, FileText } from "lucide-react";
+import { LayoutDashboard, LogOut, X, ServerCrash, Crosshair, AlertCircle, Box, Cpu, User, FileText, ShieldAlert } from "lucide-react";
 import { getApiBaseUrl } from "../config/apiConfig";
 import ConfirmModal from "./ConfirmModal";
 
@@ -19,6 +19,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
     { name: "Malware Sandbox", path: "/sandbox", icon: Box, activeStatus: sandboxData.isRunning, statusColor: "text-purple-300 bg-purple-500/15" },
     { name: "Hardware Lab", path: "/hardware", icon: Cpu },
     { name: "Network Stressor", path: "/ddos", icon: ServerCrash, activeStatus: ddosData.isRunning, statusColor: "text-red-300 bg-red-500/15" },
+    { name: "Risk Profiling & Branches", path: "/profile-risk", icon: ShieldAlert, badge: "35K+", badgeColor: "text-cyan-300 bg-cyan-500/15 border-cyan-500/30" },
     { name: "Profile Settings", path: "/profile", icon: User }
   ];
 
@@ -61,6 +62,11 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                 {item.activeStatus && (
                   <span className={`ml-auto text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 animate-pulse rounded-sm ${item.statusColor}`}>
                     LIVE
+                  </span>
+                )}
+                {item.badge && (
+                  <span className={`ml-auto text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm border ${item.badgeColor}`}>
+                    {item.badge}
                   </span>
                 )}
               </Link>

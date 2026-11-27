@@ -8,6 +8,7 @@ import Sandbox from "./pages/Sandbox";
 import Hardware from "./pages/Hardware";
 import Ddos from "./pages/Ddos";
 import Profile from "./pages/Profile";
+import RiskProfiling from "./pages/RiskProfiling";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { useContext, useState } from "react";
@@ -202,6 +203,7 @@ function App() {
                   <Route path="/sandbox" element={<Sandbox />} />
                   <Route path="/hardware" element={<Hardware />} />
                   <Route path="/ddos" element={<Ddos />} />
+                  <Route path="/profile-risk" element={<RiskProfiling />} />
                   <Route path="/profile" element={<Profile />} />
                 </Routes>
               </ProtectedRoute>
