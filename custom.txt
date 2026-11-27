@@ -1,7 +1,0 @@
-root
-toor
-msfadmin
-password
-admin
-service
-klog
