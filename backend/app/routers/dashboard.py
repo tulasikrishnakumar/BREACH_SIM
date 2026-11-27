@@ -233,3 +233,36 @@ def get_interfaces():
                 })
 
     return interfaces
+
+
+import threading
+
+@router.get("/system-metrics")
+def get_system_metrics():
+    """Returns actual real-time host CPU, memory, thread count, and network I/O counters."""
+    try:
+        cpu_pct = psutil.cpu_percent(interval=None)
+        mem = psutil.virtual_memory()
+        net = psutil.net_io_counters()
+        active_threads = threading.active_count()
+
+        return {
+            "cpu_percent": round(cpu_pct, 1),
+            "memory_percent": round(mem.percent, 1),
+            "memory_used_mb": round(mem.used / (1024 * 1024), 1),
+            "memory_total_mb": round(mem.total / (1024 * 1024), 1),
+            "active_threads": active_threads,
+            "bytes_sent": net.bytes_sent,
+            "bytes_recv": net.bytes_recv
+        }
+    except Exception as e:
+        return {
+            "cpu_percent": 0.0,
+            "memory_percent": 0.0,
+            "memory_used_mb": 0.0,
+            "memory_total_mb": 0.0,
+            "active_threads": 0,
+            "bytes_sent": 0,
+            "bytes_recv": 0,
+            "error": str(e)
+        }

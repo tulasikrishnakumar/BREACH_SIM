@@ -15,7 +15,9 @@ router = APIRouter()
 # 🟢 DEFAULT WORDLIST & USERS (Includes Metasploitable, Linux, and administrative defaults)
 DEFAULT_USER_LIST = ["msfadmin", "root", "admin", "user", "service", "postgres", "guest", "support", "klog", "ubuntu"]
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_PASS_LIST_PATH = os.path.join(BASE_DIR, "..", "..", "..", "rockyou.txt")
+DEFAULT_PASS_LIST_PATH = os.path.join(BASE_DIR, "..", "data", "passwords_top500.txt")
+if not os.path.exists(DEFAULT_PASS_LIST_PATH):
+    DEFAULT_PASS_LIST_PATH = os.path.join(BASE_DIR, "..", "..", "..", "rockyou.txt")
 
 class AttackConfig(BaseModel):
     ip: str

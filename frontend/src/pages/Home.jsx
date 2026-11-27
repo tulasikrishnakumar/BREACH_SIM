@@ -29,19 +29,43 @@ export default function Home() {
   const [compiledCampaigns, setCompiledCampaigns] = useState([]);
   const [notification, setNotification] = useState(null);
 
-  const [cpuStress, setCpuStress] = useState(14);
-  const [networkThru, setNetworkThru] = useState(0.05);
+  const [cpuStress, setCpuStress] = useState(0);
+  const [memoryBuffer, setMemoryBuffer] = useState(0);
+  const [networkThru, setNetworkThru] = useState(0.0);
+  const [activeThreads, setActiveThreads] = useState(0);
+  const lastNetRef = useRef({ bytes: 0, time: Date.now() });
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      const baseCpu = ddosData.isRunning ? 78 : 12;
-      setCpuStress(Math.floor(baseCpu + Math.random() * 10));
-      
-      const baseThru = ddosData.isRunning ? 34.5 : 0.05;
-      setNetworkThru(parseFloat((baseThru + Math.random() * 1.5).toFixed(2)));
-    }, 1500);
-    return () => clearInterval(timer);
-  }, [ddosData.isRunning]);
+    let isMounted = true;
+    const fetchSystemMetrics = async () => {
+      try {
+        const res = await API.get("/dashboard/system-metrics");
+        if (!isMounted || !res.data) return;
+        const d = res.data;
+        setCpuStress(d.cpu_percent || 0);
+        setMemoryBuffer(d.memory_percent || 0);
+        setActiveThreads(d.active_threads || 0);
+
+        const now = Date.now();
+        const totalBytes = (d.bytes_sent || 0) + (d.bytes_recv || 0);
+        if (lastNetRef.current.bytes > 0 && now > lastNetRef.current.time) {
+          const deltaSec = (now - lastNetRef.current.time) / 1000;
+          const deltaMB = (totalBytes - lastNetRef.current.bytes) / (1024 * 1024);
+          if (deltaSec > 0 && deltaMB >= 0) {
+            setNetworkThru(parseFloat((deltaMB / deltaSec).toFixed(2)));
+          }
+        }
+        lastNetRef.current = { bytes: totalBytes, time: now };
+      } catch (_) {}
+    };
+
+    fetchSystemMetrics();
+    const timer = setInterval(fetchSystemMetrics, 2000);
+    return () => {
+      isMounted = false;
+      clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     // Dynamic theme observer
@@ -636,12 +660,12 @@ export default function Home() {
                 <div>
                   <div className="flex justify-between text-xs font-mono mb-1.5">
                     <span className="text-[var(--text-secondary)] font-bold">Sandbox Memory Buffer</span>
-                    <span className="text-purple-500 font-bold">38.4%</span>
+                    <span className="text-purple-500 font-bold">{memoryBuffer}%</span>
                   </div>
                   <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
                     <div 
-                      className="bg-purple-500 h-full rounded-full"
-                      style={{ width: "38.4%" }}
+                      className="bg-purple-500 h-full rounded-full transition-all duration-500"
+                      style={{ width: `${memoryBuffer}%` }}
                     ></div>
                   </div>
                 </div>
@@ -650,12 +674,12 @@ export default function Home() {
                 <div>
                   <div className="flex justify-between text-xs font-mono mb-1.5">
                     <span className="text-[var(--text-secondary)] font-bold">Active Probe Threads</span>
-                    <span className="text-orange-500 font-bold">{ddosData.isRunning || scannerData.isAttacking ? "42 Threads" : "12 Idle"}</span>
+                    <span className="text-orange-500 font-bold">{activeThreads > 0 ? `${activeThreads} Threads` : (ddosData.isRunning || scannerData.isAttacking ? "Active" : "Idle")}</span>
                   </div>
                   <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
                     <div 
                       className="bg-orange-500 h-full rounded-full transition-all duration-500"
-                      style={{ width: ddosData.isRunning || scannerData.isAttacking ? "80%" : "30%" }}
+                      style={{ width: `${Math.min(Math.max(activeThreads * 3, 10), 100)}%` }}
                     ></div>
                   </div>
                 </div>
