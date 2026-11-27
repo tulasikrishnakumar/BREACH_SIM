@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useContext, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useSecurity } from "../context/SecurityContext";
-import { LayoutDashboard, LogOut, X, ServerCrash, Crosshair, AlertCircle, Box, Cpu, User, FileText, ShieldAlert } from "lucide-react";
+import { LayoutDashboard, LogOut, X, ServerCrash, Crosshair, AlertCircle, Box, Cpu, User, FileText, ShieldAlert, GraduationCap } from "lucide-react";
 import { getApiBaseUrl } from "../config/apiConfig";
 import ConfirmModal from "./ConfirmModal";
 
@@ -20,6 +20,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
     { name: "Hardware Lab", path: "/hardware", icon: Cpu },
     { name: "Network Stressor", path: "/ddos", icon: ServerCrash, activeStatus: ddosData.isRunning, statusColor: "text-red-300 bg-red-500/15" },
     { name: "Risk Profiling & Branches", path: "/profile-risk", icon: ShieldAlert, badge: "35K+", badgeColor: "text-cyan-300 bg-cyan-500/15 border-cyan-500/30" },
+    { name: "Security Awareness LMS", path: "/lms-training", icon: GraduationCap, badge: "LMS", badgeColor: "text-emerald-300 bg-emerald-500/15 border-emerald-500/30" },
     { name: "Profile Settings", path: "/profile", icon: User }
   ];
 
