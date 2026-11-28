@@ -51,6 +51,21 @@ def init_db():
             if "dispatched_targets" not in columns:
                 conn.execute(text("ALTER TABLE campaigns ADD COLUMN dispatched_targets INTEGER DEFAULT 0"))
                 print("[*] Database Migration: Added 'dispatched_targets' column to 'campaigns' table.")
+
+        # 🟢 Ensure composite indexes exist on employees table for fast 35k regional heatmaps
+        try:
+            emp_indexes = [idx["name"] for idx in inspector.get_indexes("employees")]
+            with engine.begin() as conn:
+                if "idx_emp_region_risk" not in emp_indexes:
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS idx_emp_region_risk ON employees (region, risk_level)"))
+                if "idx_emp_dept_risk" not in emp_indexes:
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS idx_emp_dept_risk ON employees (department, risk_level)"))
+                if "idx_emp_repeat_score" not in emp_indexes:
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS idx_emp_repeat_score ON employees (is_repeat_clicker, risk_score)"))
+                if "idx_emp_branch_region" not in emp_indexes:
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS idx_emp_branch_region ON employees (branch, region)"))
+        except Exception as idx_err:
+            print(f"[-] Index creation notice: {idx_err}")
     except Exception as e:
         print(f"[-] Database migration warning: {e}")
 

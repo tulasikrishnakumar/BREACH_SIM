@@ -1331,6 +1331,12 @@ export default function RiskProfiling() {
               <span className="px-2.5 py-0.5 rounded-sm bg-purple-500/20 border border-purple-500/40 text-purple-300 font-mono text-[11px] font-bold tracking-wider">
                 DPDP ACT 2023 READY
               </span>
+              {summary?.query_latency_ms !== undefined && (
+                <span className="px-2.5 py-0.5 rounded-sm bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5" title="SQL aggregate query execution speed across all regional cohorts">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                  ⚡ LATENCY: {summary.query_latency_ms}MS
+                </span>
+              )}
             </div>
 
             <h1 className="text-xl md:text-2xl font-black text-slate-100 font-sans tracking-tight">
@@ -2379,11 +2385,19 @@ export default function RiskProfiling() {
       <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-              <MapPin size={18} className="text-cyan-400" />
-              Regional Vulnerability Heatmap &amp; Banking Hubs
-            </h2>
-            <p className="text-xs text-slate-400 font-mono">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                <MapPin size={18} className="text-cyan-400" />
+                Regional Vulnerability Heatmap &amp; Banking Hubs
+              </h2>
+              {summary?.query_latency_ms !== undefined && (
+                <span className="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-800/60 text-cyan-300 font-mono text-[10px] font-semibold flex items-center gap-1.5 shadow-xs" title="Database aggregate grouping query response time">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                  ⚡ Query: {summary.query_latency_ms}ms {summary.cache_hit ? "(Cache)" : "(SQL Indexed)"}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-400 font-mono mt-0.5">
               Click a regional zone below to drill down into corresponding branch banking telemetry.
             </p>
           </div>
