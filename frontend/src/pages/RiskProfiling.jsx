@@ -62,6 +62,7 @@ export default function RiskProfiling() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview"); // "overview" | "simulation" | "employees"
   const [summary, setSummary] = useState(null);
 
   // Live WebSocket Breach Stream & Attack Telemetry State
@@ -87,9 +88,9 @@ export default function RiskProfiling() {
   // Phishing Attack Launchpad State (100% Persistent across dashboards)
   const [campaignName, setCampaignName] = useState(() => {
     try {
-      return localStorage.getItem("risk_campaign_name") || "YES BANK Social Engineering Drill";
+      return localStorage.getItem("risk_campaign_name") || "Enterprise Security Assessment";
     } catch (_) {
-      return "YES BANK Social Engineering Drill";
+      return "Enterprise Security Assessment";
     }
   });
   const [subject, setSubject] = useState(() => {
@@ -513,7 +514,7 @@ export default function RiskProfiling() {
               setCampaignStats(nextCamp.stats || { sent: 0, opened: 0, clicked: 0, submitted: 0 });
             } else {
               setActiveCampaignId(null);
-              setCampaignName("YES BANK Social Engineering Drill");
+              setCampaignName("Enterprise Social Engineering Simulation");
               setCampaignStats({ sent: 0, opened: 0, clicked: 0, submitted: 0 });
             }
           }
@@ -765,7 +766,7 @@ export default function RiskProfiling() {
     setRefreshing(false);
     showToast({
       type: "success",
-      message: "Risk profiling telemetry synchronized with YES BANK active directory."
+      message: "Risk profiling telemetry synchronized with active directory."
     });
   };
 
@@ -775,18 +776,21 @@ export default function RiskProfiling() {
     if (tpl === "security") {
       setSubject("[Action Required] RBI Mandatory KYC & Active Device Re-Verification");
     } else if (tpl === "reset") {
-      setSubject("[YES BANK Security] Mandatory 90-Day CBS Password Reset Required");
+      setSubject("[Security Notice] Mandatory 90-Day Password Reset Required");
     } else if (tpl === "suspension") {
       setSubject("[IT-Gov.in] Final Notice: Discrepancy in Corporate TDS Credit for FY 2025-26");
     }
   };
 
-  // Scroll to inline launchpad cockpit
+  // Switch to simulation tab and focus launchpad cockpit
   const scrollToCockpit = () => {
-    const cockpit = document.getElementById("attack-launchpad-cockpit");
-    if (cockpit) {
-      cockpit.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    setActiveTab("simulation");
+    setTimeout(() => {
+      const cockpit = document.getElementById("attack-launchpad-cockpit");
+      if (cockpit) {
+        cockpit.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 50);
   };
 
   // Sync checked rows from directory table to launchpad target
@@ -807,7 +811,7 @@ export default function RiskProfiling() {
     }
   };
 
-  // Quick target vulnerable banking cohorts
+  // Quick target vulnerable target cohorts
   const handleSelectCohort = (type) => {
     if (type === "repeat_clickers") {
       const targets = employees.filter((e) => e.is_repeat_clicker).map((e) => e.email);
@@ -959,8 +963,8 @@ export default function RiskProfiling() {
     try {
       const payload = {
         emails: rawAddrs,
-        subject: subject.trim() || "Urgent: Banking Security Notice",
-        campaign_name: campaignName.trim() || "YES BANK Social Engineering Drill",
+        subject: subject.trim() || "Urgent: Security Notice",
+        campaign_name: campaignName.trim() || "Enterprise Social Engineering Simulation",
         template: template,
         dispatch_mode: dispatchMode
       };
@@ -1031,7 +1035,7 @@ export default function RiskProfiling() {
   const handleAssignSingle = (emp) => {
     showConfirm({
       title: "MANDATORY REMEDIAL ENROLLMENT",
-      message: `Enroll ${emp.name} (${emp.employee_id} - ${emp.branch}) into mandatory course: 'HumanFirewall Core: Banking Phishing & RBI Guidelines'?\n\nThis will trigger SCORM LMS enrollment and update CISO audit compliance logs.`,
+      message: `Enroll ${emp.name} (${emp.employee_id} - ${emp.branch}) into mandatory course: 'HumanFirewall Core: Phishing Defense & Security Awareness'?\n\nThis will trigger SCORM LMS enrollment and update CISO audit compliance logs.`,
       variant: "warning",
       confirmText: "Enroll in LMS",
       cancelText: "Cancel",
@@ -1039,7 +1043,7 @@ export default function RiskProfiling() {
         try {
           const res = await API.post("/risk-profile/assign-remediation", {
             employee_ids: [emp.id],
-            training_module: "HumanFirewall Core: Banking Phishing & RBI Guidelines"
+            training_module: "HumanFirewall Core: Phishing Defense & Security Awareness"
           });
           if (res.data && res.data.success) {
             showToast({
@@ -1072,7 +1076,7 @@ export default function RiskProfiling() {
 
     showConfirm({
       title: "BULK REMEDIAL DISPATCH",
-      message: `Dispatch mandatory HumanFirewall remediation courses to ${selectedIds.length} flagged banking employees?\n\nThis will push LMS enrollment notifications and tag employees as 'TRAINING_IN_PROGRESS'.`,
+      message: `Dispatch mandatory HumanFirewall remediation courses to ${selectedIds.length} flagged employees?\n\nThis will push LMS enrollment notifications and tag employees as 'TRAINING_IN_PROGRESS'.`,
       variant: "danger",
       confirmText: `Enroll ${selectedIds.length} Employees`,
       cancelText: "Cancel",
@@ -1081,7 +1085,7 @@ export default function RiskProfiling() {
           setIsAssigning(true);
           const res = await API.post("/risk-profile/assign-remediation", {
             employee_ids: selectedIds,
-            training_module: "HumanFirewall Core: Banking Phishing & RBI Guidelines"
+            training_module: "HumanFirewall Core: Phishing Defense & Security Awareness"
           });
           if (res.data && res.data.success) {
             showToast({
@@ -1108,7 +1112,7 @@ export default function RiskProfiling() {
   const handleReseed = () => {
     showConfirm({
       title: "RESET & RESEED BASELINE TELEMETRY",
-      message: "Are you sure you want to re-seed the YES BANK enterprise risk profiles? This will regenerate realistic baseline branch distributions across all 4 regions.",
+      message: "Are you sure you want to re-seed the enterprise risk profiles? This will regenerate realistic baseline branch distributions across all 4 regions.",
       variant: "warning",
       confirmText: "Reseed Baseline",
       cancelText: "Cancel",
@@ -1149,7 +1153,7 @@ export default function RiskProfiling() {
       const link = document.createElement("a");
       link.href = url;
       const timestamp = new Date().toISOString().slice(0, 10);
-      link.setAttribute("download", `YES_BANK_CISO_Audit_Report_${timestamp}.pdf`);
+      link.setAttribute("download", `Enterprise_CISO_Audit_Report_${timestamp}.pdf`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1216,7 +1220,7 @@ export default function RiskProfiling() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `YES_BANK_Human_Risk_Register_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `Enterprise_Human_Risk_Register_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1236,7 +1240,7 @@ export default function RiskProfiling() {
       {
         "Employee ID": "YB-10001",
         "Full Name": "Aakash Verma",
-        "Email Address": "aakash.verma@yesbank.in",
+        "Email Address": "aakash.verma@enterprise.com",
         "Department": "Retail Branch Operations",
         "Branch Office": "Mumbai Fort",
         "Region": "West",
@@ -1245,7 +1249,7 @@ export default function RiskProfiling() {
       {
         "Employee ID": "YB-10002",
         "Full Name": "Pooja Hegde",
-        "Email Address": "pooja.hegde@yesbank.in",
+        "Email Address": "pooja.hegde@enterprise.com",
         "Department": "Treasury & Forex",
         "Branch Office": "Mumbai BKC Flagship",
         "Region": "West",
@@ -1254,7 +1258,7 @@ export default function RiskProfiling() {
       {
         "Employee ID": "YB-10003",
         "Full Name": "Rohan Mehra",
-        "Email Address": "rohan.mehra@yesbank.in",
+        "Email Address": "rohan.mehra@enterprise.com",
         "Department": "Retail Branch Operations",
         "Branch Office": "Delhi Connaught Place",
         "Region": "North",
@@ -1263,7 +1267,7 @@ export default function RiskProfiling() {
       {
         "Employee ID": "YB-10004",
         "Full Name": "Siddharth Rao",
-        "Email Address": "siddharth.rao@yesbank.in",
+        "Email Address": "siddharth.rao@enterprise.com",
         "Department": "Corporate & Wholesale Banking",
         "Branch Office": "Hyderabad HITEC City",
         "Region": "South",
@@ -1272,7 +1276,7 @@ export default function RiskProfiling() {
       {
         "Employee ID": "YB-10005",
         "Full Name": "Debjani Sen",
-        "Email Address": "debjani.sen@yesbank.in",
+        "Email Address": "debjani.sen@enterprise.com",
         "Department": "Wealth & Private Banking",
         "Branch Office": "Kolkata Salt Lake",
         "Region": "East",
@@ -1283,7 +1287,7 @@ export default function RiskProfiling() {
     const ws = XLSX.utils.json_to_sheet(templateData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Candidates_Template");
-    XLSX.writeFile(wb, "YES_BANK_Candidates_Import_Template.xlsx");
+    XLSX.writeFile(wb, "Enterprise_Candidates_Import_Template.xlsx");
     showToast("Sample Candidates Template Downloaded", "success");
   };
 
@@ -1344,7 +1348,7 @@ export default function RiskProfiling() {
       <div className="flex flex-col items-center justify-center min-h-[70vh] gap-4">
         <div className="w-12 h-12 border-4 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin"></div>
         <div className="text-slate-400 font-mono text-sm tracking-wider animate-pulse">
-          LOADING YES BANK HUMAN RISK INTELLIGENCE TELEMETRY...
+          LOADING ENTERPRISE HUMAN RISK INTELLIGENCE TELEMETRY...
         </div>
       </div>
     );
@@ -1360,14 +1364,14 @@ export default function RiskProfiling() {
           <div>
             <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[11px] font-bold tracking-wider">
-                YES BANK LIMITED // SOW DEPLOYMENT
+                ENTERPRISE CYBER DEFENSE // CONTINUOUS MONITORING
               </span>
               <span className="px-2.5 py-0.5 rounded-sm bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                RBI CSITE COMPLIANT
+                SECURITY COMPLIANT
               </span>
               <span className="px-2.5 py-0.5 rounded-sm bg-purple-500/20 border border-purple-500/40 text-purple-300 font-mono text-[11px] font-bold tracking-wider">
-                DPDP ACT 2023 READY
+                DATA PRIVACY READY
               </span>
               {summary?.query_latency_ms !== undefined && (
                 <span className="px-2.5 py-0.5 rounded-sm bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5" title="SQL aggregate query execution speed across all regional cohorts">
@@ -1378,10 +1382,10 @@ export default function RiskProfiling() {
             </div>
 
             <h1 className="text-xl md:text-2xl font-black text-slate-100 font-sans tracking-tight">
-              Enterprise Risk Profiling &amp; Regional Branch Heatmap
+              Enterprise Risk Profiling &amp; Regional Heatmap
             </h1>
             <p className="text-xs text-slate-400 font-mono mt-1">
-              Contract Scope: 35,000 Employees + 10% Surge Buffer (38,500 Total Monitored Seats across West, North, South, East)
+              Enterprise Scope: 35,000 Employees + 10% Buffer (38,500 Monitored Seats across 4 Regions)
             </p>
           </div>
 
@@ -1452,12 +1456,62 @@ export default function RiskProfiling() {
         </div>
       </div>
 
+      {/* 🟢 3-TAB EXECUTIVE NAVIGATION */}
+      <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+        <button
+          onClick={() => setActiveTab("overview")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-mono text-xs font-bold transition-all cursor-pointer ${
+            activeTab === "overview"
+              ? "bg-blue-600/20 border border-blue-500/50 text-blue-300 shadow-md shadow-blue-900/20"
+              : "bg-slate-900/60 border border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+          }`}
+        >
+          <TrendingUp size={15} className={activeTab === "overview" ? "text-blue-400" : "text-slate-500"} />
+          <span>Overview &amp; Regional Heatmaps</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("simulation")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-mono text-xs font-bold transition-all cursor-pointer relative ${
+            activeTab === "simulation"
+              ? "bg-blue-600/20 border border-blue-500/50 text-blue-300 shadow-md shadow-blue-900/20"
+              : "bg-slate-900/60 border border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+          }`}
+        >
+          <Crosshair size={15} className={activeTab === "simulation" ? "text-cyan-400" : "text-slate-500"} />
+          <span>Simulation Cockpit</span>
+          {isSending && (
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping ml-1" />
+          )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab("directory")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-mono text-xs font-bold transition-all cursor-pointer ${
+            activeTab === "directory" || activeTab === "employees"
+              ? "bg-blue-600/20 border border-blue-500/50 text-blue-300 shadow-md shadow-blue-900/20"
+              : "bg-slate-900/60 border border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+          }`}
+        >
+          <Users size={15} className={activeTab === "directory" || activeTab === "employees" ? "text-purple-400" : "text-slate-500"} />
+          <span>Human Register &amp; Quarantine</span>
+          {(summary?.repeat_clickers_quarantine > 0) && (
+            <span className="px-1.5 py-0.2 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px]">
+              {summary.repeat_clickers_quarantine}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* 🟢 TAB 1: OVERVIEW & REGIONAL HEATMAPS */}
+      {activeTab === "overview" && (
+        <div className="space-y-6">
       {/* 🟢 TOP EXECUTIVE METRICS (4 CARDS) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Bank-wide Risk Score */}
         <div className="bg-[#121826] border border-slate-800 rounded-xl p-4 shadow-lg relative overflow-hidden">
           <div className="flex items-center justify-between text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
-            <span>Bank Human Risk Score</span>
+            <span>Enterprise Risk Score</span>
             <ShieldAlert size={16} className="text-amber-400" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -1481,7 +1535,7 @@ export default function RiskProfiling() {
           </div>
           <div className="mt-2 text-[10px] text-slate-500 font-mono flex justify-between">
             <span>Target Benchmark: &lt; 20.0</span>
-            <span>RBI Watchlist Tier</span>
+            <span>Compliance Benchmark</span>
           </div>
         </div>
 
@@ -1510,7 +1564,11 @@ export default function RiskProfiling() {
         </div>
 
         {/* Repeat Clickers */}
-        <div className="bg-[#121826] border border-slate-800 rounded-xl p-4 shadow-lg relative overflow-hidden">
+        <div
+          onClick={() => setActiveTab("directory")}
+          className="bg-[#121826] border border-slate-800 hover:border-slate-700 cursor-pointer rounded-xl p-4 shadow-lg relative overflow-hidden transition-all group"
+          title="Click to view Human Register & Quarantine"
+        >
           <div className="flex items-center justify-between text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
             <span>Quarantine Repeat Clickers</span>
             <Flame size={16} className="text-rose-400 animate-pulse" />
@@ -1525,7 +1583,7 @@ export default function RiskProfiling() {
             </span>
           </div>
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
-            <span>Projected Bank-Wide:</span>
+            <span>Projected Total:</span>
             <span className="text-rose-300 font-semibold">
               ~{summary?.projected_bank_repeat_clickers?.toLocaleString() || "8,750"}
             </span>
@@ -1558,7 +1616,7 @@ export default function RiskProfiling() {
             </span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
-            <span>Branch Simulation Rate:</span>
+            <span>Location Simulation Rate:</span>
             <span className="text-slate-200 font-semibold">
               {summary?.simulations?.click_rate ?? "19.0"}% Clicks
             </span>
@@ -1566,8 +1624,230 @@ export default function RiskProfiling() {
         </div>
       </div>
 
-      {/* 🟢 AUTONOMOUS PHISHING SIMULATION & CAMPAIGN COCKPIT */}
-      <div id="attack-launchpad-cockpit" className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-2xl relative overflow-hidden">
+      {/* 🟢 REGIONAL HEATMAP CARDS (4 REGIONS) */}
+      <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl">
+        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                <MapPin size={18} className="text-cyan-400" />
+                Regional Vulnerability Heatmap &amp; Regional Hubs
+              </h2>
+              {summary?.query_latency_ms !== undefined && (
+                <span className="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-800/60 text-cyan-300 font-mono text-[10px] font-semibold flex items-center gap-1.5 shadow-xs" title="Database aggregate grouping query response time">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+                  ⚡ Query: {summary.query_latency_ms}ms {summary.cache_hit ? "(Cache)" : "(SQL Indexed)"}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-400 font-mono mt-0.5">
+              Click a regional zone below to drill down into branch and office telemetry.
+            </p>
+          </div>
+          {selectedRegion !== "ALL" && (
+            <button
+              onClick={() => setSelectedRegion("ALL")}
+              className="text-xs font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
+            >
+              Reset to All Regions &times;
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {summary?.regional_breakdown?.map((reg) => {
+            const isSelected = selectedRegion === reg.region;
+            return (
+              <div
+                key={reg.region}
+                onClick={() => setSelectedRegion(isSelected ? "ALL" : reg.region)}
+                className={`p-4 rounded-xl border transition-all cursor-pointer relative overflow-hidden group ${
+                  isSelected
+                    ? "bg-cyan-950/30 border-cyan-500 shadow-lg shadow-cyan-900/20"
+                    : "bg-[#0b0f19] border-slate-800 hover:border-slate-700 hover:bg-slate-900/40"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-mono text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        reg.risk_level === "CRITICAL"
+                          ? "bg-rose-500"
+                          : reg.risk_level === "HIGH"
+                          ? "bg-amber-500"
+                          : "bg-emerald-500"
+                      }`}
+                    ></span>
+                    {reg.region} Region
+                  </span>
+                  <span
+                    className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-sm border ${getRiskBadge(
+                      reg.risk_level
+                    )}`}
+                  >
+                    {reg.risk_score} RISK
+                  </span>
+                </div>
+
+                <div className="text-2xl font-black text-slate-100 font-sans">
+                  {reg.headcount?.toLocaleString()}{" "}
+                  <span className="text-xs font-mono text-slate-400 font-normal">seats</span>
+                </div>
+
+                <div className="mt-3 space-y-1.5 text-[11px] font-mono text-slate-400 border-t border-slate-800/80 pt-2.5">
+                  <div className="flex justify-between">
+                    <span>Click Rate:</span>
+                    <span className="text-amber-400 font-semibold">{reg.click_rate}%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Report Rate:</span>
+                    <span className="text-emerald-400 font-semibold">{reg.report_rate}%</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Repeat Clickers:</span>
+                    <span className="text-rose-400 font-semibold">
+                      {reg.repeat_clickers_sample} ({reg.projected_repeat_clickers?.toLocaleString()} proj.)
+                    </span>
+                  </div>
+                  <div className="flex justify-between pt-1 border-t border-slate-800/40">
+                    <span className="text-slate-500">Most Vulnerable:</span>
+                    <span className="text-slate-300 font-semibold truncate max-w-[120px]" title={reg.top_vulnerable_branch}>
+                      {reg.top_vulnerable_branch}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-cyan-400 group-hover:text-cyan-300">
+                  <span>{isSelected ? "Active Filter" : "Click to Filter"}</span>
+                  <ChevronRight size={12} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 🟢 TOP VULNERABLE BRANCHES & DEPARTMENT BREAKDOWN (2 COLUMNS) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Vulnerable Branches Ranking */}
+        <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                <Building2 size={16} className="text-amber-400" />
+                Top Vulnerable Locations (Intervention Queue)
+              </h3>
+              <p className="text-xs text-slate-400 font-mono">
+                Locations requiring targeted phishing drills and security briefings.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3 flex-1 overflow-y-auto">
+            {summary?.top_vulnerable_branches?.map((b, idx) => (
+              <div
+                key={idx}
+                className="p-3 rounded-lg bg-[#0b0f19] border border-slate-800/80 hover:border-slate-700 transition-all flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-6 h-6 rounded-md bg-slate-800 flex items-center justify-center font-mono text-xs font-bold text-slate-300 shrink-0">
+                    #{idx + 1}
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                      <span>{b.branch}</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.2 bg-slate-800 text-slate-400 rounded-sm">
+                        {b.region}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400 flex items-center gap-3 mt-0.5">
+                      <span>{b.repeat_clickers} Repeat Clickers</span>
+                      <span>•</span>
+                      <span>{b.click_rate}% Click Rate</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <span
+                    className={`inline-block font-mono text-xs font-bold px-2 py-0.5 rounded-sm border ${getRiskBadge(
+                      b.risk_level
+                    )}`}
+                  >
+                    {b.risk_score} / 100
+                  </span>
+                  <div className="text-[10px] font-mono text-slate-500 mt-1">
+                    {b.risk_level} RISK
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Departmental Risk Breakdown */}
+        <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
+                <Users size={16} className="text-purple-400" />
+                Department Vulnerability Ranking
+              </h3>
+              <p className="text-xs text-slate-400 font-mono">
+                Department human risk exposure ranked by phishing failure frequency.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3 flex-1 overflow-y-auto">
+            {summary?.department_breakdown?.map((dept, idx) => (
+              <div
+                key={idx}
+                className="p-3 rounded-lg bg-[#0b0f19] border border-slate-800/80 hover:border-slate-700 transition-all"
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-bold text-slate-200 font-sans">
+                    {dept.department}
+                  </span>
+                  <div className="flex items-center gap-2 font-mono text-xs">
+                    <span className="text-slate-400">{dept.click_rate}% Click</span>
+                    <span className="text-slate-600">|</span>
+                    <span className="text-emerald-400">{dept.report_rate}% Report</span>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.2 rounded-sm border ${getRiskBadge(
+                        dept.risk_level
+                      )}`}
+                    >
+                      {dept.risk_score}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress Meter */}
+                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full ${
+                      dept.risk_score >= 50
+                        ? "bg-rose-500"
+                        : dept.risk_score >= 35
+                        ? "bg-amber-500"
+                        : "bg-emerald-500"
+                    }`}
+                    style={{ width: `${Math.min(dept.risk_score * 1.5, 100)}%` }}
+                  ></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+        </div>
+      )}
+
+      {/* 🟢 TAB 2: AUTONOMOUS PHISHING SIMULATION & CAMPAIGN COCKPIT */}
+      {activeTab === "simulation" && (
+        <div id="attack-launchpad-cockpit" className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-2xl relative overflow-hidden">
         {/* Subtle accent glow */}
         <div className="absolute top-0 right-0 w-96 h-full bg-gradient-to-l from-blue-600/10 via-indigo-600/5 to-transparent pointer-events-none"></div>
 
@@ -1591,7 +1871,7 @@ export default function RiskProfiling() {
               Autonomous Attack Simulation &amp; Live Telemetry Engine
             </h2>
             <p className="text-xs text-slate-400 font-mono">
-              Upload candidate Excel directory or target high-risk banking cohorts. Dispatches simulation attacks and tracks live compromise events with 0ms latency.
+              Upload candidate Excel directory or target high-risk target cohorts. Dispatches simulation attacks and tracks live compromise events with 0ms latency.
             </p>
           </div>
 
@@ -1746,7 +2026,7 @@ export default function RiskProfiling() {
                   type="text"
                   value={newCampaignNameInput}
                   onChange={(e) => setNewCampaignNameInput(e.target.value)}
-                  placeholder={`e.g. YES BANK Q${Math.ceil((new Date().getMonth() + 1) / 3)} Executive Drill`}
+                  placeholder={`e.g. Enterprise Q${Math.ceil((new Date().getMonth() + 1) / 3)} Security Drill`}
                   className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleCreateCampaign(newCampaignNameInput);
@@ -1783,7 +2063,7 @@ export default function RiskProfiling() {
                   value={campaignName}
                   onChange={(e) => setCampaignName(e.target.value)}
                   className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-                  placeholder="e.g. Q4 YES BANK Social Engineering Drill"
+                  placeholder="e.g. Q4 Enterprise Security Drill"
                 />
               </div>
 
@@ -2132,7 +2412,7 @@ export default function RiskProfiling() {
                     value={targetEmailsText}
                     onChange={(e) => setTargetEmailsText(e.target.value)}
                     className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-                    placeholder="e.g. krishnatulasi.645@gmail.com, aakash.verma@yesbank.in"
+                    placeholder="e.g. krishnatulasi.645@gmail.com, employee@enterprise.com"
                   />
                 </div>
               )}
@@ -2420,235 +2700,20 @@ export default function RiskProfiling() {
         </div>
       </div>
 
-      {/* 🟢 REGIONAL HEATMAP CARDS (4 REGIONS) */}
-      <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl">
-        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                <MapPin size={18} className="text-cyan-400" />
-                Regional Vulnerability Heatmap &amp; Banking Hubs
-              </h2>
-              {summary?.query_latency_ms !== undefined && (
-                <span className="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-800/60 text-cyan-300 font-mono text-[10px] font-semibold flex items-center gap-1.5 shadow-xs" title="Database aggregate grouping query response time">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
-                  ⚡ Query: {summary.query_latency_ms}ms {summary.cache_hit ? "(Cache)" : "(SQL Indexed)"}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Click a regional zone below to drill down into corresponding branch banking telemetry.
-            </p>
-          </div>
-          {selectedRegion !== "ALL" && (
-            <button
-              onClick={() => setSelectedRegion("ALL")}
-              className="text-xs font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
-            >
-              Reset to All Regions &times;
-            </button>
-          )}
-        </div>
+      )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {summary?.regional_breakdown?.map((reg) => {
-            const isSelected = selectedRegion === reg.region;
-            return (
-              <div
-                key={reg.region}
-                onClick={() => setSelectedRegion(isSelected ? "ALL" : reg.region)}
-                className={`p-4 rounded-xl border transition-all cursor-pointer relative overflow-hidden group ${
-                  isSelected
-                    ? "bg-cyan-950/30 border-cyan-500 shadow-lg shadow-cyan-900/20"
-                    : "bg-[#0b0f19] border-slate-800 hover:border-slate-700 hover:bg-slate-900/40"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        reg.risk_level === "CRITICAL"
-                          ? "bg-rose-500"
-                          : reg.risk_level === "HIGH"
-                          ? "bg-amber-500"
-                          : "bg-emerald-500"
-                      }`}
-                    ></span>
-                    {reg.region} Region
-                  </span>
-                  <span
-                    className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-sm border ${getRiskBadge(
-                      reg.risk_level
-                    )}`}
-                  >
-                    {reg.risk_score} RISK
-                  </span>
-                </div>
-
-                <div className="text-2xl font-black text-slate-100 font-sans">
-                  {reg.headcount?.toLocaleString()}{" "}
-                  <span className="text-xs font-mono text-slate-400 font-normal">seats</span>
-                </div>
-
-                <div className="mt-3 space-y-1.5 text-[11px] font-mono text-slate-400 border-t border-slate-800/80 pt-2.5">
-                  <div className="flex justify-between">
-                    <span>Click Rate:</span>
-                    <span className="text-amber-400 font-semibold">{reg.click_rate}%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Report Rate:</span>
-                    <span className="text-emerald-400 font-semibold">{reg.report_rate}%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Repeat Clickers:</span>
-                    <span className="text-rose-400 font-semibold">
-                      {reg.repeat_clickers_sample} ({reg.projected_repeat_clickers?.toLocaleString()} proj.)
-                    </span>
-                  </div>
-                  <div className="flex justify-between pt-1 border-t border-slate-800/40">
-                    <span className="text-slate-500">Most Vulnerable:</span>
-                    <span className="text-slate-300 font-semibold truncate max-w-[120px]" title={reg.top_vulnerable_branch}>
-                      {reg.top_vulnerable_branch}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-cyan-400 group-hover:text-cyan-300">
-                  <span>{isSelected ? "Active Filter" : "Click to Filter"}</span>
-                  <ChevronRight size={12} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 🟢 TOP VULNERABLE BRANCHES & DEPARTMENT BREAKDOWN (2 COLUMNS) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Vulnerable Branches Ranking */}
-        <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                <Building2 size={16} className="text-amber-400" />
-                Top Vulnerable Branches (Intervention Queue)
-              </h3>
-              <p className="text-xs text-slate-400 font-mono">
-                Branches requiring targeted branch-level phishing drills &amp; on-site briefings.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3 flex-1 overflow-y-auto">
-            {summary?.top_vulnerable_branches?.map((b, idx) => (
-              <div
-                key={idx}
-                className="p-3 rounded-lg bg-[#0b0f19] border border-slate-800/80 hover:border-slate-700 transition-all flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-6 h-6 rounded-md bg-slate-800 flex items-center justify-center font-mono text-xs font-bold text-slate-300 shrink-0">
-                    #{idx + 1}
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                      <span>{b.branch}</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.2 bg-slate-800 text-slate-400 rounded-sm">
-                        {b.region}
-                      </span>
-                    </div>
-                    <div className="text-[11px] font-mono text-slate-400 flex items-center gap-3 mt-0.5">
-                      <span>{b.repeat_clickers} Repeat Clickers</span>
-                      <span>•</span>
-                      <span>{b.click_rate}% Click Rate</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-right shrink-0">
-                  <span
-                    className={`inline-block font-mono text-xs font-bold px-2 py-0.5 rounded-sm border ${getRiskBadge(
-                      b.risk_level
-                    )}`}
-                  >
-                    {b.risk_score} / 100
-                  </span>
-                  <div className="text-[10px] font-mono text-slate-500 mt-1">
-                    {b.risk_level} RISK
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Departmental Risk Breakdown */}
-        <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
-                <Users size={16} className="text-purple-400" />
-                Department Vulnerability Ranking
-              </h3>
-              <p className="text-xs text-slate-400 font-mono">
-                Department human risk exposure ranked by phishing failure frequency.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3 flex-1 overflow-y-auto">
-            {summary?.department_breakdown?.map((dept, idx) => (
-              <div
-                key={idx}
-                className="p-3 rounded-lg bg-[#0b0f19] border border-slate-800/80 hover:border-slate-700 transition-all"
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-slate-200 font-sans">
-                    {dept.department}
-                  </span>
-                  <div className="flex items-center gap-2 font-mono text-xs">
-                    <span className="text-slate-400">{dept.click_rate}% Click</span>
-                    <span className="text-slate-600">|</span>
-                    <span className="text-emerald-400">{dept.report_rate}% Report</span>
-                    <span
-                      className={`text-[10px] font-bold px-1.5 py-0.2 rounded-sm border ${getRiskBadge(
-                        dept.risk_level
-                      )}`}
-                    >
-                      {dept.risk_score}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Progress Meter */}
-                <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${
-                      dept.risk_score >= 50
-                        ? "bg-rose-500"
-                        : dept.risk_score >= 35
-                        ? "bg-amber-500"
-                        : "bg-emerald-500"
-                    }`}
-                    style={{ width: `${Math.min(dept.risk_score * 1.5, 100)}%` }}
-                  ></div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 🟢 REPEAT CLICKER QUARANTINE & EMPLOYEE DIRECTORY */}
-      <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+      {/* 🟢 TAB 3: HUMAN REGISTER & REPEAT CLICKER QUARANTINE */}
+      {(activeTab === "directory" || activeTab === "employees") && (
+        <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
         {/* Directory Header & Filters */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
           <div>
             <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
               <ShieldAlert size={18} className="text-rose-400" />
-              Repeat Clickers Quarantine &amp; Banking Risk Directory
+              Repeat Clickers Quarantine &amp; Human Risk Directory
             </h3>
             <p className="text-xs text-slate-400 font-mono">
-              Filter by banking region, branch, department, or quarantine status. Assign 1-click remediation.
+              Filter by region, branch, department, or quarantine status. Assign 1-click remediation.
             </p>
           </div>
 
@@ -2935,7 +3000,7 @@ export default function RiskProfiling() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800 text-xs font-mono text-slate-400">
           <div>
             Showing {(page - 1) * pageSize + 1} -{" "}
-            {Math.min(page * pageSize, totalEmployees)} of {totalEmployees} banking profiles
+            {Math.min(page * pageSize, totalEmployees)} of {totalEmployees} employee profiles
           </div>
 
           <div className="flex items-center gap-2">
@@ -2961,6 +3026,7 @@ export default function RiskProfiling() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -127,7 +127,7 @@ export default function CisoReview() {
   // Export JSON Manifest
   const handleExportDossier = (dossierData) => {
     const exportObj = dossierData || {
-      governance_entity: "YES BANK LIMITED",
+      governance_entity: "ENTERPRISE CORPORATION",
       framework: "Reserve Bank of India (RBI) Cyber Security Framework for Banks (CSITE)",
       generated_at: new Date().toISOString(),
       supervisory_metrics: stats,
@@ -138,7 +138,7 @@ export default function CisoReview() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `YES_BANK_RBI_CSITE_Audit_Deck_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `Enterprise_CISO_Governance_Deck_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -155,7 +155,7 @@ export default function CisoReview() {
           <Building className="w-6 h-6 text-indigo-400 absolute inset-0 m-auto" />
         </div>
         <p className="text-slate-400 font-mono text-sm tracking-wide">
-          COMPILING YES BANK ENTERPRISE CISO GOVERNANCE DECK...
+          COMPILING ENTERPRISE CISO GOVERNANCE DECK...
         </p>
       </div>
     );
@@ -176,7 +176,7 @@ export default function CisoReview() {
                   CISO Quarterly Review & RBI CSITE Audit Deck
                 </h1>
                 <span className="px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 rounded-full">
-                  YES BANK BOARD OVERSIGHT
+                  ENTERPRISE BOARD OVERSIGHT
                 </span>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">
                   RBI AUDIT GRADE: A+
@@ -305,7 +305,7 @@ export default function CisoReview() {
           <div className="flex items-center gap-2">
             <Layers size={18} className="text-indigo-400" />
             <h2 className="text-sm md:text-base font-bold text-white tracking-wide">
-              YES BANK SOW Full-Stack Defense Architecture (All 6 Blocks Delivered)
+              Enterprise Full-Stack Defense Architecture (All 6 Blocks Delivered)
             </h2>
           </div>
           <span className="text-xs font-mono text-emerald-400">
@@ -442,7 +442,7 @@ export default function CisoReview() {
           <div className="flex items-center gap-2">
             <Building size={18} className="text-indigo-400" />
             <h3 className="text-sm font-bold text-white">
-              YES BANK Regional Cyber Posture (38,500 Seats across 4 Banking Zones)
+              Enterprise Regional Cyber Posture (38,500 Seats across 4 Banking Zones)
             </h3>
           </div>
           <span className="text-xs font-mono text-slate-400">
@@ -590,13 +590,13 @@ export default function CisoReview() {
         </div>
 
         <p className="text-xs text-slate-300 leading-relaxed font-sans">
-          "I hereby attest that YES BANK Limited has executed continuous, multi-vector breach and attack simulation protocols across all 38,500 active employee seats, 500 designated CXO/Treasury VIP targets, and 4 geographical banking regions. All technical safeguards, rapid 180s mailbox purge SLAs, and localized awareness certification standards meet or exceed the requirements set forth in RBI Circular RBI/2015-16/418 and the Digital Personal Data Protection (DPDP) Act 2023."
+          "I hereby attest that Enterprise Organization has executed continuous, multi-vector breach and attack simulation protocols across all 38,500 active employee seats, 500 designated CXO/Treasury VIP targets, and 4 geographical banking regions. All technical safeguards, rapid 180s mailbox purge SLAs, and localized awareness certification standards meet or exceed the requirements set forth in RBI Circular RBI/2015-16/418 and the Digital Personal Data Protection (DPDP) Act 2023."
         </p>
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-t border-slate-800/80 pt-3 text-xs">
           <div>
             <span className="font-bold text-white block">Sanjay Sharma</span>
-            <span className="text-[11px] text-slate-400">Chief Information Security Officer, YES BANK LIMITED</span>
+            <span className="text-[11px] text-slate-400">Chief Information Security Officer, ENTERPRISE CORPORATION</span>
           </div>
           <div className="font-mono text-[10px] text-slate-400">
             <span>Seal Status: </span>
@@ -693,7 +693,7 @@ export default function CisoReview() {
 
             <div className="p-4 border-t border-slate-800 flex justify-between items-center bg-[#141B26]">
               <span className="text-[11px] text-slate-400 font-mono">
-                Ratified by YES BANK CISO
+                Ratified by Enterprise CISO
               </span>
               <div className="flex items-center gap-2">
                 <button

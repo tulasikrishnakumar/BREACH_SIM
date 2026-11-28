@@ -164,7 +164,7 @@ export default function LmsTraining() {
     setRefreshing(false);
     showToast({
       type: "success",
-      message: "LMS training telemetry synchronized with YES BANK LMS & SCORM."
+      message: "LMS training telemetry synchronized with Enterprise LMS & SCORM."
     });
   };
 
@@ -174,7 +174,7 @@ export default function LmsTraining() {
       if (res.data && res.data.success) {
         showToast({
           type: "success",
-          message: "SCORM 1.2 / 2004 telemetry package synced with YES BANK internal LMS."
+          message: "SCORM 1.2 / 2004 telemetry package synced with enterprise internal LMS."
         });
       }
     } catch (err) {
@@ -295,7 +295,7 @@ export default function LmsTraining() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `YES_BANK_LMS_Training_Register_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `Enterprise_LMS_Training_Register_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -338,7 +338,7 @@ export default function LmsTraining() {
           <div>
             <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[11px] font-bold tracking-wider">
-                YES BANK LIMITED // SOW BLOCK 2
+                ENTERPRISE CYBER ACADEMY // CONTINUOUS LEARNING
               </span>
               <span className="px-2.5 py-0.5 rounded-sm bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
@@ -794,7 +794,7 @@ export default function LmsTraining() {
             {/* Employee Selector (Allows testing on behalf of any banking staff member) */}
             <div className="mb-6 p-4 rounded-xl bg-slate-900/80 border border-slate-800">
               <label className="block text-xs font-mono text-slate-300 font-bold uppercase tracking-wider mb-2">
-                Simulate Learner Profile (YES BANK Active Staff):
+                Simulate Learner Profile (Enterprise Active Staff):
               </label>
               <select
                 value={selectedEmployeeId || ""}
@@ -978,7 +978,7 @@ export default function LmsTraining() {
               </div>
               <div className="text-right">
                 <span className="text-slate-500">Authority:</span>{" "}
-                <span className="text-slate-200">YES BANK InfoSec</span>
+                <span className="text-slate-200">Enterprise InfoSec</span>
                 <br />
                 <span className="text-slate-500">Verification Hash:</span>
                 <div className="text-[9px] text-cyan-300 font-mono truncate max-w-[220px] ml-auto" title={activeCertificate.verification_hash}>

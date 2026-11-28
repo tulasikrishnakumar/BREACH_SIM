@@ -229,10 +229,10 @@ export default function CxoCohort() {
   // Export Executive Dossier
   const handleExportDossier = () => {
     const reportData = {
-      executive_summary: "YES BANK - 500 CXO & Treasury AI Cohort Resilience Dossier",
+      executive_summary: "Enterprise - 500 CXO & Treasury AI Cohort Resilience Dossier",
       generated_at: new Date().toISOString(),
       scope: "500 High-Value Targets (HVT) Dedicated Quota",
-      ciso_oversight: "YES BANK Information Security Division & RBI CSITE Board Governance",
+      ciso_oversight: "Enterprise Information Security Division & RBI CSITE Board Governance",
       aggregate_metrics: stats,
       active_ai_campaigns: campaigns.map(c => ({
         code: c.campaign_code,
@@ -249,7 +249,7 @@ export default function CxoCohort() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `YES_BANK_500_CXO_Cohort_Executive_Dossier_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `Enterprise_500_CXO_Cohort_Executive_Dossier_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -318,7 +318,7 @@ export default function CxoCohort() {
                   500 CXO & Treasury AI Cohort
                 </h1>
                 <span className="px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase bg-purple-500/20 text-purple-300 border border-purple-500/40 rounded-full">
-                  YES BANK HVT MATRIX
+                  ENTERPRISE HVT MATRIX
                 </span>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">
                   100% SOW ALLOCATED
@@ -447,13 +447,13 @@ export default function CxoCohort() {
         </div>
       </div>
 
-      {/* 🟢 DEMOGRAPHIC TIER BLUEPRINT (YES BANK SOW 4-TIER BREAKDOWN) */}
+      {/* 🟢 DEMOGRAPHIC TIER BLUEPRINT (ENTERPRISE 4-TIER BREAKDOWN) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Layers size={18} className="text-purple-400" />
             <h2 className="text-sm md:text-base font-bold text-white tracking-wide">
-              500 VIP Demographic Segmentation (YES BANK SOW Architecture)
+              500 VIP Demographic Segmentation (Enterprise Risk Architecture)
             </h2>
           </div>
           <span className="text-xs text-slate-400 hidden sm:inline">
@@ -1027,7 +1027,7 @@ export default function CxoCohort() {
                     Generative AI Spear-Phishing Attack Simulator
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Execute an adaptive multi-stage test scenario against designated YES BANK VIP seats
+                    Execute an adaptive multi-stage test scenario against designated Enterprise VIP seats
                   </p>
                 </div>
               </div>

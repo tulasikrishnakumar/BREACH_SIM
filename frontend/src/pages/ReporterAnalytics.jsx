@@ -69,7 +69,7 @@ export default function ReporterAnalytics() {
       isSim: false
     },
     {
-      subject: "YES BANK HR Notice: Revised Festival Ex-Gratia Allowance Schedule",
+      subject: "Internal HR Notice: Revised Company Allowance Schedule",
       sender: "hr-announcements@roblocksec-sim.in",
       ip: "20.198.112.50",
       date: "Today, 09:30 AM",
@@ -86,7 +86,7 @@ export default function ReporterAnalytics() {
     },
     {
       subject: "Quarterly Internal Banking Operations Newsletter - November Edition",
-      sender: "internal-comms@yesbank.in",
+      sender: "internal-comms@enterprise.com",
       ip: "115.112.80.12",
       date: "Nov 26, 02:15 PM",
       body: "Welcome to the November edition of our internal newsletter highlighting branch milestones, Q3 retail targets, and employee achievements across YES BANK.",
@@ -242,7 +242,7 @@ export default function ReporterAnalytics() {
     window.open(`${API.defaults.baseURL || 'http://127.0.0.1:8000'}/reporter/addin-manifest`, "_blank");
     showToast({
       type: "success",
-      message: "Downloaded Microsoft 365 Outlook Add-in XML Manifest for YES BANK."
+      message: "Downloaded Microsoft 365 Outlook Add-in XML Manifest for Enterprise Organization."
     });
   };
 
@@ -295,7 +295,7 @@ export default function ReporterAnalytics() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `YES_BANK_Reported_Threats_Queue_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `Enterprise_Reported_Threats_Queue_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -365,7 +365,7 @@ export default function ReporterAnalytics() {
           <div>
             <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[11px] font-bold tracking-wider">
-                YES BANK LIMITED // SOW BLOCK 3
+                ENTERPRISE PHISHING INCIDENT RESPONSE & SOC INTELLIGENCE
               </span>
               <span className="px-2.5 py-0.5 rounded-sm bg-rose-500/20 border border-rose-500/40 text-rose-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>
@@ -809,7 +809,7 @@ export default function ReporterAnalytics() {
                 <div className="w-3 h-3 rounded-full bg-amber-500"></div>
                 <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
                 <span className="ml-2 font-mono text-xs text-slate-300 font-bold tracking-wider">
-                  MICROSOFT OUTLOOK 365 // YES BANK CORPORATE MAILBOX SIMULATOR
+                  MICROSOFT OUTLOOK 365 // ENTERPRISE CORPORATE MAILBOX SIMULATOR
                 </span>
               </div>
               <button

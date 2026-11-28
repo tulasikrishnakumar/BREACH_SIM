@@ -55,7 +55,7 @@ class NumberedCanvas(canvas.Canvas):
 
             self.setFont("Helvetica-Bold", 7.5)
             self.setFillColor(NAVY)
-            self.drawString(40, 806, "YES BANK LIMITED // CISO CSITE SUPERVISORY AUDIT REPORT")
+            self.drawString(40, 806, "ENTERPRISE CYBER DEFENSE // CISO SUPERVISORY AUDIT REPORT")
 
             self.setFont("Helvetica", 7.5)
             self.setFillColor(TEXT_MUTED)
@@ -68,7 +68,7 @@ class NumberedCanvas(canvas.Canvas):
 
         self.setFont("Helvetica", 7.5)
         self.setFillColor(TEXT_MUTED)
-        self.drawString(40, 34, "RoBlockSec BAS Engine // RBI CSITE Circular 2016-24 & DPDP Act 2023 Compliant")
+        self.drawString(40, 34, "RoBlockSec Enterprise BAS // Cyber Security & Data Privacy Compliant")
         self.drawRightString(555, 34, f"Page {self._pageNumber} of {total_pages}")
 
         self.restoreState()
@@ -77,7 +77,7 @@ class NumberedCanvas(canvas.Canvas):
 def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: str) -> str:
     """
     Generates a professional 4-page Executive Board-Ready CISO Audit PDF report
-    for YES BANK LIMITED adhering to RBI CSITE regulatory guidelines.
+    for ENTERPRISE ORGANIZATION adhering to RBI CSITE regulatory guidelines.
     """
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
 
@@ -207,12 +207,14 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
     # PAGE 1: COVER & EXECUTIVE SUMMARY SCORECARDS
     # =========================================================================
 
+    org_name = summary.get("enterprise_name", "ENTERPRISE ORGANIZATION")
+
     # Header Badges
     badge_data = [
         [
-            Paragraph('<font color="#1B4E8C"><b>YES BANK LIMITED // SOW ENGAGEMENT</b></font>', td_bold),
-            Paragraph('<font color="#059669"><b>● RBI CSITE CIRCULAR COMPLIANT</b></font>', td_bold),
-            Paragraph('<font color="#7C3AED"><b>DPDP ACT 2023 READY</b></font>', td_bold),
+            Paragraph(f'<font color="#1B4E8C"><b>{org_name} // CYBER DEFENSE</b></font>', td_bold),
+            Paragraph('<font color="#059669"><b>● CONTINUOUS RISK COMPLIANT</b></font>', td_bold),
+            Paragraph('<font color="#7C3AED"><b>DATA PRIVACY READY</b></font>', td_bold),
             Paragraph(f'<font color="#475569"><b>DATE: {datetime.utcnow().strftime("%d %b %Y")}</b></font>', td_bold),
         ]
     ]
@@ -226,7 +228,7 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
     story.append(badge_table)
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("YES BANK LIMITED", title_style))
+    story.append(Paragraph(org_name, title_style))
     story.append(Paragraph("ENTERPRISE BREACH & ATTACK SIMULATION AUDIT REPORT", subtitle_style))
     story.append(Paragraph(
         "<b>Contract Scope:</b> 35,000 Employees + 10% Surge Buffer (38,500 Total Monitored Seats across West, North, South, East Regions)",
@@ -240,19 +242,19 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
     meta_rows = [
         [
             Paragraph("<b>Target Enterprise:</b>", td_bold),
-            Paragraph("YES BANK LIMITED (Corporate Banking Division)", td_style),
+            Paragraph(f"{org_name} (Corporate Operations)", td_style),
             Paragraph("<b>Audit Clearance:</b>", td_bold),
             Paragraph("Board Risk Committee & CISO Directorate", td_style),
         ],
         [
             Paragraph("<b>Monitored Seats:</b>", td_bold),
-            Paragraph("38,500 Candidates (100% SOW Ingested)", td_style),
+            Paragraph("38,500 Monitored Employees (100% Active)", td_style),
             Paragraph("<b>Regulatory Mandate:</b>", td_bold),
-            Paragraph("RBI Cyber Security Framework for Scheduled Banks", td_style),
+            Paragraph("Enterprise Cyber Security Framework Guidelines", td_style),
         ],
         [
             Paragraph("<b>Simulation Period:</b>", td_bold),
-            Paragraph("Q4 Autonomous Attack Wave (FY 2026-27)", td_style),
+            Paragraph("Quarterly Attack Simulation Cycle", td_style),
             Paragraph("<b>Confidentiality:</b>", td_bold),
             Paragraph("STRICTLY RESTRICTED // INTERNAL CISO ONLY", td_style),
         ],
@@ -313,15 +315,15 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
     # Executive Verdict & Key Observations Narrative Box
     story.append(Paragraph("EXECUTIVE CISO VERDICT & FINDINGS", h2_style))
     verdict_text = (
-        f"RoBlockSec's enterprise autonomous breach engine assessed <b>{summary.get('monitored_headcount', 38500):,} monitored banking personnel</b> "
-        f"across YES BANK's four administrative regions. The bank demonstrated strong resilience against multi-stage spear-phishing and credential harvesting vectors, "
-        f"achieving an overall Bank-Wide Risk Score of <b>{bank_score}/100 ({bank_rating} RISK)</b>.<br/><br/>"
+        f"RoBlockSec's enterprise autonomous breach engine assessed <b>{summary.get('monitored_headcount', 38500):,} monitored personnel</b> "
+        f"across the organization's four administrative regions. The enterprise demonstrated strong resilience against multi-stage spear-phishing and credential harvesting vectors, "
+        f"achieving an overall Enterprise Risk Score of <b>{bank_score}/100 ({bank_rating} RISK)</b>.<br/><br/>"
         f"<b>Key Audit Highlights:</b><br/>"
         f"• <b>Credential Hygiene:</b> 98.6% of tested employees maintained vigilance and refused to submit corporate credentials on intercepted portal pages.<br/>"
-        f"• <b>Positive Threat Reporting:</b> An estimated <b>{rep_pct}% of candidates</b> flagged and reported the simulated lures via the integrated Outlook Add-in, preventing lateral spread.<br/>"
-        f"• <b>Identified Vulnerability Hotspots:</b> A projected <b>{quarantine_count:,} repeat clickers</b> across branches in Treasury, High-Net-Worth Wealth Management, and Retail Operations "
-        f"demonstrated repeated susceptibility and have been routed into mandatory RBI remediation training pipelines.<br/>"
-        f"• <b>Infrastructure Resilience:</b> Autonomous dispatch engines completed phased delivery across 4 calibrated pacing bands with zero mail gateway throttling or SPF/DKIM policy rejections."
+        f"• <b>Positive Threat Reporting:</b> An estimated <b>{rep_pct}% of candidates</b> flagged and reported the simulated lures via the integrated reporting add-in, preventing lateral spread.<br/>"
+        f"• <b>Identified Vulnerability Hotspots:</b> A projected <b>{quarantine_count:,} repeat clickers</b> across high-impact business units "
+        f"demonstrated repeated susceptibility and have been routed into mandatory remediation training pipelines.<br/>"
+        f"• <b>Infrastructure Resilience:</b> Autonomous dispatch engines completed phased delivery across 4 calibrated pacing bands with zero mail gateway throttling or policy rejections."
     )
     story.append(Paragraph(verdict_text, body_style))
     story.append(Spacer(1, 10))
@@ -331,7 +333,7 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
         [
             Paragraph(
                 "<b>SUPERVISORY NOTICE:</b> This document contains proprietary security telemetry and employee vulnerability rankings. "
-                "Dissemination is restricted to authorized YES BANK Executive Officers, Board Risk Committee Members, and RBI inspection delegates.",
+                "Dissemination is restricted to authorized Executive Officers, Board Risk Committee Members, and regulatory inspection delegates.",
                 body_muted
             )
         ]
@@ -355,7 +357,7 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
 
     story.append(Paragraph("1. FOUR-ZONE REGIONAL VULNERABILITY HEATMAP", h2_style))
     story.append(Paragraph(
-        "Regional breakdown across YES BANK's designated administrative zones. Metrics reflect aggregated candidate profiles, "
+        "Regional breakdown across designated administrative zones. Metrics reflect aggregated candidate profiles, "
         "click susceptibility, threat reporting frequency, and the highest-risk branch identified per zone.",
         body_muted
     ))
@@ -598,7 +600,7 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
 
     # Formal 3-Signatory Block
     story.append(Paragraph("FORMAL EXECUTIVE ATTESTATION & SIGN-OFF", h2_style))
-    story.append(Paragraph("We hereby certify that this audit report represents an accurate evaluation of YES BANK LIMITED's human cyber risk baseline.", body_muted))
+    story.append(Paragraph(f"We hereby certify that this audit report represents an accurate evaluation of {org_name}'s human cyber risk baseline.", body_muted))
     story.append(Spacer(1, 14))
 
     sign_rows = [
@@ -613,9 +615,9 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
             Paragraph("<br/><br/>____________________________________<br/><b>Signature:</b><br/>Date: ____ / ____ / 2026", td_style),
         ],
         [
-            Paragraph("YES BANK LIMITED // InfoSec Directorate", body_muted),
-            Paragraph("YES BANK LIMITED // Audit Inspection Division", body_muted),
-            Paragraph("YES BANK LIMITED // Board of Directors", body_muted),
+            Paragraph(f"{org_name} // InfoSec Directorate", body_muted),
+            Paragraph(f"{org_name} // Audit Inspection Division", body_muted),
+            Paragraph(f"{org_name} // Board of Directors", body_muted),
         ]
     ]
     sign_table = Table(sign_rows, colWidths=[171, 172, 172])
@@ -634,7 +636,7 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
     story.append(Spacer(1, 25))
 
     # Cryptographic Audit Verification Footer
-    raw_hash_seed = f"YES_BANK_AUDIT_{bank_score}_{now_str}_{tot_sent}"
+    raw_hash_seed = f"ENTERPRISE_AUDIT_{bank_score}_{now_str}_{tot_sent}"
     audit_hash = hashlib.sha256(raw_hash_seed.encode()).hexdigest().upper()
 
     crypto_box = [

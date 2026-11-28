@@ -369,8 +369,8 @@ def get_risk_summary(force_refresh: bool = False, db: Session = Depends(get_db))
     duration_ms = round((time.time() - start_time) * 1000, 2)
 
     result = {
-        "enterprise_name": "YES BANK LIMITED",
-        "contract_scope": "35,000 Employees + 10% Buffer (38,500 Total Monitored Seats)",
+        "enterprise_name": "ENTERPRISE ORGANIZATION",
+        "contract_scope": "35,000 Employees + 10% Buffer (38,500 Monitored Seats across 4 Regions)",
         "monitored_headcount": 38500,
         "sample_profiles_loaded": sample_count,
         "bank_wide_risk_score": bank_wide_score,
@@ -807,7 +807,7 @@ async def upload_candidate_file(file: UploadFile = File(...), db: Session = Depe
 
 @router.post("/seed-sample-data")
 def force_seed_data(db: Session = Depends(get_db)):
-    """Forces re-seeding of representative YES BANK enterprise data."""
+    """Forces re-seeding of representative enterprise data."""
     db.query(Employee).delete()
     db.commit()
     seed_database_if_empty(db)
@@ -818,7 +818,7 @@ def force_seed_data(db: Session = Depends(get_db)):
 def export_ciso_audit_pdf(db: Session = Depends(get_db)):
     """
     Generates and downloads the executive board-ready CISO Audit PDF report
-    for YES BANK LIMITED adhering to RBI CSITE regulatory guidelines.
+    for ENTERPRISE ORGANIZATION adhering to RBI CSITE regulatory guidelines.
     """
     from fastapi.responses import FileResponse
     from app.services.ciso_pdf_generator import generate_ciso_audit_pdf
@@ -845,13 +845,13 @@ def export_ciso_audit_pdf(db: Session = Depends(get_db)):
     ]
 
     timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-    file_path = f"exports/YES_BANK_CISO_Audit_Report_{timestamp}.pdf"
+    file_path = f"exports/Enterprise_CISO_Audit_Report_{timestamp}.pdf"
 
     generate_ciso_audit_pdf(summary_data, repeat_offenders, file_path)
 
     return FileResponse(
         file_path,
         media_type="application/pdf",
-        filename=f"YES_BANK_CISO_Audit_Report_{timestamp}.pdf"
+        filename=f"Enterprise_CISO_Audit_Report_{timestamp}.pdf"
     )
 

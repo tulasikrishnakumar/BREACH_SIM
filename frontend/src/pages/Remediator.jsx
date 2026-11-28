@@ -54,8 +54,8 @@ export default function Remediator() {
 
   // Purge Form
   const [formThreatName, setFormThreatName] = useState("Urgent KYC Expiration Credential Harvester");
-  const [formSenderFilter, setFormSenderFilter] = useState("security-kyc@yesbank-verification-notice.org");
-  const [formSubjectFilter, setFormSubjectFilter] = useState("YES BANK Alert: Mandatory Annual KYC Renewal Directive");
+  const [formSenderFilter, setFormSenderFilter] = useState("security-kyc@enterprise-verification-notice.org");
+  const [formSubjectFilter, setFormSubjectFilter] = useState("Security Alert: Mandatory Annual Account Verification Directive");
   const [formAction, setFormAction] = useState("MOVE_TO_QUARANTINE");
 
   // Audit Manifest Modal State
@@ -234,7 +234,7 @@ export default function Remediator() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `YES_BANK_M365_Remediation_Audit_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `Enterprise_M365_Remediation_Audit_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -263,7 +263,7 @@ export default function Remediator() {
           <div>
             <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[11px] font-bold tracking-wider">
-                YES BANK LIMITED // SOW BLOCK 4
+                ENTERPRISE AUTOMATED INCIDENT CONTAINMENT
               </span>
               <span className="px-2.5 py-0.5 rounded-sm bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
@@ -359,7 +359,7 @@ export default function Remediator() {
           </div>
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Active Tenant:</span>
-            <span className="text-slate-200 font-semibold truncate max-w-[150px]">yesbank-prod-m365</span>
+            <span className="text-slate-200 font-semibold truncate max-w-[150px]">enterprise-prod-m365</span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Graph API Scopes:</span>

@@ -39,7 +39,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         {/* Navigation Section Label */}
         <div className="px-5 pt-5 pb-2">
           <span className="text-[9px] font-semibold text-slate-500 uppercase tracking-[0.15em]">
-            YES BANK CISO COCKPIT
+            ENTERPRISE CISO COCKPIT
           </span>
         </div>
 

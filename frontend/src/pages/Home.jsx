@@ -709,7 +709,7 @@ export default function Home() {
                   <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Scope Subnet</span>
                   <div>
                     <span className="text-xs font-bold text-[var(--text-primary)] font-mono block mt-1 truncate" title="192.168.29.0/24">192.168.29.0/24</span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">YES BANK Core Subnet</span>
+                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Enterprise Core Network</span>
                   </div>
                 </div>
 
@@ -845,7 +845,7 @@ export default function Home() {
                       <Shield className="text-orange-500" size={16}/> Mitigation Advisories
                   </span>
                   <span className="ml-auto text-[9px] text-orange-500 uppercase font-bold tracking-widest bg-orange-500/10 px-2 py-0.5 rounded border border-orange-500/20">
-                      YES BANK CISO
+                      ENTERPRISE CISO
                   </span>
               </div>
               
