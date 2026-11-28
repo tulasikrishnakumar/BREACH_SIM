@@ -812,3 +812,46 @@ def force_seed_data(db: Session = Depends(get_db)):
     db.commit()
     seed_database_if_empty(db)
     return {"status": "success", "message": "Enterprise risk profiling data successfully reseeded."}
+
+
+@router.get("/export-pdf")
+def export_ciso_audit_pdf(db: Session = Depends(get_db)):
+    """
+    Generates and downloads the executive board-ready CISO Audit PDF report
+    for YES BANK LIMITED adhering to RBI CSITE regulatory guidelines.
+    """
+    from fastapi.responses import FileResponse
+    from app.services.ciso_pdf_generator import generate_ciso_audit_pdf
+
+    # Fetch live summary metrics
+    summary_data = get_risk_summary(force_refresh=True, db=db)
+
+    # Fetch top repeat offenders
+    repeat_clickers_rows = db.query(Employee).filter(
+        Employee.is_repeat_clicker == True
+    ).order_by(Employee.risk_score.desc()).limit(25).all()
+
+    repeat_offenders = [
+        {
+            "employee_id": e.employee_id,
+            "name": e.name,
+            "department": e.department,
+            "branch": e.branch,
+            "region": e.region,
+            "risk_score": e.risk_score,
+            "remediation_status": e.remediation_status,
+        }
+        for e in repeat_clickers_rows
+    ]
+
+    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    file_path = f"exports/YES_BANK_CISO_Audit_Report_{timestamp}.pdf"
+
+    generate_ciso_audit_pdf(summary_data, repeat_offenders, file_path)
+
+    return FileResponse(
+        file_path,
+        media_type="application/pdf",
+        filename=f"YES_BANK_CISO_Audit_Report_{timestamp}.pdf"
+    )
+

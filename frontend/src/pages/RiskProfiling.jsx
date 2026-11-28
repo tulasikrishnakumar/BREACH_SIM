@@ -38,7 +38,8 @@ import {
   Square,
   Layers,
   Gauge,
-  Clock
+  Clock,
+  FileText
 } from "lucide-react";
 import API from "../services/api";
 import { getWsBaseUrl } from "../config/apiConfig";
@@ -60,6 +61,7 @@ export default function RiskProfiling() {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [summary, setSummary] = useState(null);
 
   // Live WebSocket Breach Stream & Attack Telemetry State
@@ -1131,6 +1133,42 @@ export default function RiskProfiling() {
     });
   };
 
+  // Export Executive Board-Ready CISO Audit PDF Report
+  const handleExportPDF = async () => {
+    setDownloadingPdf(true);
+    try {
+      showToast({
+        type: "info",
+        message: "Compiling 35,000-seat CISO Audit PDF report...",
+      });
+      const response = await API.get("/risk-profile/export-pdf", {
+        responseType: "blob",
+      });
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      const timestamp = new Date().toISOString().slice(0, 10);
+      link.setAttribute("download", `YES_BANK_CISO_Audit_Report_${timestamp}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      showToast({
+        type: "success",
+        message: "CISO Audit PDF downloaded successfully.",
+      });
+    } catch (err) {
+      console.error("Failed to generate CISO Audit PDF:", err);
+      showToast({
+        type: "error",
+        message: "Failed to generate CISO Audit PDF report.",
+      });
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   // Export CSV
   const handleExportCSV = () => {
     if (!employees || employees.length === 0) {
@@ -1391,6 +1429,16 @@ export default function RiskProfiling() {
             >
               <RefreshCw size={14} className={refreshing ? "animate-spin text-cyan-400" : ""} />
               <span>{refreshing ? "Syncing..." : "Sync Telemetry"}</span>
+            </button>
+
+            <button
+              onClick={handleExportPDF}
+              disabled={downloadingPdf}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-gradient-to-r from-blue-700/80 to-indigo-700/80 hover:from-blue-600 hover:to-indigo-600 border border-blue-500/50 text-white text-xs font-mono font-semibold transition-all cursor-pointer shadow-md shadow-blue-900/30 active:scale-95 disabled:opacity-50"
+              title="Generate and download executive board-ready CISO Audit Report (PDF)"
+            >
+              <FileText size={14} className={downloadingPdf ? "animate-pulse text-cyan-300" : "text-cyan-300"} />
+              <span>{downloadingPdf ? "Generating PDF..." : "CISO Audit PDF"}</span>
             </button>
 
             <button
