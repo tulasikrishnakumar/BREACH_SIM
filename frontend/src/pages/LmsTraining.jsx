@@ -336,24 +336,18 @@ export default function LmsTraining() {
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[11px] font-bold tracking-wider">
-                ENTERPRISE CYBER ACADEMY // CONTINUOUS LEARNING
-              </span>
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                SCORM 1.2 / 2004 &amp; MS TEAMS INTEGRATED
-              </span>
-              <span className="px-2.5 py-0.5 rounded-sm bg-purple-500/20 border border-purple-500/40 text-purple-300 font-mono text-[11px] font-bold tracking-wider">
-                8 INDIAN LANGUAGES SUPPORTED
+                ACTIVE TRAINING
               </span>
             </div>
 
             <h1 className="text-xl md:text-2xl font-black text-slate-100 font-sans tracking-tight">
-              Security Awareness Training LMS &amp; Certification Engine
+              Security Training &amp; LMS
             </h1>
             <p className="text-xs text-slate-400 font-mono mt-1">
-              Role-based micro-learning paths for Branch Banking, Operations, IT, CXO &amp; New Joiners. Tamper-evident completion certificates for RBI audit evidence.
+              Training modules and completion certificates for all employees.
             </p>
           </div>
 
@@ -363,7 +357,7 @@ export default function LmsTraining() {
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-700/40 text-emerald-300 text-xs font-mono font-semibold transition-all cursor-pointer"
             >
               <Layers size={14} />
-              <span>Sync SCORM / Teams</span>
+              <span>Sync LMS</span>
             </button>
 
             <button
@@ -372,7 +366,7 @@ export default function LmsTraining() {
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
             >
               <RefreshCw size={14} className={refreshing ? "animate-spin text-cyan-400" : ""} />
-              <span>{refreshing ? "Syncing..." : "Live Refresh"}</span>
+              <span>{refreshing ? "Updating..." : "Refresh"}</span>
             </button>
 
             <button
@@ -391,7 +385,7 @@ export default function LmsTraining() {
         {/* Completion Rate */}
         <div className="bg-[#121826] border border-slate-800 rounded-xl p-4 shadow-lg relative overflow-hidden">
           <div className="flex items-center justify-between text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
-            <span>Bank-Wide Completion Rate</span>
+            <span>Completion Rate</span>
             <ShieldCheck size={16} className="text-emerald-400" />
           </div>
           <div className="flex items-baseline gap-2">

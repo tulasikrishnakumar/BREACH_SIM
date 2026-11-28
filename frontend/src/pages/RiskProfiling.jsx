@@ -1362,16 +1362,10 @@ export default function RiskProfiling() {
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[11px] font-bold tracking-wider">
-                ENTERPRISE CYBER DEFENSE // CONTINUOUS MONITORING
-              </span>
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                SECURITY COMPLIANT
-              </span>
-              <span className="px-2.5 py-0.5 rounded-sm bg-purple-500/20 border border-purple-500/40 text-purple-300 font-mono text-[11px] font-bold tracking-wider">
-                DATA PRIVACY READY
+                LIVE MONITORING
               </span>
               {summary?.query_latency_ms !== undefined && (
                 <span className="px-2.5 py-0.5 rounded-sm bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5" title="SQL aggregate query execution speed across all regional cohorts">
@@ -1382,10 +1376,10 @@ export default function RiskProfiling() {
             </div>
 
             <h1 className="text-xl md:text-2xl font-black text-slate-100 font-sans tracking-tight">
-              Enterprise Risk Profiling &amp; Regional Heatmap
+              Risk Profiling &amp; Heatmap
             </h1>
             <p className="text-xs text-slate-400 font-mono mt-1">
-              Enterprise Scope: 35,000 Employees + 10% Buffer (38,500 Monitored Seats across 4 Regions)
+              38,500 Monitored Seats across 4 Regions
             </p>
           </div>
 
@@ -1414,7 +1408,7 @@ export default function RiskProfiling() {
               title="Upload candidate Excel/CSV with columns: Employee ID, Name, Email, Department, Branch, Region, Role"
             >
               <Upload size={14} />
-              <span>Import Candidates (.xlsx)</span>
+              <span>Import Excel</span>
             </button>
 
             <button
@@ -1423,7 +1417,7 @@ export default function RiskProfiling() {
               title="Download pre-formatted sample Excel template for client"
             >
               <FileSpreadsheet size={14} className="text-cyan-400" />
-              <span>Download Template</span>
+              <span>Template</span>
             </button>
 
             <button
@@ -1432,7 +1426,7 @@ export default function RiskProfiling() {
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
             >
               <RefreshCw size={14} className={refreshing ? "animate-spin text-cyan-400" : ""} />
-              <span>{refreshing ? "Syncing..." : "Sync Telemetry"}</span>
+              <span>{refreshing ? "Updating..." : "Refresh"}</span>
             </button>
 
             <button
@@ -1442,7 +1436,7 @@ export default function RiskProfiling() {
               title="Generate and download executive board-ready CISO Audit Report (PDF)"
             >
               <FileText size={14} className={downloadingPdf ? "animate-pulse text-cyan-300" : "text-cyan-300"} />
-              <span>{downloadingPdf ? "Generating PDF..." : "CISO Audit PDF"}</span>
+              <span>{downloadingPdf ? "Generating..." : "Export PDF"}</span>
             </button>
 
             <button
@@ -1467,7 +1461,7 @@ export default function RiskProfiling() {
           }`}
         >
           <TrendingUp size={15} className={activeTab === "overview" ? "text-blue-400" : "text-slate-500"} />
-          <span>Overview &amp; Regional Heatmaps</span>
+          <span>Overview</span>
         </button>
 
         <button
@@ -1479,7 +1473,7 @@ export default function RiskProfiling() {
           }`}
         >
           <Crosshair size={15} className={activeTab === "simulation" ? "text-cyan-400" : "text-slate-500"} />
-          <span>Simulation Cockpit</span>
+          <span>Simulation</span>
           {isSending && (
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping ml-1" />
           )}
@@ -1494,7 +1488,7 @@ export default function RiskProfiling() {
           }`}
         >
           <Users size={15} className={activeTab === "directory" || activeTab === "employees" ? "text-purple-400" : "text-slate-500"} />
-          <span>Human Register &amp; Quarantine</span>
+          <span>Employees</span>
           {(summary?.repeat_clickers_quarantine > 0) && (
             <span className="px-1.5 py-0.2 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px]">
               {summary.repeat_clickers_quarantine}
@@ -1631,7 +1625,7 @@ export default function RiskProfiling() {
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <MapPin size={18} className="text-cyan-400" />
-                Regional Vulnerability Heatmap &amp; Regional Hubs
+                Regional Risk Heatmap
               </h2>
               {summary?.query_latency_ms !== undefined && (
                 <span className="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-800/60 text-cyan-300 font-mono text-[10px] font-semibold flex items-center gap-1.5 shadow-xs" title="Database aggregate grouping query response time">
@@ -1641,7 +1635,7 @@ export default function RiskProfiling() {
               )}
             </div>
             <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Click a regional zone below to drill down into branch and office telemetry.
+              Select a region to filter location details.
             </p>
           </div>
           {selectedRegion !== "ALL" && (
@@ -1735,10 +1729,10 @@ export default function RiskProfiling() {
             <div>
               <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <Building2 size={16} className="text-amber-400" />
-                Top Vulnerable Locations (Intervention Queue)
+                High-Risk Locations
               </h3>
               <p className="text-xs text-slate-400 font-mono">
-                Locations requiring targeted phishing drills and security briefings.
+                Offices with elevated click rates.
               </p>
             </div>
           </div>
@@ -1791,10 +1785,10 @@ export default function RiskProfiling() {
             <div>
               <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
                 <Users size={16} className="text-purple-400" />
-                Department Vulnerability Ranking
+                Risk by Department
               </h3>
               <p className="text-xs text-slate-400 font-mono">
-                Department human risk exposure ranked by phishing failure frequency.
+                Departments ranked by failure rate.
               </p>
             </div>
           </div>
@@ -1857,21 +1851,18 @@ export default function RiskProfiling() {
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[10px] font-bold tracking-wider flex items-center gap-1.5">
                 <Crosshair size={12} className="text-blue-400" />
-                SIMULATION COCKPIT
+                ATTACK LAUNCHPAD
               </span>
               <span className={`px-2.5 py-0.5 rounded-sm text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 ${wsConnected ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300" : "bg-amber-500/20 border border-amber-500/40 text-amber-300"}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${wsConnected ? "bg-emerald-400 animate-ping" : "bg-amber-400"}`}></span>
-                {wsConnected ? "WEBSOCKET STREAM ACTIVE" : "CONNECTING..."}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-sm bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-mono text-[10px] font-bold">
-                ZERO-RELOAD ARCHITECTURE
+                {wsConnected ? "LIVE" : "CONNECTING"}
               </span>
             </div>
             <h2 className="text-lg font-black text-slate-100 font-sans tracking-tight">
-              Autonomous Attack Simulation &amp; Live Telemetry Engine
+              Attack Simulation
             </h2>
             <p className="text-xs text-slate-400 font-mono">
-              Upload candidate Excel directory or target high-risk target cohorts. Dispatches simulation attacks and tracks live compromise events with 0ms latency.
+              Send simulation drills to employees and track results in real time.
             </p>
           </div>
 
@@ -2248,7 +2239,7 @@ export default function RiskProfiling() {
                         className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5"
                       >
                         <Download size={13} />
-                        <span>Download Template</span>
+                        <span>Template</span>
                       </button>
                     </div>
 
@@ -2422,7 +2413,7 @@ export default function RiskProfiling() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-mono font-bold text-slate-200 uppercase flex items-center gap-1.5">
                     <Gauge size={13} className="text-cyan-400" />
-                    SIMULATION DISPATCH PACING &amp; SPEED CONTROL
+                    DISPATCH SPEED
                   </span>
                   <span className="text-[10px] font-mono text-slate-400">
                     Target: <strong className="text-cyan-300">{currentTargetCount.toLocaleString()} candidates</strong>
@@ -2584,12 +2575,12 @@ export default function RiskProfiling() {
                   {isSending ? (
                     <>
                       <RefreshCw size={14} className="animate-spin" />
-                      <span>Deploying Attack...</span>
+                      <span>Sending...</span>
                     </>
                   ) : (
                     <>
                       <Send size={14} />
-                      <span>Deploy Simulation Attack</span>
+                      <span>Start Simulation</span>
                     </>
                   )}
                 </button>
@@ -2604,7 +2595,7 @@ export default function RiskProfiling() {
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-mono font-bold text-cyan-300 flex items-center gap-1.5">
                   <Sparkles size={13} className="text-cyan-400" />
-                  ACTIVE SIMULATION PAYLOAD
+                  SIMULATION LINK
                 </span>
                 <span className="text-[9px] font-mono text-slate-500">LIVE TEST LINK</span>
               </div>
@@ -2710,10 +2701,10 @@ export default function RiskProfiling() {
           <div>
             <h3 className="text-base font-bold text-slate-100 flex items-center gap-2">
               <ShieldAlert size={18} className="text-rose-400" />
-              Repeat Clickers Quarantine &amp; Human Risk Directory
+              Employee Directory &amp; Quarantine
             </h3>
             <p className="text-xs text-slate-400 font-mono">
-              Filter by region, branch, department, or quarantine status. Assign 1-click remediation.
+              Search employees and assign security training.
             </p>
           </div>
 

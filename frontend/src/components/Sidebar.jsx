@@ -14,12 +14,12 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
   const navItems = [
     { name: "Command Center", path: "/dashboard", icon: LayoutDashboard },
-    { name: "Phishing & Risk Profiling", path: "/profile-risk", icon: ShieldAlert, badge: "35K+ LIVE", badgeColor: "text-cyan-300 bg-cyan-500/15 border-cyan-500/30" },
-    { name: "Security Awareness LMS", path: "/lms-training", icon: GraduationCap, badge: "LMS", badgeColor: "text-emerald-300 bg-emerald-500/15 border-emerald-500/30" },
-    { name: "Phishing Reporter", path: "/reporter-analytics", icon: Mail, badge: "M365", badgeColor: "text-rose-300 bg-rose-500/15 border-rose-500/30" },
-    { name: "M365 Mailbox Purge", path: "/remediator", icon: Zap, badge: "180s SLA", badgeColor: "text-amber-300 bg-amber-500/15 border-amber-500/30" },
-    { name: "500 CXO AI Cohort", path: "/cxo-cohort", icon: Award, badge: "VIP", badgeColor: "text-purple-300 bg-purple-500/15 border-purple-500/30" },
-    { name: "RBI CSITE Audit Deck", path: "/ciso-review", icon: Building, badge: "RBI CSITE", badgeColor: "text-indigo-300 bg-indigo-500/15 border-indigo-500/30" },
+    { name: "Risk Profiling", path: "/profile-risk", icon: ShieldAlert, badge: "Live", badgeColor: "text-cyan-300 bg-cyan-500/15 border-cyan-500/30" },
+    { name: "Security Training", path: "/lms-training", icon: GraduationCap, badge: "LMS", badgeColor: "text-emerald-300 bg-emerald-500/15 border-emerald-500/30" },
+    { name: "Email Reporter", path: "/reporter-analytics", icon: Mail, badge: "Add-in", badgeColor: "text-rose-300 bg-rose-500/15 border-rose-500/30" },
+    { name: "Mailbox Cleanup", path: "/remediator", icon: Zap, badge: "Fast", badgeColor: "text-amber-300 bg-amber-500/15 border-amber-500/30" },
+    { name: "Executive Cohort", path: "/cxo-cohort", icon: Award, badge: "VIP", badgeColor: "text-purple-300 bg-purple-500/15 border-purple-500/30" },
+    { name: "Compliance Review", path: "/ciso-review", icon: Building, badge: "Audit", badgeColor: "text-indigo-300 bg-indigo-500/15 border-indigo-500/30" },
     { name: "Profile Settings", path: "/profile", icon: User }
   ];
 
@@ -39,7 +39,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         {/* Navigation Section Label */}
         <div className="px-5 pt-5 pb-2">
           <span className="text-[9px] font-semibold text-slate-500 uppercase tracking-[0.15em]">
-            ENTERPRISE CISO COCKPIT
+            SECURITY DASHBOARDS
           </span>
         </div>
 

@@ -261,24 +261,18 @@ export default function Remediator() {
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[11px] font-bold tracking-wider">
-                ENTERPRISE AUTOMATED INCIDENT CONTAINMENT
-              </span>
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
-                180-SECOND TARGET SLA COMPLIANT
-              </span>
-              <span className="px-2.5 py-0.5 rounded-sm bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold tracking-wider">
-                M365 GRAPH API v1.0 ONLINE
+                CONNECTED
               </span>
             </div>
 
             <h1 className="text-xl md:text-2xl font-black text-slate-100 font-sans tracking-tight">
-              Autonomous Threat Remediator &amp; M365 Mailbox Purge
+              Mailbox Cleanup &amp; Quarantine
             </h1>
             <p className="text-xs text-slate-400 font-mono mt-1">
-              Automated search and quarantine of zero-day phishing across all 38,500 mailboxes in under 180 seconds. Interlinked with Block 3 Reporter.
+              Search and remove suspicious emails across all employee mailboxes.
             </p>
           </div>
 
@@ -292,7 +286,7 @@ export default function Remediator() {
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-mono font-bold uppercase tracking-wider shadow-lg shadow-amber-900/30 transition-all cursor-pointer"
             >
               <Zap size={14} />
-              <span>Trigger Tenant Purge</span>
+              <span>Start Purge</span>
             </button>
 
             <button
@@ -301,7 +295,7 @@ export default function Remediator() {
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
             >
               <RefreshCw size={14} className={refreshing ? "animate-spin text-cyan-400" : ""} />
-              <span>{refreshing ? "Syncing..." : "Live Refresh"}</span>
+              <span>{refreshing ? "Updating..." : "Refresh"}</span>
             </button>
 
             <button
@@ -682,7 +676,7 @@ export default function Remediator() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2 font-mono text-xs font-bold text-amber-400 uppercase tracking-wider">
                 <Zap size={16} />
-                <span>Authorize &amp; Execute Tenant-Wide M365 Mailbox Purge</span>
+                <span>Execute Mailbox Cleanup</span>
               </div>
               <button
                 onClick={() => setIsPurgeModalOpen(false)}
@@ -780,7 +774,7 @@ export default function Remediator() {
                 disabled={isPurging}
                 className="px-6 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-amber-900/30 transition-all cursor-pointer"
               >
-                {isPurging ? "Executing Purge..." : "Authorize & Execute Tenant Purge"}
+                {isPurging ? "Cleaning..." : "Start Tenant Cleanup"}
               </button>
             </div>
           </div>

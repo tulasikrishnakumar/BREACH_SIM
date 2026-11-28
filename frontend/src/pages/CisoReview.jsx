@@ -173,17 +173,17 @@ export default function CisoReview() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">
-                  CISO Quarterly Review & RBI CSITE Audit Deck
+                  Quarterly Security Review
                 </h1>
                 <span className="px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 rounded-full">
-                  ENTERPRISE BOARD OVERSIGHT
+                  AUDIT READY
                 </span>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">
                   RBI AUDIT GRADE: A+
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Statutory Cyber Resilience Review • RBI CSITE Circular Ref: RBI/2015-16/418 & DPDP Act 2023 Executive Synthesis
+                Compliance summary and security control status.
               </p>
             </div>
           </div>
@@ -197,7 +197,7 @@ export default function CisoReview() {
             className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg shadow-lg shadow-indigo-600/20 transition-all border border-indigo-400/30 active:scale-95 disabled:opacity-50"
           >
             <ShieldCheck size={14} />
-            <span>{generatingPack ? "Sealing SHA-256..." : "Generate RBI Audit Deck"}</span>
+            <span>{generatingPack ? "Generating..." : "Generate Audit Pack"}</span>
           </button>
 
           <button
@@ -206,7 +206,7 @@ export default function CisoReview() {
             title="Download Supervisory JSON Dossier"
           >
             <Download size={14} />
-            <span>Export Dossier</span>
+            <span>Export JSON</span>
           </button>
 
           <button
@@ -226,7 +226,7 @@ export default function CisoReview() {
         <div className="bg-[#141B26] p-4 rounded-xl border border-slate-800/90 relative overflow-hidden group hover:border-indigo-500/40 transition-all">
           <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl group-hover:bg-indigo-500/10 transition-all"></div>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Bank-Wide Resilience Index</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Resilience Score</span>
             <ShieldCheck size={16} className="text-indigo-400" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -245,7 +245,7 @@ export default function CisoReview() {
         <div className="bg-[#141B26] p-4 rounded-xl border border-slate-800/90 relative overflow-hidden group hover:border-emerald-500/40 transition-all">
           <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl group-hover:bg-emerald-500/10 transition-all"></div>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">RBI CSITE Compliance</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Compliance Score</span>
             <Award size={16} className="text-emerald-400" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -264,7 +264,7 @@ export default function CisoReview() {
         <div className="bg-[#141B26] p-4 rounded-xl border border-slate-800/90 relative overflow-hidden group hover:border-amber-500/40 transition-all">
           <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl group-hover:bg-amber-500/10 transition-all"></div>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Tenant Mailbox Purge SLA</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Cleanup Speed</span>
             <Zap size={16} className="text-amber-400" />
           </div>
           <div className="flex items-baseline gap-2">
@@ -283,7 +283,7 @@ export default function CisoReview() {
         <div className="bg-[#141B26] p-4 rounded-xl border border-slate-800/90 relative overflow-hidden group hover:border-blue-500/40 transition-all">
           <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl group-hover:bg-blue-500/10 transition-all"></div>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Enterprise Risk Reduction</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">Risk Reduction</span>
             <Lock size={16} className="text-blue-400" />
           </div>
           <div className="flex items-baseline gap-2">

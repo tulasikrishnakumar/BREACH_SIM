@@ -373,7 +373,7 @@ export default function Home() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]);
-    doc.text("4.0 Security Awareness LMS & Certification Engine", 14, currentY);
+    doc.text("4.0 Security Security Training & Certification Engine", 14, currentY);
     currentY += 4;
 
     doc.setFont("helvetica", "normal");
@@ -636,7 +636,7 @@ export default function Home() {
             <div className="flex items-center justify-between mb-4 border-b border-[var(--border)] pb-2.5 select-none">
                <div className="flex items-center gap-2">
                   <Activity size={16} className="text-blue-500 animate-pulse" />
-                  <span className="text-xs font-black uppercase text-[var(--text-primary)] tracking-wider font-mono">System Monitor & Telemetry</span>
+                  <span className="text-xs font-black uppercase text-[var(--text-primary)] tracking-wider font-mono">System Status</span>
                </div>
                <span className="text-[10px] text-emerald-500 font-mono font-bold animate-pulse">● LIVE PROBE FEED</span>
             </div>
@@ -647,7 +647,7 @@ export default function Home() {
                 {/* CPU Thread */}
                 <div>
                   <div className="flex justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[var(--text-secondary)] font-bold">CPU Simulation Thread</span>
+                    <span className="text-[var(--text-secondary)] font-bold">CPU Usage</span>
                     <span className="text-blue-500 font-bold">{cpuStress}%</span>
                   </div>
                   <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
@@ -661,7 +661,7 @@ export default function Home() {
                 {/* Memory Buffer */}
                 <div>
                   <div className="flex justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[var(--text-secondary)] font-bold">LMS Awareness Engine Buffer</span>
+                    <span className="text-[var(--text-secondary)] font-bold">Memory Usage</span>
                     <span className="text-purple-500 font-bold">{memoryBuffer}%</span>
                   </div>
                   <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
@@ -675,7 +675,7 @@ export default function Home() {
                 {/* Attack Node Probe */}
                 <div>
                   <div className="flex justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[var(--text-secondary)] font-bold">Active M365 Mailbox Sinks</span>
+                    <span className="text-[var(--text-secondary)] font-bold">Active Connections</span>
                     <span className="text-orange-500 font-bold">{activeThreads > 0 ? `${activeThreads} Sinks` : "Active"}</span>
                   </div>
                   <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
@@ -693,7 +693,7 @@ export default function Home() {
                   <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">CISO Sentinel</span>
                   <div>
                     <span className="text-xs font-bold text-emerald-500 font-mono block mt-1">ONLINE</span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">ID: YB-CISO-SENTINEL</span>
+                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">ID: CISO-SENTINEL</span>
                   </div>
                 </div>
 
@@ -733,7 +733,7 @@ export default function Home() {
           
           {/* Module Links List (col-span-4) */}
           <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Phishing & Risk Profiling */}
+            {/* Risk Profiling Profiling */}
             <Link to="/profile-risk" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-blue-600 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
@@ -769,7 +769,7 @@ export default function Home() {
             <Link to="/cxo-cohort" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-purple-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <Award size={12} className="text-purple-400"/> 500 CXO Cohort
+                  <Award size={12} className="text-purple-400"/> Executive Cohort
                 </span>
                 <span className="text-[9px] bg-purple-500/10 text-purple-300 px-2 py-0.5 rounded border border-purple-500/20 font-bold uppercase font-mono">VIP</span>
               </div>
@@ -789,11 +789,11 @@ export default function Home() {
               </div>
             </Link>
 
-            {/* Block 2: Security Awareness LMS */}
+            {/* Block 2: Security Security Training */}
             <Link to="/lms-training" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-emerald-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <GraduationCap size={12} className="text-emerald-500"/> Awareness LMS
+                  <GraduationCap size={12} className="text-emerald-500"/> Security Training
                 </span>
                 <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase font-mono">6 Tracks</span>
               </div>

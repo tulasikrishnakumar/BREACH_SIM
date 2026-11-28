@@ -363,24 +363,18 @@ export default function ReporterAnalytics() {
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
           <div>
-            <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[11px] font-bold tracking-wider">
-                ENTERPRISE PHISHING INCIDENT RESPONSE & SOC INTELLIGENCE
-              </span>
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-sm bg-rose-500/20 border border-rose-500/40 text-rose-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>
-                1-CLICK OUTLOOK ADD-IN ACTIVE
-              </span>
-              <span className="px-2.5 py-0.5 rounded-sm bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-bold tracking-wider">
-                SOC SIEM STREAMING (SENTINEL / SPLUNK)
+                1-CLICK ADD-IN ACTIVE
               </span>
             </div>
 
             <h1 className="text-xl md:text-2xl font-black text-slate-100 font-sans tracking-tight">
-              Phishing Reporter Analytics &amp; SOC Triage Sentinel
+              Email Threat Reporter
             </h1>
             <p className="text-xs text-slate-400 font-mono mt-1">
-              Live telemetry tracking employee 1-click threat reports, distinguishing simulation drills from real zero-day attacks, and feeding the automated remediation pipeline.
+              Track suspicious emails reported by employees and triage threats.
             </p>
           </div>
 
@@ -393,7 +387,7 @@ export default function ReporterAnalytics() {
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-mono font-bold uppercase tracking-wider shadow-lg shadow-rose-900/30 transition-all cursor-pointer"
             >
               <Mail size={14} />
-              <span>Launch Outlook Simulator</span>
+              <span>Test Add-in</span>
             </button>
 
             <button
@@ -402,7 +396,7 @@ export default function ReporterAnalytics() {
               title="Download Microsoft 365 XML Manifest for Centralized Deployment"
             >
               <FileCode size={14} className="text-cyan-400" />
-              <span>M365 Manifest (XML)</span>
+              <span>Get Add-in</span>
             </button>
 
             <button
@@ -411,7 +405,7 @@ export default function ReporterAnalytics() {
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
             >
               <RefreshCw size={14} className={refreshing ? "animate-spin text-cyan-400" : ""} />
-              <span>{refreshing ? "Syncing..." : "Live Refresh"}</span>
+              <span>{refreshing ? "Updating..." : "Refresh"}</span>
             </button>
 
             <button
@@ -809,7 +803,7 @@ export default function ReporterAnalytics() {
                 <div className="w-3 h-3 rounded-full bg-amber-500"></div>
                 <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
                 <span className="ml-2 font-mono text-xs text-slate-300 font-bold tracking-wider">
-                  MICROSOFT OUTLOOK 365 // ENTERPRISE CORPORATE MAILBOX SIMULATOR
+                  OUTLOOK ADD-IN SIMULATOR
                 </span>
               </div>
               <button

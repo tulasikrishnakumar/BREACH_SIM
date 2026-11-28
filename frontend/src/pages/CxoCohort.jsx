@@ -229,7 +229,7 @@ export default function CxoCohort() {
   // Export Executive Dossier
   const handleExportDossier = () => {
     const reportData = {
-      executive_summary: "Enterprise - 500 CXO & Treasury AI Cohort Resilience Dossier",
+      executive_summary: "Enterprise - Executive Cohort (500 VIPs) Resilience Dossier",
       generated_at: new Date().toISOString(),
       scope: "500 High-Value Targets (HVT) Dedicated Quota",
       ciso_oversight: "Enterprise Information Security Division & RBI CSITE Board Governance",
@@ -315,17 +315,17 @@ export default function CxoCohort() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">
-                  500 CXO & Treasury AI Cohort
+                  Executive Cohort (500 VIPs)
                 </h1>
                 <span className="px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase bg-purple-500/20 text-purple-300 border border-purple-500/40 rounded-full">
-                  ENTERPRISE HVT MATRIX
+                  VIP TARGETS
                 </span>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">
-                  100% SOW ALLOCATED
+                  500 SEATS
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Dedicated CISO High-Value Target Defense Layer • Multi-Stage Generative AI Adaptive Spear-Phishing & White-Glove Debriefs
+                Specialized security drills for senior leaders and finance teams.
               </p>
             </div>
           </div>
@@ -343,7 +343,7 @@ export default function CxoCohort() {
             className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white rounded-lg shadow-lg shadow-purple-600/20 transition-all border border-purple-400/30 active:scale-95"
           >
             <Sparkles size={14} />
-            <span>Launch AI Spear Attack</span>
+            <span>Run AI Test</span>
           </button>
 
           <button
@@ -352,7 +352,7 @@ export default function CxoCohort() {
             title="Download Board Committee Executive Dossier"
           >
             <Download size={14} />
-            <span>Board Dossier</span>
+            <span>Export Dossier</span>
           </button>
 
           <button
@@ -453,7 +453,7 @@ export default function CxoCohort() {
           <div className="flex items-center gap-2">
             <Layers size={18} className="text-purple-400" />
             <h2 className="text-sm md:text-base font-bold text-white tracking-wide">
-              500 VIP Demographic Segmentation (Enterprise Risk Architecture)
+              500 Executive Demographics
             </h2>
           </div>
           <span className="text-xs text-slate-400 hidden sm:inline">
