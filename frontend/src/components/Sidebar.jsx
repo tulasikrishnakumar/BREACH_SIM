@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useContext, useState } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useSecurity } from "../context/SecurityContext";
-import { LayoutDashboard, LogOut, X, ServerCrash, Crosshair, AlertCircle, Box, Cpu, User, FileText, ShieldAlert, GraduationCap, Mail, Zap, Award } from "lucide-react";
+import { LayoutDashboard, LogOut, X, ServerCrash, Crosshair, AlertCircle, Box, Cpu, User, FileText, ShieldAlert, GraduationCap, Mail, Zap, Award, Building } from "lucide-react";
 import { getApiBaseUrl } from "../config/apiConfig";
 import ConfirmModal from "./ConfirmModal";
 
@@ -20,6 +20,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
     { name: "Phishing Reporter", path: "/reporter-analytics", icon: Mail, badge: "M365", badgeColor: "text-rose-300 bg-rose-500/15 border-rose-500/30" },
     { name: "M365 Mailbox Purge", path: "/remediator", icon: Zap, badge: "180s SLA", badgeColor: "text-amber-300 bg-amber-500/15 border-amber-500/30" },
     { name: "500 CXO AI Cohort", path: "/cxo-cohort", icon: Award, badge: "VIP", badgeColor: "text-purple-300 bg-purple-500/15 border-purple-500/30" },
+    { name: "RBI CSITE Audit Deck", path: "/ciso-review", icon: Building, badge: "RBI CSITE", badgeColor: "text-indigo-300 bg-indigo-500/15 border-indigo-500/30" },
     { name: "Profile Settings", path: "/profile", icon: User }
   ];
 

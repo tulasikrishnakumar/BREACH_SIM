@@ -26,7 +26,7 @@ Base = declarative_base()
 
 def init_db():
     # Import models here so SQLAlchemy registers all tables before create_all.
-    from app.models import campaign, credential, event, user, organization, risk_profile, training, reporter, remediator, cxo_cohort  # noqa: F401
+    from app.models import campaign, credential, event, user, organization, risk_profile, training, reporter, remediator, cxo_cohort, ciso_review  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
 

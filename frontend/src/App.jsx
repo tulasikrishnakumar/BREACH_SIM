@@ -13,6 +13,7 @@ import LmsTraining from "./pages/LmsTraining";
 import ReporterAnalytics from "./pages/ReporterAnalytics";
 import Remediator from "./pages/Remediator";
 import CxoCohort from "./pages/CxoCohort";
+import CisoReview from "./pages/CisoReview";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { useContext, useState } from "react";
@@ -212,6 +213,7 @@ function App() {
                   <Route path="/reporter-analytics" element={<ReporterAnalytics />} />
                   <Route path="/remediator" element={<Remediator />} />
                   <Route path="/cxo-cohort" element={<CxoCohort />} />
+                  <Route path="/ciso-review" element={<CisoReview />} />
                   <Route path="/profile" element={<Profile />} />
                 </Routes>
               </ProtectedRoute>
