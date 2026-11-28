@@ -42,21 +42,12 @@ class NumberedCanvas(canvas.Canvas):
     def draw_page_decorations(self, total_pages):
         self.saveState()
 
-        # 1. Diagonal Security Watermark (subtle slate gray)
-        self.saveState()
-        self.setFont("Helvetica-Bold", 42)
-        self.setFillColor(HexColor("#F1F5F9"))
-        self.translate(297, 421)
-        self.rotate(35)
-        self.drawCentredString(0, 0, "YES BANK // CONFIDENTIAL")
-        self.restoreState()
-
         NAVY = HexColor("#0B1B3D")
         BLUE = HexColor("#1B4E8C")
         BORDER_GREY = HexColor("#CBD5E1")
         TEXT_MUTED = HexColor("#64748B")
 
-        # 2. Running Header (Pages > 1)
+        # 1. Running Header (Pages > 1)
         if self._pageNumber > 1:
             self.setStrokeColor(BLUE)
             self.setLineWidth(1.2)
