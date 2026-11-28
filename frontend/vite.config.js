@@ -57,6 +57,36 @@ export default defineConfig({
         changeOrigin: true,
         bypass: apiBypass,
       },
+      '/risk-profile': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass: apiBypass,
+      },
+      '/training': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass: apiBypass,
+      },
+      '/reporter': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass: apiBypass,
+      },
+      '/remediator': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass: apiBypass,
+      },
+      '/cxo-cohort': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass: apiBypass,
+      },
+      '/ciso-review': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        bypass: apiBypass,
+      },
       '/ws': {
         target: 'ws://127.0.0.1:8000',
         ws: true,

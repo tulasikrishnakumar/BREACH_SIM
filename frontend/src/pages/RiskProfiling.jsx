@@ -434,6 +434,7 @@ export default function RiskProfiling() {
 
     const reader = new FileReader();
     reader.onload = async (evt) => {
+      let parsedCandidates = [];
       try {
         const data = new Uint8Array(evt.target.result);
         const workbook = XLSX.read(data, { type: "array" });
@@ -450,7 +451,7 @@ export default function RiskProfiling() {
         }
 
         // Smart column header matching (specificity-first order)
-        const parsedCandidates = rawRows.map((row) => {
+        parsedCandidates = rawRows.map((row) => {
           const keys = Object.keys(row);
           const getKey = (patterns) => {
             for (const p of patterns) {
@@ -491,7 +492,19 @@ export default function RiskProfiling() {
           });
           return;
         }
+      } catch (parseErr) {
+        console.error("Failed to parse candidate Excel file:", parseErr);
+        showAlert({
+          title: "File Format Error",
+          message: "Could not parse file. Please verify that this is a valid .xlsx, .xls, or .csv document.",
+          variant: "danger"
+        });
+        if (importFileRef.current) importFileRef.current.value = "";
+        return;
+      }
 
+      // 🟢 Discrete Backend Ingestion Error Handling
+      try {
         const res = await API.post("/risk-profile/import-employees", {
           employees: parsedCandidates
         });
@@ -516,11 +529,11 @@ export default function RiskProfiling() {
             ...prev.slice(0, 49)
           ]);
         }
-      } catch (err) {
-        console.error("Failed to parse candidate Excel file:", err);
+      } catch (apiErr) {
+        console.error("Backend error during employee import:", apiErr);
         showAlert({
-          title: "Import Error",
-          message: "Failed to read candidate Excel file. Please ensure it is a valid .xlsx or .csv file.",
+          title: "Server Sync Failed",
+          message: apiErr.response?.data?.detail || "Backend server failed to synchronize imported candidates. Please ensure the backend server is reachable.",
           variant: "danger"
         });
       } finally {
