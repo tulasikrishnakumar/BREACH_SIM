@@ -449,23 +449,28 @@ export default function RiskProfiling() {
           return;
         }
 
-        // Smart column header matching
+        // Smart column header matching (specificity-first order)
         const parsedCandidates = rawRows.map((row) => {
           const keys = Object.keys(row);
           const getKey = (patterns) => {
-            const foundKey = keys.find((k) =>
-              patterns.some((p) => k.toLowerCase().replace(/[\s_-]/g, "").includes(p))
-            );
-            return foundKey ? String(row[foundKey]).trim() : null;
+            for (const p of patterns) {
+              const found = keys.find((k) =>
+                k.toLowerCase().replace(/[\s_/\-]/g, "").includes(p)
+              );
+              if (found && row[found] !== undefined && row[found] !== null && String(row[found]).trim() !== "") {
+                return String(row[found]).trim();
+              }
+            }
+            return null;
           };
 
-          const email = getKey(["mail", "email"]);
-          const name = getKey(["name", "fullname", "candidate", "employee"]);
-          const employee_id = getKey(["id", "empid", "code"]);
-          const department = getKey(["dept", "department"]);
-          const branch = getKey(["branch", "office", "location"]);
+          const email = getKey(["emailaddress", "email", "mail"]);
+          const name = getKey(["fullname", "employeename", "candidatename", "name"]);
+          const employee_id = getKey(["employeeid", "empid", "staffid", "candidateid", "id", "code"]);
+          const department = getKey(["department", "dept"]);
+          const branch = getKey(["branchoffice", "branch", "location", "office"]);
           const region = getKey(["region", "zone"]);
-          const role = getKey(["role", "designation", "title", "job"]);
+          const role = getKey(["roledesignation", "designation", "role", "title", "job"]);
 
           return {
             email,
