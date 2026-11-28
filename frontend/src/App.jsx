@@ -10,6 +10,7 @@ import Ddos from "./pages/Ddos";
 import Profile from "./pages/Profile";
 import RiskProfiling from "./pages/RiskProfiling";
 import LmsTraining from "./pages/LmsTraining";
+import ReporterAnalytics from "./pages/ReporterAnalytics";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { AuthProvider, AuthContext } from "./context/AuthContext";
 import { useContext, useState } from "react";
@@ -206,6 +207,7 @@ function App() {
                   <Route path="/ddos" element={<Ddos />} />
                   <Route path="/profile-risk" element={<RiskProfiling />} />
                   <Route path="/lms-training" element={<LmsTraining />} />
+                  <Route path="/reporter-analytics" element={<ReporterAnalytics />} />
                   <Route path="/profile" element={<Profile />} />
                 </Routes>
               </ProtectedRoute>
