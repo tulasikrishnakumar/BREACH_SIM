@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from pydantic import BaseModel
+from typing import Optional, List
 
 from app.models.campaign import Campaign
 from app.models.credential import Credential
@@ -204,6 +205,71 @@ async def send_phishing(request: Request, data: EmailSchema, current_org: Organi
     db.commit()
     await manager.broadcast({"type": "campaign_update"})
     return {"message": "Emails sent", "campaign_id": campaign.id, "tunnel": base_url}
+
+class CampaignCreateSchema(BaseModel):
+    name: str
+    subject: Optional[str] = "[Action Required] Security Advisory"
+    template: Optional[str] = "security"
+
+@router.get("/campaigns")
+async def list_phishing_campaigns(current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
+    """Returns all simulation campaigns for the organization with breach metrics."""
+    campaigns = db.query(Campaign).filter(Campaign.organization_id == current_org.id).order_by(Campaign.created_at.desc()).all()
+    result = []
+    for c in campaigns:
+        sent = db.query(Event).filter(Event.campaign_id == c.id, Event.event_type == "sent").count()
+        opened = db.query(Event).filter(Event.campaign_id == c.id, Event.event_type == "opened").count()
+        clicked = db.query(Event).filter(Event.campaign_id == c.id, Event.event_type == "clicked").count()
+        submitted = db.query(Event).filter(Event.campaign_id == c.id, Event.event_type == "submitted").count()
+        result.append({
+            "id": c.id,
+            "name": c.name,
+            "type": c.type or "phishing",
+            "status": c.status or "active",
+            "subject": c.subject or "",
+            "template": c.template or "security",
+            "created_at": str(c.created_at),
+            "stats": {
+                "sent": sent,
+                "opened": opened,
+                "clicked": clicked,
+                "submitted": submitted
+            }
+        })
+    return result
+
+@router.post("/campaign/create")
+async def create_new_campaign(data: CampaignCreateSchema, current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
+    """Provisions a fresh simulation campaign for the organization."""
+    if not data.name or not data.name.strip():
+        raise HTTPException(status_code=400, detail="Campaign name cannot be empty.")
+    
+    new_campaign = Campaign(
+        name=data.name.strip(),
+        type="phishing",
+        organization_id=current_org.id,
+        status="active",
+        subject=data.subject,
+        template=data.template,
+        created_at=datetime.utcnow()
+    )
+    db.add(new_campaign)
+    db.commit()
+    db.refresh(new_campaign)
+    await manager.broadcast({"type": "campaign_update"})
+    return {
+        "success": True,
+        "message": f"Campaign '{new_campaign.name}' provisioned successfully.",
+        "campaign": {
+            "id": new_campaign.id,
+            "name": new_campaign.name,
+            "status": new_campaign.status,
+            "subject": new_campaign.subject,
+            "template": new_campaign.template,
+            "created_at": str(new_campaign.created_at),
+            "stats": {"sent": 0, "opened": 0, "clicked": 0, "submitted": 0}
+        }
+    }
 
 @router.post("/{campaign_id}/stop")
 async def stop_campaign(campaign_id: int, current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):

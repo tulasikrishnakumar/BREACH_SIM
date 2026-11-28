@@ -32,7 +32,11 @@ import {
   X,
   Sparkles,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  Trash2,
+  Plus,
+  Square,
+  Layers
 } from "lucide-react";
 import API from "../services/api";
 import { getWsBaseUrl } from "../config/apiConfig";
@@ -41,64 +45,194 @@ import { useModal } from "../context/ModalContext";
 export default function RiskProfiling() {
   const { showAlert, showConfirm, showToast } = useModal();
 
+  // Helper for safe JSON localStorage retrieval
+  const getStored = (key, fallback) => {
+    try {
+      const val = localStorage.getItem(key);
+      if (val === null || val === undefined) return fallback;
+      return JSON.parse(val);
+    } catch (_) {
+      return fallback;
+    }
+  };
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [summary, setSummary] = useState(null);
 
   // Live WebSocket Breach Stream & Attack Telemetry State
   const [wsConnected, setWsConnected] = useState(false);
-  const [wsLogs, setWsLogs] = useState(() => {
+  const [wsLogs, setWsLogs] = useState(() => getStored("risk_ws_logs", []));
+  const [lastGeneratedLink, setLastGeneratedLink] = useState(() => {
     try {
-      const s = sessionStorage.getItem("risk_ws_logs");
-      return s ? JSON.parse(s) : [];
+      return localStorage.getItem("risk_last_link") || "";
     } catch (_) {
-      return [];
+      return "";
     }
   });
-  const [lastGeneratedLink, setLastGeneratedLink] = useState(() => sessionStorage.getItem("risk_last_link") || "");
   const [copiedLink, setCopiedLink] = useState(false);
-  const [isTerminalExpanded, setIsTerminalExpanded] = useState(false);
+  const [isTerminalExpanded, setIsTerminalExpanded] = useState(() => getStored("risk_terminal_expanded", false));
 
-  // Phishing Attack Launchpad State (Inline Section - No Popup)
-  const [campaignName, setCampaignName] = useState("YES BANK Social Engineering Drill");
-  const [subject, setSubject] = useState("[Action Required] RBI Mandatory KYC & Active Device Re-Verification");
-  const [template, setTemplate] = useState("security");
-  const [targetEmailsText, setTargetEmailsText] = useState("krishnatulasi.645@gmail.com");
+  // Campaigns List and Active Campaign ID (Campaign Lifecycle)
+  const [campaignsList, setCampaignsList] = useState([]);
+  const [activeCampaignId, setActiveCampaignId] = useState(() => getStored("risk_active_campaign_id", null));
+  const [isNewCampaignModalOpen, setIsNewCampaignModalOpen] = useState(false);
+  const [newCampaignNameInput, setNewCampaignNameInput] = useState("");
+  const [isCreatingCampaign, setIsCreatingCampaign] = useState(false);
+
+  // Phishing Attack Launchpad State (100% Persistent across dashboards)
+  const [campaignName, setCampaignName] = useState(() => {
+    try {
+      return localStorage.getItem("risk_campaign_name") || "YES BANK Social Engineering Drill";
+    } catch (_) {
+      return "YES BANK Social Engineering Drill";
+    }
+  });
+  const [subject, setSubject] = useState(() => {
+    try {
+      return localStorage.getItem("risk_subject") || "[Action Required] RBI Mandatory KYC & Active Device Re-Verification";
+    } catch (_) {
+      return "[Action Required] RBI Mandatory KYC & Active Device Re-Verification";
+    }
+  });
+  const [template, setTemplate] = useState(() => {
+    try {
+      return localStorage.getItem("risk_template") || "security";
+    } catch (_) {
+      return "security";
+    }
+  });
+  const [targetEmailsText, setTargetEmailsText] = useState(() => {
+    try {
+      return localStorage.getItem("risk_target_emails") || "krishnatulasi.645@gmail.com";
+    } catch (_) {
+      return "krishnatulasi.645@gmail.com";
+    }
+  });
   const [isSending, setIsSending] = useState(false);
-  const [targetMode, setTargetMode] = useState("upload"); // "upload" | "selected" | "cohort" | "manual"
-  const [importedCohort, setImportedCohort] = useState([]);
+  const [targetMode, setTargetMode] = useState(() => {
+    try {
+      return localStorage.getItem("risk_target_mode") || "upload";
+    } catch (_) {
+      return "upload";
+    }
+  });
+  const [importedCohort, setImportedCohort] = useState(() => getStored("risk_imported_cohort", []));
   const [isDraggingExcel, setIsDraggingExcel] = useState(false);
-  const [campaignStats, setCampaignStats] = useState({ sent: 0, opened: 0, clicked: 0, submitted: 0 });
+  const [campaignStats, setCampaignStats] = useState(() => getStored("risk_campaign_stats", { sent: 0, opened: 0, clicked: 0, submitted: 0 }));
 
-  // Filter and Pagination State
+  // Filter and Pagination State (Persistent)
   const [employees, setEmployees] = useState([]);
   const [totalEmployees, setTotalEmployees] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => getStored("risk_page", 1));
   const [pageSize] = useState(12);
 
-  const [selectedRegion, setSelectedRegion] = useState("ALL");
-  const [selectedDepartment, setSelectedDepartment] = useState("ALL");
-  const [selectedRiskLevel, setSelectedRiskLevel] = useState("ALL");
-  const [repeatOnly, setRepeatOnly] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedRegion, setSelectedRegion] = useState(() => {
+    try { return localStorage.getItem("risk_selected_region") || "ALL"; } catch (_) { return "ALL"; }
+  });
+  const [selectedDepartment, setSelectedDepartment] = useState(() => {
+    try { return localStorage.getItem("risk_selected_department") || "ALL"; } catch (_) { return "ALL"; }
+  });
+  const [selectedRiskLevel, setSelectedRiskLevel] = useState(() => {
+    try { return localStorage.getItem("risk_selected_risk_level") || "ALL"; } catch (_) { return "ALL"; }
+  });
+  const [repeatOnly, setRepeatOnly] = useState(() => getStored("risk_repeat_only", false));
+  const [searchQuery, setSearchQuery] = useState(() => {
+    try { return localStorage.getItem("risk_search_query") || ""; } catch (_) { return ""; }
+  });
 
   // Bulk Selection
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState(() => getStored("risk_selected_ids", []));
   const [isAssigning, setIsAssigning] = useState(false);
 
-  // Sync logs and links to sessionStorage
+  // 🟢 PERSISTENCE SYNC: Store every state change to localStorage & sessionStorage
   useEffect(() => {
     try {
+      localStorage.setItem("risk_ws_logs", JSON.stringify(wsLogs.slice(0, 50)));
       sessionStorage.setItem("risk_ws_logs", JSON.stringify(wsLogs.slice(0, 50)));
     } catch (_) {}
   }, [wsLogs]);
 
   useEffect(() => {
     try {
+      localStorage.setItem("risk_last_link", lastGeneratedLink);
       sessionStorage.setItem("risk_last_link", lastGeneratedLink);
     } catch (_) {}
   }, [lastGeneratedLink]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_terminal_expanded", JSON.stringify(isTerminalExpanded));
+    } catch (_) {}
+  }, [isTerminalExpanded]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_campaign_name", campaignName);
+    } catch (_) {}
+  }, [campaignName]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_subject", subject);
+    } catch (_) {}
+  }, [subject]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_template", template);
+    } catch (_) {}
+  }, [template]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_target_emails", targetEmailsText);
+    } catch (_) {}
+  }, [targetEmailsText]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_target_mode", targetMode);
+    } catch (_) {}
+  }, [targetMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_imported_cohort", JSON.stringify(importedCohort));
+    } catch (_) {}
+  }, [importedCohort]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_campaign_stats", JSON.stringify(campaignStats));
+    } catch (_) {}
+  }, [campaignStats]);
+
+  useEffect(() => {
+    try {
+      if (activeCampaignId !== null && activeCampaignId !== undefined) {
+        localStorage.setItem("risk_active_campaign_id", JSON.stringify(activeCampaignId));
+      }
+    } catch (_) {}
+  }, [activeCampaignId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_selected_ids", JSON.stringify(selectedIds));
+    } catch (_) {}
+  }, [selectedIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_selected_region", selectedRegion);
+      localStorage.setItem("risk_selected_department", selectedDepartment);
+      localStorage.setItem("risk_selected_risk_level", selectedRiskLevel);
+      localStorage.setItem("risk_repeat_only", JSON.stringify(repeatOnly));
+      localStorage.setItem("risk_search_query", searchQuery);
+      localStorage.setItem("risk_page", JSON.stringify(page));
+    } catch (_) {}
+  }, [selectedRegion, selectedDepartment, selectedRiskLevel, repeatOnly, searchQuery, page]);
 
   // Fetch Summary Metrics (Standard)
   const fetchSummary = async () => {
@@ -172,11 +306,152 @@ export default function RiskProfiling() {
     } catch (_) {}
   };
 
+  // 🟢 Fetch All Campaigns (Campaign Lifecycle)
+  const fetchCampaigns = async () => {
+    try {
+      const res = await API.get("/phishing/campaigns");
+      if (res.data && Array.isArray(res.data)) {
+        setCampaignsList(res.data);
+        if (res.data.length > 0) {
+          // Check if active campaign still exists in loaded list
+          const existing = res.data.find((c) => String(c.id) === String(activeCampaignId));
+          if (existing) {
+            setCampaignStats(existing.stats || { sent: 0, opened: 0, clicked: 0, submitted: 0 });
+          } else if (!activeCampaignId) {
+            // Select first campaign if none selected
+            const first = res.data[0];
+            setActiveCampaignId(first.id);
+            setCampaignName(first.name);
+            if (first.subject) setSubject(first.subject);
+            if (first.template) setTemplate(first.template);
+            setCampaignStats(first.stats || { sent: 0, opened: 0, clicked: 0, submitted: 0 });
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Failed to load campaigns list:", err);
+    }
+  };
+
+  // Switch Active Campaign
+  const handleSelectCampaign = (campId) => {
+    const cid = parseInt(campId, 10);
+    setActiveCampaignId(cid);
+    const camp = campaignsList.find((c) => c.id === cid);
+    if (camp) {
+      setCampaignName(camp.name);
+      if (camp.subject) setSubject(camp.subject);
+      if (camp.template) setTemplate(camp.template);
+      setCampaignStats(camp.stats || { sent: 0, opened: 0, clicked: 0, submitted: 0 });
+      showToast({
+        type: "info",
+        message: `Switched active campaign to "${camp.name}".`
+      });
+    }
+  };
+
+  // Provision New Campaign
+  const handleCreateCampaign = async (name) => {
+    if (!name || !name.trim()) return;
+    setIsCreatingCampaign(true);
+    try {
+      const res = await API.post("/phishing/campaign/create", {
+        name: name.trim(),
+        subject,
+        template
+      });
+      if (res.data?.success && res.data.campaign) {
+        const newCamp = res.data.campaign;
+        showToast({
+          type: "success",
+          message: res.data.message
+        });
+        setCampaignsList((prev) => [newCamp, ...prev]);
+        setActiveCampaignId(newCamp.id);
+        setCampaignName(newCamp.name);
+        setCampaignStats({ sent: 0, opened: 0, clicked: 0, submitted: 0 });
+        setIsNewCampaignModalOpen(false);
+        setNewCampaignNameInput("");
+      }
+    } catch (err) {
+      console.error("Failed to create campaign:", err);
+      showAlert({
+        title: "Creation Failed",
+        message: err.response?.data?.detail || "Could not provision new simulation campaign.",
+        variant: "danger"
+      });
+    } finally {
+      setIsCreatingCampaign(false);
+    }
+  };
+
+  // Delete Campaign
+  const handleDeleteCampaign = (targetId) => {
+    const cid = targetId || activeCampaignId;
+    if (!cid) return;
+    const targetCamp = campaignsList.find((c) => String(c.id) === String(cid));
+    const targetName = targetCamp?.name || `Campaign #${cid}`;
+
+    showConfirm({
+      title: "Delete Simulation Campaign",
+      message: `Are you sure you want to permanently delete campaign "${targetName}"? All tracking events, link logs, and compromise metrics will be permanently erased.`,
+      variant: "danger",
+      confirmText: "Delete Campaign",
+      onConfirm: async () => {
+        try {
+          const res = await API.delete(`/phishing/${cid}`);
+          if (res.data) {
+            showToast({
+              type: "success",
+              message: `Campaign "${targetName}" deleted successfully.`
+            });
+            const updated = campaignsList.filter((c) => String(c.id) !== String(cid));
+            setCampaignsList(updated);
+            if (updated.length > 0) {
+              const nextCamp = updated[0];
+              setActiveCampaignId(nextCamp.id);
+              setCampaignName(nextCamp.name);
+              if (nextCamp.subject) setSubject(nextCamp.subject);
+              if (nextCamp.template) setTemplate(nextCamp.template);
+              setCampaignStats(nextCamp.stats || { sent: 0, opened: 0, clicked: 0, submitted: 0 });
+            } else {
+              setActiveCampaignId(null);
+              setCampaignName("YES BANK Social Engineering Drill");
+              setCampaignStats({ sent: 0, opened: 0, clicked: 0, submitted: 0 });
+            }
+          }
+        } catch (err) {
+          console.error("Failed to delete campaign:", err);
+          showAlert({
+            title: "Delete Failed",
+            message: err.response?.data?.detail || "Could not delete campaign.",
+            variant: "danger"
+          });
+        }
+      }
+    });
+  };
+
+  // Pause / Stop Active Campaign
+  const handleStopCampaign = async (targetId) => {
+    const cid = targetId || activeCampaignId;
+    if (!cid) return;
+    try {
+      await API.post(`/phishing/${cid}/stop`);
+      showToast({ type: "info", message: "Campaign paused. Active simulation links deactivated." });
+      setCampaignsList((prev) =>
+        prev.map((c) => (String(c.id) === String(cid) ? { ...c, status: "stopped" } : c))
+      );
+    } catch (err) {
+      console.error("Failed to stop campaign:", err);
+    }
+  };
+
   // Initial Load
   useEffect(() => {
     const init = async () => {
       setLoading(true);
-      await Promise.all([fetchSummary(), fetchEmployees()]);
+      await Promise.all([fetchSummary(), fetchEmployees(), fetchCampaigns()]);
       setLoading(false);
     };
     init();
@@ -288,6 +563,7 @@ export default function RiskProfiling() {
           } else if (message.type === "campaign_update") {
             fetchSummarySilently();
             fetchEmployeesSilently();
+            fetchCampaigns();
           }
         } catch (e) {
           console.error("WS Packet parse error:", e);
@@ -561,17 +837,26 @@ export default function RiskProfiling() {
 
     setIsSending(true);
     try {
-      const res = await API.post("/phishing/send", {
+      const payload = {
         emails: rawAddrs,
         subject: subject.trim() || "Urgent: Banking Security Notice",
         campaign_name: campaignName.trim() || "YES BANK Social Engineering Drill",
         template: template
-      });
+      };
+      if (activeCampaignId) {
+        payload.campaign_id = activeCampaignId;
+      }
+
+      const res = await API.post("/phishing/send", payload);
 
       showToast({
         type: "success",
         message: `Simulation attack deployed to ${rawAddrs.length} target(s)!`
       });
+
+      if (res.data?.campaign_id) {
+        setActiveCampaignId(res.data.campaign_id);
+      }
 
       setCampaignStats((prev) => ({ ...prev, sent: prev.sent + rawAddrs.length }));
 
@@ -581,9 +866,10 @@ export default function RiskProfiling() {
         ...prev.slice(0, 49)
       ]);
 
-      // Silently sync summaries
+      // Silently sync summaries and campaigns
       fetchSummarySilently();
       fetchEmployeesSilently();
+      fetchCampaigns();
     } catch (err) {
       console.error("Simulation dispatch failed:", err);
       const detail = err.response?.data?.detail;
@@ -1157,6 +1443,133 @@ export default function RiskProfiling() {
             </div>
           </div>
         </div>
+
+        {/* 🟢 CAMPAIGN LIFECYCLE & SELECTOR BAR */}
+        <div className="mt-4 p-3 bg-[#0b0f19] border border-slate-800 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 relative z-10">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Layers size={14} className="text-cyan-400" />
+              <span className="text-[11px] font-mono font-bold text-slate-300 uppercase">Active Campaign:</span>
+            </div>
+
+            {/* Campaign Selector Dropdown */}
+            <div className="relative min-w-[260px]">
+              <select
+                value={activeCampaignId || ""}
+                onChange={(e) => handleSelectCampaign(e.target.value)}
+                className="w-full bg-[#121826] border border-slate-700 hover:border-cyan-500 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-400 cursor-pointer transition-colors"
+              >
+                {campaignsList.length === 0 && (
+                  <option value="">(No Saved Campaigns)</option>
+                )}
+                {campaignsList.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    #{c.id} • {c.name} ({c.status?.toUpperCase() || "ACTIVE"}) — Sent: {c.stats?.sent || 0}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Campaign Status Badge */}
+            {activeCampaignId && (
+              <span className={`px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 ${
+                campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status === "stopped"
+                  ? "bg-slate-800 border border-slate-700 text-slate-400"
+                  : "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300"
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${
+                  campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status === "stopped"
+                    ? "bg-slate-500"
+                    : "bg-emerald-400 animate-pulse"
+                }`}></span>
+                {campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status?.toUpperCase() || "ACTIVE"}
+              </span>
+            )}
+          </div>
+
+          {/* Action Buttons: New Campaign, Stop, Delete */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setIsNewCampaignModalOpen((prev) => !prev)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 text-xs font-mono font-semibold transition-all cursor-pointer"
+              title="Provision a new simulation campaign"
+            >
+              <Plus size={13} />
+              <span>{isNewCampaignModalOpen ? "Close Form" : "+ New Campaign"}</span>
+            </button>
+
+            {activeCampaignId && campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status !== "stopped" && (
+              <button
+                onClick={() => handleStopCampaign(activeCampaignId)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-mono font-semibold transition-all cursor-pointer"
+                title="Pause simulation campaign"
+              >
+                <Square size={12} />
+                <span>Pause</span>
+              </button>
+            )}
+
+            {activeCampaignId && (
+              <button
+                onClick={() => handleDeleteCampaign(activeCampaignId)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-mono font-semibold transition-all cursor-pointer"
+                title="Permanently delete campaign and associated data"
+              >
+                <Trash2 size={13} />
+                <span>Delete</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 🟢 INLINE NEW CAMPAIGN PROVISIONING PANEL */}
+        {isNewCampaignModalOpen && (
+          <div className="mt-3 p-4 bg-[#0e1626] border border-blue-500/40 rounded-xl relative z-10 animate-fadeIn">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Sparkles size={15} className="text-cyan-400" />
+                <span className="text-xs font-mono font-bold text-slate-100 uppercase tracking-wide">
+                  Provision New Simulation Campaign
+                </span>
+              </div>
+              <button
+                onClick={() => setIsNewCampaignModalOpen(false)}
+                className="text-slate-400 hover:text-slate-200 transition-colors"
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="md:col-span-2">
+                <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase mb-1">
+                  New Campaign Title
+                </label>
+                <input
+                  type="text"
+                  value={newCampaignNameInput}
+                  onChange={(e) => setNewCampaignNameInput(e.target.value)}
+                  placeholder={`e.g. YES BANK Q${Math.ceil((new Date().getMonth() + 1) / 3)} Executive Drill`}
+                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleCreateCampaign(newCampaignNameInput);
+                  }}
+                />
+              </div>
+
+              <div className="flex items-end gap-2">
+                <button
+                  disabled={isCreatingCampaign || !newCampaignNameInput.trim()}
+                  onClick={() => handleCreateCampaign(newCampaignNameInput)}
+                  className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-xs font-mono font-bold transition-all disabled:opacity-50 cursor-pointer shadow-lg"
+                >
+                  <Plus size={13} />
+                  <span>{isCreatingCampaign ? "Provisioning..." : "Create Campaign"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 2-Column Cockpit Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5 relative z-10">

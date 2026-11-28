@@ -31,20 +31,50 @@ export default function LmsTraining() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Stats & Courses
+  // Helper for safe JSON localStorage retrieval
+  const getStored = (key, fallback) => {
+    try {
+      const val = localStorage.getItem(key);
+      if (val === null || val === undefined) return fallback;
+      return JSON.parse(val);
+    } catch (_) {
+      return fallback;
+    }
+  };
+
+  // Stats & Courses (Persistent across navigation)
   const [stats, setStats] = useState(null);
   const [courses, setCourses] = useState([]);
-  const [selectedRoleTrack, setSelectedRoleTrack] = useState("ALL");
-  const [courseSearch, setCourseSearch] = useState("");
+  const [selectedRoleTrack, setSelectedRoleTrack] = useState(() => {
+    try { return localStorage.getItem("lms_role_track") || "ALL"; } catch (_) { return "ALL"; }
+  });
+  const [courseSearch, setCourseSearch] = useState(() => {
+    try { return localStorage.getItem("lms_course_search") || ""; } catch (_) { return ""; }
+  });
 
-  // Enrollments Table State
+  // Enrollments Table State (Persistent across navigation)
   const [enrollments, setEnrollments] = useState([]);
   const [totalEnrollments, setTotalEnrollments] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => getStored("lms_page", 1));
   const [pageSize] = useState(10);
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [enrollmentSearch, setEnrollmentSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState(() => {
+    try { return localStorage.getItem("lms_status_filter") || "ALL"; } catch (_) { return "ALL"; }
+  });
+  const [enrollmentSearch, setEnrollmentSearch] = useState(() => {
+    try { return localStorage.getItem("lms_enrollment_search") || ""; } catch (_) { return ""; }
+  });
+
+  // Sync state changes to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem("lms_role_track", selectedRoleTrack);
+      localStorage.setItem("lms_course_search", courseSearch);
+      localStorage.setItem("lms_status_filter", statusFilter);
+      localStorage.setItem("lms_enrollment_search", enrollmentSearch);
+      localStorage.setItem("lms_page", JSON.stringify(page));
+    } catch (_) {}
+  }, [selectedRoleTrack, courseSearch, statusFilter, enrollmentSearch, page]);
 
   // Course Player / Quiz Modal State
   const [activeCourseModal, setActiveCourseModal] = useState(null);
