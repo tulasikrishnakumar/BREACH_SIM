@@ -1518,11 +1518,6 @@ export default function RiskProfiling() {
             </div>
             <div className="w-px h-6 bg-slate-800"></div>
             <div className="text-center px-2">
-              <div className="text-[10px] text-slate-500 uppercase">Opened</div>
-              <div className="text-sm font-bold text-cyan-400">{campaignStats.opened}</div>
-            </div>
-            <div className="w-px h-6 bg-slate-800"></div>
-            <div className="text-center px-2">
               <div className="text-[10px] text-slate-500 uppercase">Clicked</div>
               <div className="text-sm font-bold text-amber-400">{campaignStats.clicked}</div>
             </div>
@@ -1585,7 +1580,7 @@ export default function RiskProfiling() {
               title="Provision a new simulation campaign"
             >
               <Plus size={13} />
-              <span>{isNewCampaignModalOpen ? "Close Form" : "+ New Campaign"}</span>
+              <span>{isNewCampaignModalOpen ? "Close Form" : "New Campaign"}</span>
             </button>
 
             {activeCampaignId && campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status !== "stopped" && (

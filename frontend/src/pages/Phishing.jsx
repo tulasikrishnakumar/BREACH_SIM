@@ -789,7 +789,7 @@ export default function Phishing() {
                   <tr className="text-gray-500 border-b border-white/5 uppercase text-[9px] font-bold tracking-wider">
                     <th className="pb-3 pl-3">Target Identity</th>
                     <th className="pb-3 text-center">Sent</th>
-                    <th className="pb-3 text-center">Opened</th>
+                    <th className="pb-3 text-center">Clicked</th>
                     <th className="pb-3 text-center">Captured Username</th>
                     <th className="pb-3 text-right pr-3">Exfiltrated Password</th>
                   </tr>
@@ -820,7 +820,7 @@ export default function Phishing() {
                         <span className={`inline-flex h-2 w-2 rounded-full ${u.sent || u.opened || u.clicked || u.submitted ? 'bg-blue-500' : 'bg-gray-700'}`}></span>
                       </td>
                       <td className="py-3 text-center">
-                        <span className={`inline-flex h-2 w-2 rounded-full ${u.opened ? 'bg-emerald-500' : 'bg-gray-700'}`}></span>
+                        <span className={`inline-flex h-2 w-2 rounded-full ${u.clicked ? 'bg-amber-500' : 'bg-gray-700'}`}></span>
                       </td>
                       <td className="py-3 text-center font-mono text-slate-300">
                         {u.submitted ? (u.capturedUsername || u.email) : <span className="text-gray-700">---</span>}

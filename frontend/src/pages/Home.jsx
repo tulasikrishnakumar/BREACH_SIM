@@ -751,8 +751,8 @@ export default function Home() {
                   <span className="font-bold text-[var(--text-primary)]">{summaryData.phishing_stats.sent || 0}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Opened</span>
-                  <span className="font-bold text-[var(--text-primary)]">{summaryData.phishing_stats.opened}</span>
+                  <span className="text-[var(--text-muted)]">Clicked</span>
+                  <span className="font-bold text-amber-500">{summaryData.phishing_stats.clicked || 0}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--text-muted)]">Captured</span>
