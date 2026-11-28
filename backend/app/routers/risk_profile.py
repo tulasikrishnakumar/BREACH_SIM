@@ -440,6 +440,81 @@ def assign_remediation_training(
     }
 
 
+class EmployeeImportItem(BaseModel):
+    employee_id: Optional[str] = None
+    name: Optional[str] = None
+    email: str
+    department: Optional[str] = "Retail Branch Operations"
+    branch: Optional[str] = "Mumbai BKC Flagship"
+    region: Optional[str] = "West"
+    role: Optional[str] = "Banking Officer"
+    risk_score: Optional[float] = 20.0
+    simulations_sent: Optional[int] = 0
+    simulations_clicked: Optional[int] = 0
+
+class EmployeeBulkImportRequest(BaseModel):
+    employees: List[EmployeeImportItem]
+
+
+@router.post("/import-employees")
+def import_employees(payload: EmployeeBulkImportRequest, db: Session = Depends(get_db)):
+    """
+    Imports or synchronizes an employee Excel/CSV candidate directory.
+    Matches by email, updating existing profiles or provisioning new employee records.
+    """
+    imported = 0
+    updated = 0
+    org = db.query(Organization).first()
+    org_id = org.id if org else 1
+
+    for item in payload.employees:
+        if not item.email or "@" not in item.email:
+            continue
+        clean_email = item.email.strip().lower()
+        emp = db.query(Employee).filter(Employee.email == clean_email).first()
+        if emp:
+            if item.name: emp.name = item.name.strip()
+            if item.department: emp.department = item.department.strip()
+            if item.branch: emp.branch = item.branch.strip()
+            if item.region: emp.region = item.region.strip()
+            if item.role: emp.role = item.role.strip()
+            if item.employee_id: emp.employee_id = item.employee_id.strip()
+            updated += 1
+        else:
+            emp_id = item.employee_id.strip() if item.employee_id else f"YB-{random.randint(10000, 99999)}"
+            name = item.name.strip() if item.name else clean_email.split("@")[0].replace(".", " ").title()
+            emp = Employee(
+                organization_id=org_id,
+                employee_id=emp_id,
+                name=name,
+                email=clean_email,
+                department=item.department or "Retail Branch Operations",
+                branch=item.branch or "Mumbai BKC Flagship",
+                region=item.region or "West",
+                role=item.role or "Banking Officer",
+                risk_score=item.risk_score or 20.0,
+                risk_level="LOW" if (item.risk_score or 20.0) < 25 else "MEDIUM",
+                simulations_sent=item.simulations_sent or 0,
+                simulations_clicked=item.simulations_clicked or 0,
+                simulations_submitted=0,
+                simulations_reported=0,
+                is_repeat_clicker=False,
+                remediation_status="CLEARED",
+                created_at=datetime.utcnow()
+            )
+            db.add(emp)
+            imported += 1
+
+    db.commit()
+    return {
+        "success": True,
+        "imported": imported,
+        "updated": updated,
+        "total_processed": len(payload.employees),
+        "message": f"Successfully processed {len(payload.employees)} candidates ({imported} new added, {updated} updated)."
+    }
+
+
 @router.post("/seed-sample-data")
 def force_seed_data(db: Session = Depends(get_db)):
     """Forces re-seeding of representative YES BANK enterprise data."""

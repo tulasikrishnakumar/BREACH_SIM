@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import * as XLSX from "xlsx";
 import {
   ShieldAlert,
   ShieldCheck,
@@ -10,6 +11,7 @@ import {
   MapPin,
   RefreshCw,
   Download,
+  Upload,
   Filter,
   Search,
   GraduationCap,
@@ -279,6 +281,147 @@ export default function RiskProfiling() {
     });
   };
 
+  // File Upload Reference for Candidates Excel/CSV Import
+  const importFileRef = useRef(null);
+
+  // Download Sample Candidates Excel Template for Client
+  const handleDownloadTemplate = () => {
+    const templateData = [
+      {
+        "Employee ID": "YB-10001",
+        "Full Name": "Aakash Verma",
+        "Email Address": "aakash.verma@yesbank.in",
+        "Department": "Retail Branch Operations",
+        "Branch Office": "Mumbai Fort",
+        "Region": "West",
+        "Role / Designation": "Senior Cashier / Teller"
+      },
+      {
+        "Employee ID": "YB-10002",
+        "Full Name": "Pooja Hegde",
+        "Email Address": "pooja.hegde@yesbank.in",
+        "Department": "Treasury & Forex",
+        "Branch Office": "Mumbai BKC Flagship",
+        "Region": "West",
+        "Role / Designation": "Treasury FX Desk Trader"
+      },
+      {
+        "Employee ID": "YB-10003",
+        "Full Name": "Rohan Mehra",
+        "Email Address": "rohan.mehra@yesbank.in",
+        "Department": "Retail Branch Operations",
+        "Branch Office": "Delhi Connaught Place",
+        "Region": "North",
+        "Role / Designation": "Branch Relationship Officer"
+      },
+      {
+        "Employee ID": "YB-10004",
+        "Full Name": "Siddharth Rao",
+        "Email Address": "siddharth.rao@yesbank.in",
+        "Department": "Corporate & Wholesale Banking",
+        "Branch Office": "Hyderabad HITEC City",
+        "Region": "South",
+        "Role / Designation": "Trade Finance Executive"
+      },
+      {
+        "Employee ID": "YB-10005",
+        "Full Name": "Debjani Sen",
+        "Email Address": "debjani.sen@yesbank.in",
+        "Department": "Wealth & Private Banking",
+        "Branch Office": "Kolkata Salt Lake",
+        "Region": "East",
+        "Role / Designation": "Wealth Relationship Manager"
+      }
+    ];
+
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Candidates_Template");
+    XLSX.writeFile(wb, "YES_BANK_Candidates_Import_Template.xlsx");
+    showToast("Sample Candidates Template Downloaded", "success");
+  };
+
+  // Import Candidates Excel / CSV file
+  const handleImportExcel = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(sheet);
+
+        if (!rawRows || rawRows.length === 0) {
+          showAlert({
+            title: "Empty File",
+            message: "The uploaded file does not contain any candidate records.",
+            variant: "warning"
+          });
+          return;
+        }
+
+        // Smart column header matching
+        const parsedCandidates = rawRows.map((row) => {
+          const keys = Object.keys(row);
+          const getKey = (patterns) => {
+            const foundKey = keys.find(k => patterns.some(p => k.toLowerCase().replace(/[\s_-]/g, "").includes(p)));
+            return foundKey ? String(row[foundKey]).trim() : null;
+          };
+
+          const email = getKey(["mail", "email"]);
+          const name = getKey(["name", "fullname", "candidate", "employee"]);
+          const employee_id = getKey(["id", "empid", "code"]);
+          const department = getKey(["dept", "department"]);
+          const branch = getKey(["branch", "office", "location"]);
+          const region = getKey(["region", "zone"]);
+          const role = getKey(["role", "designation", "title", "job"]);
+
+          return {
+            email,
+            name: name || (email ? email.split("@")[0].replace(".", " ") : "Banking Candidate"),
+            employee_id: employee_id || `YB-${Math.floor(10000 + Math.random() * 90000)}`,
+            department: department || "Retail Branch Operations",
+            branch: branch || "Mumbai BKC Flagship",
+            region: region || "West",
+            role: role || "Banking Officer"
+          };
+        }).filter(c => c.email && c.email.includes("@"));
+
+        if (parsedCandidates.length === 0) {
+          showAlert({
+            title: "Invalid Format",
+            message: "Could not find valid candidate email addresses in the file. Please ensure there is an 'Email' column or download the sample template.",
+            variant: "danger"
+          });
+          return;
+        }
+
+        const res = await API.post("/risk-profile/import-employees", {
+          employees: parsedCandidates
+        });
+
+        if (res.data?.success) {
+          showToast(res.data.message, "success");
+          fetchSummary();
+          fetchEmployees();
+        }
+      } catch (err) {
+        console.error("Failed to parse candidate Excel file:", err);
+        showAlert({
+          title: "Import Error",
+          message: "Failed to read candidate Excel file. Please ensure it is a valid .xlsx or .csv file.",
+          variant: "danger"
+        });
+      } finally {
+        if (importFileRef.current) importFileRef.current.value = "";
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
   // Toggle selection
   const toggleSelectAll = (e) => {
     if (e.target.checked) {
@@ -364,6 +507,33 @@ export default function RiskProfiling() {
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Hidden Input for Excel File Import */}
+            <input
+              type="file"
+              ref={importFileRef}
+              accept=".xlsx, .xls, .csv"
+              onChange={handleImportExcel}
+              className="hidden"
+            />
+
+            <button
+              onClick={() => importFileRef.current?.click()}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 border border-cyan-500 text-white text-xs font-mono font-semibold transition-all cursor-pointer shadow-lg shadow-cyan-600/20 active:scale-95"
+              title="Upload candidate Excel/CSV with columns: Employee ID, Name, Email, Department, Branch, Region, Role"
+            >
+              <Upload size={14} />
+              <span>Import Candidates (.xlsx)</span>
+            </button>
+
+            <button
+              onClick={handleDownloadTemplate}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
+              title="Download pre-formatted sample Excel template for client"
+            >
+              <FileSpreadsheet size={14} className="text-cyan-400" />
+              <span>Download Template</span>
+            </button>
+
             <button
               onClick={handleRefresh}
               disabled={refreshing}
