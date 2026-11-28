@@ -59,13 +59,16 @@ export default function RiskProfiling() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [isTerminalExpanded, setIsTerminalExpanded] = useState(false);
 
-  // Phishing Attack Launchpad Modal State
-  const [isLaunchModalOpen, setIsLaunchModalOpen] = useState(false);
-  const [campaignName, setCampaignName] = useState("YES BANK Anti-Phishing Drill");
+  // Phishing Attack Launchpad State (Inline Section - No Popup)
+  const [campaignName, setCampaignName] = useState("YES BANK Social Engineering Drill");
   const [subject, setSubject] = useState("[Action Required] RBI Mandatory KYC & Active Device Re-Verification");
   const [template, setTemplate] = useState("security");
-  const [targetEmailsText, setTargetEmailsText] = useState("");
+  const [targetEmailsText, setTargetEmailsText] = useState("krishnatulasi.645@gmail.com");
   const [isSending, setIsSending] = useState(false);
+  const [targetMode, setTargetMode] = useState("upload"); // "upload" | "selected" | "cohort" | "manual"
+  const [importedCohort, setImportedCohort] = useState([]);
+  const [isDraggingExcel, setIsDraggingExcel] = useState(false);
+  const [campaignStats, setCampaignStats] = useState({ sent: 0, opened: 0, clicked: 0, submitted: 0 });
 
   // Filter and Pagination State
   const [employees, setEmployees] = useState([]);
@@ -213,6 +216,7 @@ export default function RiskProfiling() {
           if (message.type === "sent") {
             const entry = `[${time}] 📤 SENT → ${message.email || message.tracking_id}`;
             setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            setCampaignStats((prev) => ({ ...prev, sent: prev.sent + 1 }));
             if (message.link) {
               setLastGeneratedLink(message.link);
               setWsLogs((prev) => [`[${time}] 🔗 PAYLOAD LINK → ${message.link}`, ...prev.slice(0, 49)]);
@@ -227,9 +231,11 @@ export default function RiskProfiling() {
           } else if (message.type === "opened") {
             const entry = `[${time}] 👁️ OPENED → ${message.email || message.tracking_id}`;
             setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            setCampaignStats((prev) => ({ ...prev, opened: prev.opened + 1 }));
           } else if (message.type === "clicked") {
             const entry = `[${time}] ⚠️ CLICK DETECTED → ${message.email || message.tracking_id}`;
             setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            setCampaignStats((prev) => ({ ...prev, clicked: prev.clicked + 1 }));
             showToast({
               type: "warning",
               message: `[SIMULATION CLICK] ${message.email} clicked phishing payload! Risk score elevated.`
@@ -256,6 +262,7 @@ export default function RiskProfiling() {
           } else if (message.type === "submitted") {
             const entry = `[${time}] 🚨 HARVESTED → ${message.email} (Password: ${message.password || '••••••••'})`;
             setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            setCampaignStats((prev) => ({ ...prev, submitted: prev.submitted + 1 }));
             showToast({
               type: "error",
               message: `[CREDENTIAL HARVEST] ${message.email} submitted credentials! Quarantined.`
@@ -330,19 +337,192 @@ export default function RiskProfiling() {
     }
   };
 
-  // Open Attack Launchpad Modal
-  const handleOpenLaunchModal = (prefilledEmail = null) => {
-    if (prefilledEmail) {
-      setTargetEmailsText(prefilledEmail);
-    } else if (selectedIds.length > 0) {
-      const selectedEmails = employees
-        .filter((emp) => selectedIds.includes(emp.id))
-        .map((emp) => emp.email);
-      setTargetEmailsText(selectedEmails.join(", "));
-    } else if (!targetEmailsText) {
-      setTargetEmailsText("krishnatulasi.645@gmail.com");
+  // Scroll to inline launchpad cockpit
+  const scrollToCockpit = () => {
+    const cockpit = document.getElementById("attack-launchpad-cockpit");
+    if (cockpit) {
+      cockpit.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    setIsLaunchModalOpen(true);
+  };
+
+  // Sync checked rows from directory table to launchpad target
+  const handleSyncCheckedRows = () => {
+    const checked = employees.filter((e) => selectedIds.includes(e.id)).map((e) => e.email);
+    if (checked.length > 0) {
+      setTargetEmailsText(checked.join(", "));
+      setTargetMode("selected");
+      showToast({
+        type: "success",
+        message: `Synced ${checked.length} candidates from table into attack roster!`
+      });
+    } else {
+      showToast({
+        type: "warning",
+        message: "No candidates currently selected in table below. Check boxes to select."
+      });
+    }
+  };
+
+  // Quick target vulnerable banking cohorts
+  const handleSelectCohort = (type) => {
+    if (type === "repeat_clickers") {
+      const targets = employees.filter((e) => e.is_repeat_clicker).map((e) => e.email);
+      const emailList = targets.length > 0 ? targets.join(", ") : "krishnatulasi.645@gmail.com";
+      setTargetEmailsText(emailList);
+      showToast({
+        type: "info",
+        message: `Loaded ${targets.length || 1} quarantined repeat clickers into target roster.`
+      });
+    } else if (type === "high_risk") {
+      const targets = employees.filter((e) => e.risk_score >= 60).map((e) => e.email);
+      const emailList = targets.length > 0 ? targets.join(", ") : "krishnatulasi.645@gmail.com";
+      setTargetEmailsText(emailList);
+      showToast({
+        type: "info",
+        message: `Loaded ${targets.length || 1} high-risk tier employees into target roster.`
+      });
+    } else if (type === "treasury") {
+      const targets = employees.filter((e) => e.department.toLowerCase().includes("treasury")).map((e) => e.email);
+      const emailList = targets.length > 0 ? targets.join(", ") : "krishnatulasi.645@gmail.com";
+      setTargetEmailsText(emailList);
+      handleTemplateChange("reset");
+      showToast({
+        type: "info",
+        message: `Loaded ${targets.length || 1} Treasury & Forex operations staff.`
+      });
+    }
+  };
+
+  // Quick action from any table row to simulate that employee
+  const handleSimulateRow = (emp) => {
+    setTargetEmailsText(emp.email);
+    setTargetMode("manual");
+    if (emp.department.toLowerCase().includes("treasury")) {
+      handleTemplateChange("reset");
+    } else {
+      handleTemplateChange("security");
+    }
+    showToast({
+      type: "info",
+      message: `Target set to: ${emp.name} (${emp.email})`
+    });
+    scrollToCockpit();
+  };
+
+  // Drag & drop handlers for candidate Excel dropzone
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDraggingExcel(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDraggingExcel(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDraggingExcel(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      processExcelFile(file);
+    }
+  };
+
+  // Core candidate Excel file processor (Supports drag-drop and input picker)
+  const processExcelFile = (file) => {
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(sheet);
+
+        if (!rawRows || rawRows.length === 0) {
+          showAlert({
+            title: "Empty File",
+            message: "The uploaded file does not contain any candidate records.",
+            variant: "warning"
+          });
+          return;
+        }
+
+        // Smart column header matching
+        const parsedCandidates = rawRows.map((row) => {
+          const keys = Object.keys(row);
+          const getKey = (patterns) => {
+            const foundKey = keys.find((k) =>
+              patterns.some((p) => k.toLowerCase().replace(/[\s_-]/g, "").includes(p))
+            );
+            return foundKey ? String(row[foundKey]).trim() : null;
+          };
+
+          const email = getKey(["mail", "email"]);
+          const name = getKey(["name", "fullname", "candidate", "employee"]);
+          const employee_id = getKey(["id", "empid", "code"]);
+          const department = getKey(["dept", "department"]);
+          const branch = getKey(["branch", "office", "location"]);
+          const region = getKey(["region", "zone"]);
+          const role = getKey(["role", "designation", "title", "job"]);
+
+          return {
+            email,
+            name: name || (email ? email.split("@")[0].replace(".", " ") : "Banking Candidate"),
+            employee_id: employee_id || `YB-${Math.floor(10000 + Math.random() * 90000)}`,
+            department: department || "Retail Branch Operations",
+            branch: branch || "Mumbai BKC Flagship",
+            region: region || "West",
+            role: role || "Banking Officer"
+          };
+        }).filter((c) => c.email && c.email.includes("@"));
+
+        if (parsedCandidates.length === 0) {
+          showAlert({
+            title: "Invalid Format",
+            message: "Could not find valid candidate email addresses in file. Ensure there is an 'Email' column or download sample template.",
+            variant: "danger"
+          });
+          return;
+        }
+
+        const res = await API.post("/risk-profile/import-employees", {
+          employees: parsedCandidates
+        });
+
+        if (res.data?.success) {
+          showToast({
+            type: "success",
+            message: res.data.message
+          });
+          fetchSummarySilently();
+          fetchEmployeesSilently();
+
+          // 🟢 TWO-WAY SYNC (Suggestion A & B):
+          // Immediately set imported candidates as active targets in Launchpad!
+          setImportedCohort(parsedCandidates);
+          setTargetEmailsText(parsedCandidates.map((c) => c.email).join(", "));
+          setTargetMode("upload");
+
+          const time = new Date().toLocaleTimeString();
+          setWsLogs((prev) => [
+            `[${time}] 📁 EXCEL IMPORTED → ${parsedCandidates.length} banking candidates synced to directory & attack roster.`,
+            ...prev.slice(0, 49)
+          ]);
+        }
+      } catch (err) {
+        console.error("Failed to parse candidate Excel file:", err);
+        showAlert({
+          title: "Import Error",
+          message: "Failed to read candidate Excel file. Please ensure it is a valid .xlsx or .csv file.",
+          variant: "danger"
+        });
+      } finally {
+        if (importFileRef.current) importFileRef.current.value = "";
+      }
+    };
+    reader.readAsArrayBuffer(file);
   };
 
   // Deploy Social Engineering Attack Simulation
@@ -375,9 +555,11 @@ export default function RiskProfiling() {
         message: `Simulation attack deployed to ${rawAddrs.length} target(s)!`
       });
 
+      setCampaignStats((prev) => ({ ...prev, sent: prev.sent + rawAddrs.length }));
+
       const time = new Date().toLocaleTimeString();
       setWsLogs((prev) => [
-        `[${time}] 🚀 CAMPAIGN DEPLOYED → ${campaignName} (${rawAddrs.length} recipients)`,
+        `[${time}] 🚀 SIMULATION DISPATCHED → ${campaignName} (${rawAddrs.length} recipients)`,
         ...prev.slice(0, 49)
       ]);
 
@@ -635,83 +817,10 @@ export default function RiskProfiling() {
 
   // Import Candidates Excel / CSV file
   const handleImportExcel = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rawRows = XLSX.utils.sheet_to_json(sheet);
-
-        if (!rawRows || rawRows.length === 0) {
-          showAlert({
-            title: "Empty File",
-            message: "The uploaded file does not contain any candidate records.",
-            variant: "warning"
-          });
-          return;
-        }
-
-        // Smart column header matching
-        const parsedCandidates = rawRows.map((row) => {
-          const keys = Object.keys(row);
-          const getKey = (patterns) => {
-            const foundKey = keys.find(k => patterns.some(p => k.toLowerCase().replace(/[\s_-]/g, "").includes(p)));
-            return foundKey ? String(row[foundKey]).trim() : null;
-          };
-
-          const email = getKey(["mail", "email"]);
-          const name = getKey(["name", "fullname", "candidate", "employee"]);
-          const employee_id = getKey(["id", "empid", "code"]);
-          const department = getKey(["dept", "department"]);
-          const branch = getKey(["branch", "office", "location"]);
-          const region = getKey(["region", "zone"]);
-          const role = getKey(["role", "designation", "title", "job"]);
-
-          return {
-            email,
-            name: name || (email ? email.split("@")[0].replace(".", " ") : "Banking Candidate"),
-            employee_id: employee_id || `YB-${Math.floor(10000 + Math.random() * 90000)}`,
-            department: department || "Retail Branch Operations",
-            branch: branch || "Mumbai BKC Flagship",
-            region: region || "West",
-            role: role || "Banking Officer"
-          };
-        }).filter(c => c.email && c.email.includes("@"));
-
-        if (parsedCandidates.length === 0) {
-          showAlert({
-            title: "Invalid Format",
-            message: "Could not find valid candidate email addresses in the file. Please ensure there is an 'Email' column or download the sample template.",
-            variant: "danger"
-          });
-          return;
-        }
-
-        const res = await API.post("/risk-profile/import-employees", {
-          employees: parsedCandidates
-        });
-
-        if (res.data?.success) {
-          showToast(res.data.message, "success");
-          fetchSummary();
-          fetchEmployees();
-        }
-      } catch (err) {
-        console.error("Failed to parse candidate Excel file:", err);
-        showAlert({
-          title: "Import Error",
-          message: "Failed to read candidate Excel file. Please ensure it is a valid .xlsx or .csv file.",
-          variant: "danger"
-        });
-      } finally {
-        if (importFileRef.current) importFileRef.current.value = "";
-      }
-    };
-    reader.readAsArrayBuffer(file);
+    const file = e.target.files?.[0];
+    if (file) {
+      processExcelFile(file);
+    }
   };
 
   // Toggle selection
@@ -809,7 +918,7 @@ export default function RiskProfiling() {
             />
 
             <button
-              onClick={() => handleOpenLaunchModal()}
+              onClick={scrollToCockpit}
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 border border-blue-400 text-white text-xs font-mono font-bold tracking-wider shadow-lg shadow-blue-600/30 transition-all cursor-pointer active:scale-95"
               title="Configure and deploy live social engineering simulation attack"
             >
@@ -861,86 +970,6 @@ export default function RiskProfiling() {
               <span>Reseed Baseline</span>
             </button>
           </div>
-        </div>
-      </div>
-
-      {/* 🟢 LIVE BREACH STREAM & TELEMETRY CONSOLE */}
-      <div className="bg-[#0b0f19] border border-slate-800 rounded-xl p-4 shadow-xl">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
-          <div className="flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${wsConnected ? "bg-emerald-400" : "bg-amber-400"}`}></span>
-              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${wsConnected ? "bg-emerald-500" : "bg-amber-500"}`}></span>
-            </span>
-            <span className="text-xs font-mono font-bold text-slate-200 flex items-center gap-2">
-              LIVE BREACH TELEMETRY STREAM
-              <span className="text-[10px] font-normal text-slate-500 hidden sm:inline">// WEBSOCKET ZERO-RELOAD SYNC</span>
-            </span>
-            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${wsConnected ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-amber-500/10 text-amber-400 border border-amber-500/30"}`}>
-              {wsConnected ? "STREAM CONNECTED" : "RECONNECTING"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            {lastGeneratedLink && (
-              <div className="flex items-center gap-1.5 bg-slate-900 border border-cyan-500/40 rounded-lg px-2.5 py-1">
-                <span className="text-[10px] font-mono text-cyan-300 font-bold">Latest Payload:</span>
-                <button
-                  onClick={handleCopyPayloadLink}
-                  className="text-[10px] font-mono text-slate-300 hover:text-white flex items-center gap-1 cursor-pointer bg-slate-800 px-2 py-0.5 rounded border border-slate-700"
-                  title="Copy link to clipboard"
-                >
-                  {copiedLink ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
-                  <span>{copiedLink ? "Copied" : "Copy Link"}</span>
-                </button>
-                <a
-                  href={lastGeneratedLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[10px] font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1 bg-cyan-950/60 hover:bg-cyan-900 px-2 py-0.5 rounded border border-cyan-500/40 cursor-pointer font-bold"
-                  title="Test clicking payload in a new tab"
-                >
-                  <ExternalLink size={11} />
-                  <span>Test Link in New Tab</span>
-                </a>
-              </div>
-            )}
-
-            <button
-              onClick={() => setIsTerminalExpanded(!isTerminalExpanded)}
-              className="text-[11px] font-mono text-slate-400 hover:text-slate-200 flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer"
-            >
-              <Terminal size={12} className="text-cyan-400" />
-              <span>{isTerminalExpanded ? "Collapse Feed" : "Expand Stream"}</span>
-              {isTerminalExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Console / Terminal Body */}
-        <div className={`mt-3 font-mono text-xs transition-all ${isTerminalExpanded ? "max-h-64" : "max-h-16"} overflow-y-auto space-y-1 bg-[#050811] p-3 rounded-lg border border-slate-900 scrollbar-thin`}>
-          {wsLogs.length === 0 ? (
-            <div className="text-slate-600 text-[11px] italic">
-              Listening on secure WebSocket port for real-time breach telemetry (emails sent, link clicks, credential intercepts)...
-            </div>
-          ) : (
-            wsLogs.map((log, idx) => {
-              const isClick = log.includes("CLICK");
-              const isHarvest = log.includes("HARVEST") || log.includes("SUBMIT");
-              const isSent = log.includes("SENT");
-              const isLink = log.includes("PAYLOAD LINK");
-              return (
-                <div
-                  key={idx}
-                  className={`text-[11px] tracking-tight leading-relaxed flex items-center gap-2 ${
-                    isHarvest ? "text-rose-400 font-bold" : isClick ? "text-amber-300 font-semibold" : isLink ? "text-cyan-400" : isSent ? "text-emerald-400" : "text-slate-400"
-                  }`}
-                >
-                  <span>{log}</span>
-                </div>
-              );
-            })
-          )}
         </div>
       </div>
 
@@ -1054,6 +1083,527 @@ export default function RiskProfiling() {
             <span className="text-slate-200 font-semibold">
               {summary?.simulations?.click_rate ?? "19.0"}% Clicks
             </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 🟢 AUTONOMOUS PHISHING SIMULATION & CAMPAIGN COCKPIT */}
+      <div id="attack-launchpad-cockpit" className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-2xl relative overflow-hidden">
+        {/* Subtle accent glow */}
+        <div className="absolute top-0 right-0 w-96 h-full bg-gradient-to-l from-blue-600/10 via-indigo-600/5 to-transparent pointer-events-none"></div>
+
+        {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800 relative z-10">
+          <div>
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <span className="px-2.5 py-0.5 rounded-sm bg-blue-500/20 border border-blue-500/40 text-blue-300 font-mono text-[10px] font-bold tracking-wider flex items-center gap-1.5">
+                <Crosshair size={12} className="text-blue-400" />
+                SIMULATION COCKPIT
+              </span>
+              <span className={`px-2.5 py-0.5 rounded-sm text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 ${wsConnected ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300" : "bg-amber-500/20 border border-amber-500/40 text-amber-300"}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${wsConnected ? "bg-emerald-400 animate-ping" : "bg-amber-400"}`}></span>
+                {wsConnected ? "WEBSOCKET STREAM ACTIVE" : "CONNECTING..."}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-sm bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-mono text-[10px] font-bold">
+                ZERO-RELOAD ARCHITECTURE
+              </span>
+            </div>
+            <h2 className="text-lg font-black text-slate-100 font-sans tracking-tight">
+              Autonomous Attack Simulation &amp; Live Telemetry Engine
+            </h2>
+            <p className="text-xs text-slate-400 font-mono">
+              Upload candidate Excel directory or target high-risk banking cohorts. Dispatches simulation attacks and tracks live compromise events with 0ms latency.
+            </p>
+          </div>
+
+          {/* Session Breach Stats Ring/Gauges */}
+          <div className="flex items-center gap-3 bg-[#0b0f19] border border-slate-800 p-2.5 rounded-lg font-mono">
+            <div className="text-center px-2">
+              <div className="text-[10px] text-slate-500 uppercase">Dispatched</div>
+              <div className="text-sm font-bold text-blue-400">{campaignStats.sent}</div>
+            </div>
+            <div className="w-px h-6 bg-slate-800"></div>
+            <div className="text-center px-2">
+              <div className="text-[10px] text-slate-500 uppercase">Opened</div>
+              <div className="text-sm font-bold text-cyan-400">{campaignStats.opened}</div>
+            </div>
+            <div className="w-px h-6 bg-slate-800"></div>
+            <div className="text-center px-2">
+              <div className="text-[10px] text-slate-500 uppercase">Clicked</div>
+              <div className="text-sm font-bold text-amber-400">{campaignStats.clicked}</div>
+            </div>
+            <div className="w-px h-6 bg-slate-800"></div>
+            <div className="text-center px-2">
+              <div className="text-[10px] text-slate-500 uppercase">Harvested</div>
+              <div className="text-sm font-bold text-rose-400">{campaignStats.submitted}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* 2-Column Cockpit Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5 relative z-10">
+          {/* LEFT: Configuration & Target Selector (7 cols) */}
+          <div className="lg:col-span-7 space-y-4">
+            {/* Campaign Name & Subject */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-mono font-bold text-slate-300 uppercase mb-1">
+                  Campaign Title
+                </label>
+                <input
+                  type="text"
+                  value={campaignName}
+                  onChange={(e) => setCampaignName(e.target.value)}
+                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  placeholder="e.g. Q4 YES BANK Social Engineering Drill"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono font-bold text-slate-300 uppercase mb-1">
+                  Email Subject Line
+                </label>
+                <input
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  placeholder="Subject line seen by recipient"
+                />
+              </div>
+            </div>
+
+            {/* Attack Vector & Templates */}
+            <div>
+              <label className="block text-[11px] font-mono font-bold text-slate-300 uppercase mb-1.5">
+                Attack Vector &amp; Scenario Template
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleTemplateChange("security")}
+                  className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                    template === "security"
+                      ? "bg-blue-950/60 border-blue-500 text-blue-300 shadow-md shadow-blue-950/50"
+                      : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-bold font-sans">RBI Mandatory KYC</span>
+                    <ShieldAlert size={14} className={template === "security" ? "text-blue-400" : "text-slate-500"} />
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-400 leading-tight">
+                    Security alert requesting active device and KYC trust re-verification.
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleTemplateChange("reset")}
+                  className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                    template === "reset"
+                      ? "bg-indigo-950/60 border-indigo-500 text-indigo-300 shadow-md shadow-indigo-950/50"
+                      : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-bold font-sans">CBS Password Reset</span>
+                    <Zap size={14} className={template === "reset" ? "text-indigo-400" : "text-slate-500"} />
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-400 leading-tight">
+                    Mandatory 90-day password expiry notice harvesting credentials.
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleTemplateChange("suspension")}
+                  className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                    template === "suspension"
+                      ? "bg-rose-950/60 border-rose-500 text-rose-300 shadow-md shadow-rose-950/50"
+                      : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-bold font-sans">IT-Dept TDS Refund</span>
+                    <Flame size={14} className={template === "suspension" ? "text-rose-400" : "text-slate-500"} />
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-400 leading-tight">
+                    Urgent corporate tax discrepancy notice with penalty deadline hook.
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Target Cohort Selector (Suggestion A) */}
+            <div className="bg-[#0b0f19] border border-slate-800 rounded-lg p-3.5 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-[11px] font-mono font-bold text-slate-200 uppercase">
+                  Target Candidate Cohort
+                </span>
+
+                {/* Target Source Tabs */}
+                <div className="flex items-center gap-1 bg-[#121826] p-1 rounded-md border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setTargetMode("upload")}
+                    className={`px-2.5 py-1 rounded text-[10px] font-mono font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                      targetMode === "upload"
+                        ? "bg-cyan-600 text-white shadow-sm"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Upload size={12} />
+                    <span>Upload Excel</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTargetMode("selected");
+                      handleSyncCheckedRows();
+                    }}
+                    className={`px-2.5 py-1 rounded text-[10px] font-mono font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                      targetMode === "selected"
+                        ? "bg-blue-600 text-white shadow-sm"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Crosshair size={12} />
+                    <span>Selected ({selectedIds.length})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTargetMode("cohort")}
+                    className={`px-2.5 py-1 rounded text-[10px] font-mono font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                      targetMode === "cohort"
+                        ? "bg-purple-600 text-white shadow-sm"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Flame size={12} />
+                    <span>Vulnerable Cohorts</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTargetMode("manual")}
+                    className={`px-2.5 py-1 rounded text-[10px] font-mono font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                      targetMode === "manual"
+                        ? "bg-slate-700 text-white shadow-sm"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Send size={12} />
+                    <span>Manual Input</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Tab 1: Upload Excel Drag & Drop Zone */}
+              {targetMode === "upload" && (
+                <div
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-lg p-4 text-center transition-all ${
+                    isDraggingExcel
+                      ? "border-cyan-400 bg-cyan-950/40"
+                      : "border-slate-700 hover:border-slate-600 bg-slate-900/40"
+                  }`}
+                >
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <div className="p-2.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+                      <FileSpreadsheet size={24} />
+                    </div>
+                    <div>
+                      <div className="text-xs font-mono font-bold text-slate-200">
+                        Drag &amp; Drop Client Candidate Excel (.xlsx / .csv)
+                      </div>
+                      <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                        Expected 7 columns: Employee ID, Name, Email, Department, Branch, Region, Role
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1 flex-wrap justify-center">
+                      <button
+                        type="button"
+                        onClick={() => importFileRef.current?.click()}
+                        className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-mono font-semibold transition-all cursor-pointer shadow-md shadow-cyan-900/30 flex items-center gap-1.5"
+                      >
+                        <Upload size={13} />
+                        <span>Browse File</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadTemplate}
+                        className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <Download size={13} />
+                        <span>Download Template</span>
+                      </button>
+                    </div>
+
+                    {importedCohort.length > 0 && (
+                      <div className="w-full mt-2 pt-2 border-t border-slate-800 text-left">
+                        <div className="flex items-center justify-between text-[11px] font-mono text-emerald-400 font-bold mb-1">
+                          <span className="flex items-center gap-1">
+                            <CheckCircle2 size={13} />
+                            {importedCohort.length} Candidates Loaded &amp; Synced
+                          </span>
+                          <span className="text-[10px] text-slate-400 font-normal">Active Simulation Targets</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap max-h-16 overflow-y-auto">
+                          {importedCohort.slice(0, 6).map((c, i) => (
+                            <span key={i} className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                              {c.name} ({c.email})
+                            </span>
+                          ))}
+                          {importedCohort.length > 6 && (
+                            <span className="text-[10px] font-mono text-slate-400">
+                              +{importedCohort.length - 6} more
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Tab 2: Selected from Directory */}
+              {targetMode === "selected" && (
+                <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono text-slate-300 font-semibold">
+                      {selectedIds.length > 0
+                        ? `✓ ${selectedIds.length} employees currently selected in directory table below`
+                        : "No employees selected in table below"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSyncCheckedRows}
+                      className="text-xs font-mono text-cyan-400 hover:underline cursor-pointer"
+                    >
+                      Sync Checked Rows
+                    </button>
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-400">
+                    Use checkboxes in the Employee Directory below to select specific branch staff, cashiers, or managers.
+                  </div>
+                  {targetEmailsText && (
+                    <div className="text-[11px] font-mono text-slate-300 bg-black/40 p-2 rounded border border-slate-800 max-h-16 overflow-y-auto break-all">
+                      {targetEmailsText}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Tab 3: Vulnerable Cohorts */}
+              {targetMode === "cohort" && (
+                <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-3 space-y-2">
+                  <div className="text-xs font-mono font-bold text-slate-300 mb-1">
+                    Select Pre-Configured High-Risk Cohort:
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCohort("repeat_clickers")}
+                      className="px-3 py-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/50 text-rose-300 text-left cursor-pointer transition-all"
+                    >
+                      <div className="font-bold text-xs font-mono flex items-center gap-1.5">
+                        <Flame size={13} className="text-rose-400" />
+                        <span>Repeat Clickers</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">
+                        Quarantine list ({summary?.repeat_clickers_quarantine ?? 30} staff)
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCohort("treasury")}
+                      className="px-3 py-2 rounded-lg bg-indigo-950/40 hover:bg-indigo-900/60 border border-indigo-800/50 text-indigo-300 text-left cursor-pointer transition-all"
+                    >
+                      <div className="font-bold text-xs font-mono flex items-center gap-1.5">
+                        <Zap size={13} className="text-indigo-400" />
+                        <span>Treasury &amp; Forex</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">
+                        High-value wire handlers
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCohort("high_risk")}
+                      className="px-3 py-2 rounded-lg bg-amber-950/40 hover:bg-amber-900/60 border border-amber-800/50 text-amber-300 text-left cursor-pointer transition-all"
+                    >
+                      <div className="font-bold text-xs font-mono flex items-center gap-1.5">
+                        <AlertTriangle size={13} className="text-amber-400" />
+                        <span>Critical Risk Tiers</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">
+                        Score &gt; 60 ({summary?.high_risk_headcount ?? 18} staff)
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Tab 4: Manual Input */}
+              {targetMode === "manual" && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <span>Enter target email addresses (comma, space, or newline separated):</span>
+                    <button
+                      type="button"
+                      onClick={() => setTargetEmailsText("krishnatulasi.645@gmail.com")}
+                      className="text-cyan-400 hover:underline cursor-pointer"
+                    >
+                      Set Tester Email
+                    </button>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={targetEmailsText}
+                    onChange={(e) => setTargetEmailsText(e.target.value)}
+                    className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                    placeholder="e.g. krishnatulasi.645@gmail.com, aakash.verma@yesbank.in"
+                  />
+                </div>
+              )}
+
+              {/* Action Button */}
+              <div className="flex items-center justify-between pt-1 flex-wrap gap-2">
+                <div className="text-[11px] font-mono text-slate-400">
+                  Target Count:{" "}
+                  <span className="font-bold text-cyan-400">
+                    {targetEmailsText ? targetEmailsText.split(/[,\s\n\r]+/).filter(e => e && e.includes("@")).length : 0} recipients
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleDeploySimulation}
+                  disabled={isSending}
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/30 transition-all cursor-pointer disabled:opacity-50 active:scale-95"
+                >
+                  {isSending ? (
+                    <>
+                      <RefreshCw size={14} className="animate-spin" />
+                      <span>Deploying Attack...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={14} />
+                      <span>Deploy Simulation Attack</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT: Live Telemetry Console & Active Payload (5 cols) */}
+          <div className="lg:col-span-5 space-y-4 flex flex-col justify-between">
+            {/* Active Payload URL Box (Suggestion B) */}
+            <div className="bg-[#0b0f19] border border-slate-800 rounded-lg p-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-mono font-bold text-cyan-300 flex items-center gap-1.5">
+                  <Sparkles size={13} className="text-cyan-400" />
+                  ACTIVE SIMULATION PAYLOAD
+                </span>
+                <span className="text-[9px] font-mono text-slate-500">LIVE TEST LINK</span>
+              </div>
+
+              {lastGeneratedLink ? (
+                <div className="space-y-2">
+                  <div className="text-[11px] font-mono text-slate-300 truncate bg-black/50 p-2 rounded border border-slate-800">
+                    {lastGeneratedLink}
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={handleCopyPayloadLink}
+                      className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer border border-slate-700"
+                    >
+                      {copiedLink ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                      <span>{copiedLink ? "Copied!" : "Copy Link"}</span>
+                    </button>
+                    <a
+                      href={lastGeneratedLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-md shadow-cyan-900/40"
+                    >
+                      <ExternalLink size={12} />
+                      <span>Test Link in New Tab</span>
+                    </a>
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-500 leading-tight">
+                    💡 Open link in new tab to simulate victim click. Watch the terminal and table below update in real time with zero reloads!
+                  </div>
+                </div>
+              ) : (
+                <div className="text-[11px] font-mono text-slate-500 italic p-3 text-center bg-black/20 rounded border border-slate-800/50">
+                  Deploy a simulation or click "⚡ Simulate" on any employee row to generate a live payload link here.
+                </div>
+              )}
+            </div>
+
+            {/* Live Terminal & Breach Event Stream (Suggestion B) */}
+            <div className="bg-[#0b0f19] border border-slate-800 rounded-lg p-3.5 flex-1 flex flex-col justify-between">
+              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2 mb-2">
+                <span className="text-[11px] font-mono font-bold text-slate-300 flex items-center gap-1.5">
+                  <Terminal size={13} className="text-cyan-400" />
+                  REAL-TIME BREACH TELEMETRY
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setWsLogs([])}
+                  className="text-[10px] font-mono text-slate-500 hover:text-slate-300 cursor-pointer"
+                >
+                  Clear Logs
+                </button>
+              </div>
+
+              <div className="font-mono text-xs max-h-52 overflow-y-auto space-y-1 bg-[#050811] p-2.5 rounded border border-slate-900 scrollbar-thin">
+                {wsLogs.length === 0 ? (
+                  <div className="text-slate-600 text-[11px] italic">
+                    Connected to WebSocket stream. Awaiting breach events (email dispatches, link clicks, credential intercepts)...
+                  </div>
+                ) : (
+                  wsLogs.map((log, idx) => {
+                    const isClick = log.includes("CLICK");
+                    const isHarvest = log.includes("HARVEST") || log.includes("SUBMIT");
+                    const isSent = log.includes("SENT") || log.includes("DISPATCHED");
+                    const isLink = log.includes("PAYLOAD LINK");
+                    const isImport = log.includes("EXCEL IMPORTED");
+                    return (
+                      <div
+                        key={idx}
+                        className={`text-[11px] tracking-tight leading-relaxed ${
+                          isHarvest
+                            ? "text-rose-400 font-bold"
+                            : isClick
+                            ? "text-amber-300 font-semibold"
+                            : isLink
+                            ? "text-cyan-400"
+                            : isSent
+                            ? "text-emerald-400"
+                            : isImport
+                            ? "text-purple-400 font-semibold"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        {log}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1289,11 +1839,14 @@ export default function RiskProfiling() {
                 {selectedIds.length} employees selected
               </span>
               <button
-                onClick={() => handleOpenLaunchModal()}
+                onClick={() => {
+                  handleSyncCheckedRows();
+                  scrollToCockpit();
+                }}
                 className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-900/30 transition-all cursor-pointer active:scale-95"
               >
                 <Crosshair size={14} />
-                <span>Simulate Attack ({selectedIds.length})</span>
+                <span>Target in Cockpit ({selectedIds.length})</span>
               </button>
               <button
                 onClick={handleBulkAssign}
@@ -1521,7 +2074,7 @@ export default function RiskProfiling() {
                     <td className="p-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => handleOpenLaunchModal(emp.email)}
+                          onClick={() => handleSimulateRow(emp)}
                           className="px-2 py-1 rounded bg-blue-600/20 hover:bg-blue-600 border border-blue-500/40 text-blue-300 hover:text-white font-mono text-[10px] font-bold tracking-wider transition-all cursor-pointer flex items-center gap-1 active:scale-95"
                           title={`Simulate phishing attack against ${emp.name}`}
                         >
@@ -1588,213 +2141,6 @@ export default function RiskProfiling() {
           </div>
         </div>
       </div>
-
-      {/* 🟢 PHISHING ATTACK LAUNCHPAD MODAL */}
-      {isLaunchModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#121826] border border-slate-700 rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b border-slate-800 bg-[#0f1420]">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                  <Crosshair size={18} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-100 font-sans">
-                    Deploy Social Engineering Simulation
-                  </h3>
-                  <p className="text-[11px] text-slate-400 font-mono">
-                    YES BANK Authorized Attack Vector // Zero-Day Phishing Engine
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsLaunchModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Modal Form */}
-            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
-              {/* Campaign Name */}
-              <div>
-                <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                  Campaign Title
-                </label>
-                <input
-                  type="text"
-                  value={campaignName}
-                  onChange={(e) => setCampaignName(e.target.value)}
-                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-                  placeholder="e.g. Q4 YES BANK Social Engineering Drill"
-                />
-              </div>
-
-              {/* Template Selection */}
-              <div>
-                <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                  Attack Vector &amp; Email Template
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleTemplateChange("security")}
-                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
-                      template === "security"
-                        ? "bg-blue-950/60 border-blue-500 text-blue-300 shadow-md shadow-blue-950/50"
-                        : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold font-sans">RBI Mandatory KYC</span>
-                      <ShieldAlert size={14} className={template === "security" ? "text-blue-400" : "text-slate-500"} />
-                    </div>
-                    <div className="text-[10px] font-mono text-slate-400">
-                      Security alert requesting active device and KYC re-verification.
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleTemplateChange("reset")}
-                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
-                      template === "reset"
-                        ? "bg-indigo-950/60 border-indigo-500 text-indigo-300 shadow-md shadow-indigo-950/50"
-                        : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold font-sans">CBS Password Reset</span>
-                      <Zap size={14} className={template === "reset" ? "text-indigo-400" : "text-slate-500"} />
-                    </div>
-                    <div className="text-[10px] font-mono text-slate-400">
-                      Mandatory password expiry notice harvesting credentials.
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleTemplateChange("suspension")}
-                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
-                      template === "suspension"
-                        ? "bg-rose-950/60 border-rose-500 text-rose-300 shadow-md shadow-rose-950/50"
-                        : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold font-sans">IT-Dept TDS Refund</span>
-                      <Flame size={14} className={template === "suspension" ? "text-rose-400" : "text-slate-500"} />
-                    </div>
-                    <div className="text-[10px] font-mono text-slate-400">
-                      Urgent tax discrepancy notice with penalty deadline hook.
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Subject Line */}
-              <div>
-                <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
-                  Email Subject Header
-                </label>
-                <input
-                  type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-                  placeholder="Subject line seen by recipient"
-                />
-              </div>
-
-              {/* Target Candidate Emails */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-mono font-bold text-slate-300 uppercase">
-                    Target Candidate Email(s)
-                  </label>
-                  <span className="text-[10px] font-mono text-slate-500">
-                    Separate multiple emails with commas or spaces
-                  </span>
-                </div>
-                <textarea
-                  rows={3}
-                  value={targetEmailsText}
-                  onChange={(e) => setTargetEmailsText(e.target.value)}
-                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg p-3 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-                  placeholder="e.g. krishnatulasi.645@gmail.com, aakash.verma@yesbank.in"
-                />
-              </div>
-
-              {/* Generated Test Payload Alert (if available) */}
-              {lastGeneratedLink && (
-                <div className="bg-slate-900/90 border border-cyan-500/40 rounded-lg p-3 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono font-bold text-cyan-400 flex items-center gap-1.5">
-                      <Sparkles size={13} />
-                      ACTIVE SIMULATION PAYLOAD GENERATED
-                    </span>
-                    <span className="text-[9px] font-mono text-slate-500">READY FOR LIVE TESTING</span>
-                  </div>
-                  <div className="text-[11px] font-mono text-slate-300 truncate bg-black/40 p-2 rounded border border-slate-800">
-                    {lastGeneratedLink}
-                  </div>
-                  <div className="flex items-center gap-2 pt-1 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={handleCopyPayloadLink}
-                      className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs font-semibold flex items-center gap-1.5 cursor-pointer border border-slate-700"
-                    >
-                      {copiedLink ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                      <span>{copiedLink ? "Link Copied!" : "Copy Payload Link"}</span>
-                    </button>
-                    <a
-                      href={lastGeneratedLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md shadow-cyan-900/40"
-                    >
-                      <ExternalLink size={13} />
-                      <span>Test Link in New Tab</span>
-                    </a>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-800 bg-[#0f1420] flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setIsLaunchModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-semibold transition-all cursor-pointer border border-slate-700"
-              >
-                Close
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDeploySimulation}
-                disabled={isSending}
-                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/30 transition-all cursor-pointer disabled:opacity-50 active:scale-95"
-              >
-                {isSending ? (
-                  <>
-                    <RefreshCw size={14} className="animate-spin" />
-                    <span>Deploying Attack...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send size={14} />
-                    <span>Deploy Simulation Attack</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
