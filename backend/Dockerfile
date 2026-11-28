@@ -1,31 +1,33 @@
-FROM python:3.12-slim
+FROM python:3.11-slim
+
+# Set working directory
+WORKDIR /app
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8000
+    PYTHONUNBUFFERED=1
 
-WORKDIR /app
-
-# Install system dependencies required for psycopg2, paramiko, and networking libraries
+# Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
+    gcc \
     libpq-dev \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy dependencies list
-COPY requirements.txt ./requirements.txt
+# Install python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+# Copy backend application source
+COPY . .
 
-# Copy all backend files (including app & phishing-site) into container
-COPY . /app/backend
-
-WORKDIR /app/backend
-
+# Expose backend port
 EXPOSE 8000
 
-# Start Uvicorn ASGI production server
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Health check
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8000/ || exit 1
+
+# Start Uvicorn with production concurrency
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]

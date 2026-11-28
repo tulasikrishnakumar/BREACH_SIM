@@ -17,4 +17,5 @@ requests
 scapy
 websockets
 pefile
+openpyxl
 

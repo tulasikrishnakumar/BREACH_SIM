@@ -1,0 +1,47 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: breachsim_backend
+    restart: always
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/app.db}
+      - SECRET_KEY=${SECRET_KEY:-roblocksec_production_secret_key_change_me_in_prod}
+      - SMTP_SERVER=${SMTP_SERVER:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - EMAIL=${EMAIL:-}
+      - PASSWORD=${PASSWORD:-}
+      - PUBLIC_URL=${PUBLIC_URL:-http://localhost}
+      - ENABLE_DOCS=false
+    volumes:
+      - backend_data:/app/data
+    networks:
+      - breachsim_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: breachsim_frontend
+    restart: always
+    ports:
+      - "${PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - breachsim_network
+
+volumes:
+  backend_data:
+    driver: local
+
+networks:
+  breachsim_network:
+    driver: bridge
