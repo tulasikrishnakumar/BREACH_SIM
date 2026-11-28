@@ -36,7 +36,9 @@ import {
   Trash2,
   Plus,
   Square,
-  Layers
+  Layers,
+  Gauge,
+  Clock
 } from "lucide-react";
 import API from "../services/api";
 import { getWsBaseUrl } from "../config/apiConfig";
@@ -126,6 +128,15 @@ export default function RiskProfiling() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStatusText, setUploadStatusText] = useState("");
   const [totalCohortCount, setTotalCohortCount] = useState(() => getStored("risk_total_cohort_count", 0));
+
+  // Priority 2: Simulation Dispatch Speed & Pacing State
+  const [dispatchMode, setDispatchMode] = useState(() => {
+    try {
+      return localStorage.getItem("risk_dispatch_mode") || "sprint";
+    } catch (_) {
+      return "sprint";
+    }
+  });
 
   // Filter and Pagination State (Persistent)
   const [employees, setEmployees] = useState([]);
@@ -220,6 +231,78 @@ export default function RiskProfiling() {
       localStorage.setItem("risk_total_cohort_count", JSON.stringify(totalCohortCount));
     } catch (_) {}
   }, [totalCohortCount]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_dispatch_mode", dispatchMode);
+    } catch (_) {}
+  }, [dispatchMode]);
+
+  // Dynamic Target Count calculation
+  const currentTargetCount = useMemo(() => {
+    if (targetMode === "upload" && (totalCohortCount > 0 || importedCohort.length > 0)) {
+      return totalCohortCount || importedCohort.length;
+    }
+    if (!targetEmailsText) return 0;
+    return targetEmailsText.split(/[,\s\n\r]+/).filter((e) => e && e.includes("@")).length;
+  }, [targetMode, totalCohortCount, importedCohort, targetEmailsText]);
+
+  // Smart Volume & Speed Compatibility Advisor (Priority 2)
+  const speedAdvisor = useMemo(() => {
+    const count = currentTargetCount;
+    // Condition 1: High Volume with Turbo Mode
+    if (count >= 500 && dispatchMode === "turbo") {
+      const suggested = count >= 10000 ? "balanced" : "sprint";
+      const suggestedLabel = count >= 10000 ? "Balanced Window (1-2 Hours)" : "Fast Sprint (15-30 Mins)";
+      return {
+        isOptimal: false,
+        severity: "warning",
+        title: "Speed Incompatibility Warning",
+        message: `Turbo Mode (Instant) does not suit this large amount of data (${count.toLocaleString()} candidates). Blasting thousands of emails simultaneously triggers enterprise spam filter blacklisting and risks mail server throttling.`,
+        suggestedMode: suggested,
+        suggestedLabel: suggestedLabel
+      };
+    }
+
+    // Condition 2: Small Cohort with Stealth or Balanced Mode
+    if (count <= 10 && (dispatchMode === "stealth" || dispatchMode === "balanced")) {
+      return {
+        isOptimal: false,
+        severity: "info",
+        title: "Sub-Optimal Speed Notice",
+        message: `For a small test cohort of only ${count} recipient(s), ${dispatchMode === "stealth" ? "Stealth" : "Balanced"} mode introduces unnecessary waiting delays.`,
+        suggestedMode: "turbo",
+        suggestedLabel: "Turbo Mode (Instant Delivery)"
+      };
+    }
+
+    // Condition 3: Very High Volume (>= 25,000) with Turbo
+    if (count >= 25000 && dispatchMode === "turbo") {
+      return {
+        isOptimal: false,
+        severity: "danger",
+        title: "Critical Volume Incompatibility",
+        message: `Turbo Mode cannot handle ${count.toLocaleString()} candidates safely. Enterprise SMTP and Office 365 will reject instant mass-blasts.`,
+        suggestedMode: "sprint",
+        suggestedLabel: "Fast Sprint (15-30 Mins)"
+      };
+    }
+
+    // Optimal Match
+    let est = "Instant (< 10 sec)";
+    if (dispatchMode === "sprint") est = count > 1000 ? "~15 to 25 mins" : "< 2 mins";
+    if (dispatchMode === "balanced") est = count > 1000 ? "~1 to 2 hours" : "< 10 mins";
+    if (dispatchMode === "stealth") est = count > 1000 ? "~4 to 6 hours" : "< 30 mins";
+
+    return {
+      isOptimal: true,
+      severity: "success",
+      title: "Optimal Delivery Profile",
+      message: `Selected speed is calibrated for ${count.toLocaleString()} candidate(s). Estimated delivery duration: ${est}.`,
+      suggestedMode: null,
+      suggestedLabel: null
+    };
+  }, [currentTargetCount, dispatchMode]);
 
   useEffect(() => {
     try {
@@ -501,7 +584,10 @@ export default function RiskProfiling() {
           const time = new Date().toLocaleTimeString();
 
           if (message.type === "sent") {
-            const entry = `[${time}] 📤 SENT → ${message.email || message.tracking_id}`;
+            const prog = message.dispatch_progress;
+            const entry = prog
+              ? `[${time}] 📤 SENT → ${message.email || message.tracking_id} (${prog.sent.toLocaleString()}/${prog.total.toLocaleString()} - ${prog.percent}%)`
+              : `[${time}] 📤 SENT → ${message.email || message.tracking_id}`;
             setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
             setCampaignStats((prev) => ({ ...prev, sent: prev.sent + 1 }));
             if (message.link) {
@@ -515,6 +601,22 @@ export default function RiskProfiling() {
                   : emp
               )
             );
+          } else if (message.type === "dispatch_complete") {
+            const entry = `[${time}] 🏁 PACED DISPATCH COMPLETE → ${message.total_sent?.toLocaleString()} targets delivered via ${message.dispatch_mode?.toUpperCase()} mode.`;
+            setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            showToast({
+              type: "success",
+              message: `Simulation dispatch complete (${message.total_sent?.toLocaleString()} targets).`
+            });
+            fetchSummarySilently();
+            fetchCampaigns();
+          } else if (message.type === "dispatch_paused") {
+            const entry = `[${time}] ⏸️ DISPATCH PAUSED → Halted at ${message.sent?.toLocaleString()}/${message.total?.toLocaleString()} targets.`;
+            setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            showToast({
+              type: "warning",
+              message: `Simulation paused at ${message.sent} targets.`
+            });
           } else if (message.type === "opened") {
             const entry = `[${time}] 👁️ OPENED → ${message.email || message.tracking_id}`;
             setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
@@ -817,7 +919,8 @@ export default function RiskProfiling() {
         emails: rawAddrs,
         subject: subject.trim() || "Urgent: Banking Security Notice",
         campaign_name: campaignName.trim() || "YES BANK Social Engineering Drill",
-        template: template
+        template: template,
+        dispatch_mode: dispatchMode
       };
       if (activeCampaignId) {
         payload.campaign_id = activeCampaignId;
@@ -825,16 +928,27 @@ export default function RiskProfiling() {
 
       const res = await API.post("/phishing/send", payload);
 
-      showToast({
-        type: "success",
-        message: `Simulation attack deployed to ${rawAddrs.length} target(s)!`
-      });
+      if (res.data?.test_link) {
+        setLastGeneratedLink(res.data.test_link);
+      }
+
+      if (res.data?.status === "queued") {
+        showToast({
+          type: "info",
+          message: `Attack queued for ${rawAddrs.length.toLocaleString()} targets (${dispatchMode.toUpperCase()} mode). Telemetry streaming live.`
+        });
+      } else {
+        showToast({
+          type: "success",
+          message: `Simulation attack deployed to ${rawAddrs.length} target(s)!`
+        });
+      }
 
       if (res.data?.campaign_id) {
         setActiveCampaignId(res.data.campaign_id);
       }
 
-      setCampaignStats((prev) => ({ ...prev, sent: prev.sent + rawAddrs.length }));
+      setCampaignStats((prev) => ({ ...prev, sent: prev.sent + (res.data?.count || rawAddrs.length) }));
 
       const time = new Date().toLocaleTimeString();
       setWsLogs((prev) => [
@@ -1915,6 +2029,151 @@ export default function RiskProfiling() {
                   />
                 </div>
               )}
+
+              {/* Simulation Dispatch Speed & Pacing Control (Priority 2) */}
+              <div className="bg-[#0b0f19] border border-slate-800 rounded-lg p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono font-bold text-slate-200 uppercase flex items-center gap-1.5">
+                    <Gauge size={13} className="text-cyan-400" />
+                    SIMULATION DISPATCH PACING &amp; SPEED CONTROL
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    Target: <strong className="text-cyan-300">{currentTargetCount.toLocaleString()} candidates</strong>
+                  </span>
+                </div>
+
+                {/* 4 Speed Presets */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDispatchMode("turbo")}
+                    className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                      dispatchMode === "turbo"
+                        ? "bg-amber-950/60 border-amber-500 text-amber-200 shadow-sm"
+                        : "bg-[#121826] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-xs font-mono font-bold flex items-center gap-1">
+                        <Zap size={13} className={dispatchMode === "turbo" ? "text-amber-400" : "text-slate-500"} />
+                        Turbo
+                      </span>
+                      <span className="text-[9px] font-mono px-1 rounded bg-slate-800 text-slate-400">&lt; 1 min</span>
+                    </div>
+                    <div className="text-[9.5px] font-mono text-slate-400 leading-tight">
+                      Instant 0-delay blast. Best for 1–20 test targets.
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDispatchMode("sprint")}
+                    className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                      dispatchMode === "sprint"
+                        ? "bg-cyan-950/60 border-cyan-500 text-cyan-200 shadow-sm"
+                        : "bg-[#121826] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-xs font-mono font-bold flex items-center gap-1">
+                        <Gauge size={13} className={dispatchMode === "sprint" ? "text-cyan-400" : "text-slate-500"} />
+                        Fast Sprint
+                      </span>
+                      <span className="text-[9px] font-mono px-1 rounded bg-slate-800 text-cyan-400 font-semibold">15–30m</span>
+                    </div>
+                    <div className="text-[9.5px] font-mono text-slate-400 leading-tight">
+                      Smooth micro-batches. Safe for full enterprise.
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDispatchMode("balanced")}
+                    className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                      dispatchMode === "balanced"
+                        ? "bg-blue-950/60 border-blue-500 text-blue-200 shadow-sm"
+                        : "bg-[#121826] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-xs font-mono font-bold flex items-center gap-1">
+                        <Clock size={13} className={dispatchMode === "balanced" ? "text-blue-400" : "text-slate-500"} />
+                        Balanced
+                      </span>
+                      <span className="text-[9px] font-mono px-1 rounded bg-slate-800 text-slate-400">1–2 hrs</span>
+                    </div>
+                    <div className="text-[9.5px] font-mono text-slate-400 leading-tight">
+                      Gentle flow. Prevents IT helpdesk flood.
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDispatchMode("stealth")}
+                    className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                      dispatchMode === "stealth"
+                        ? "bg-purple-950/60 border-purple-500 text-purple-200 shadow-sm"
+                        : "bg-[#121826] border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-xs font-mono font-bold flex items-center gap-1">
+                        <ShieldAlert size={13} className={dispatchMode === "stealth" ? "text-purple-400" : "text-slate-500"} />
+                        Stealth
+                      </span>
+                      <span className="text-[9px] font-mono px-1 rounded bg-slate-800 text-slate-400">4–8 hrs</span>
+                    </div>
+                    <div className="text-[9.5px] font-mono text-slate-400 leading-tight">
+                      Full business shift. Defeats behavioral heuristics.
+                    </div>
+                  </button>
+                </div>
+
+                {/* 🟢 Smart Volume & Speed Compatibility Advisor */}
+                {!speedAdvisor.isOptimal ? (
+                  <div className={`p-2.5 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-all ${
+                    speedAdvisor.severity === "danger"
+                      ? "bg-rose-950/50 border-rose-600/70 text-rose-200"
+                      : speedAdvisor.severity === "warning"
+                      ? "bg-amber-950/50 border-amber-600/70 text-amber-200"
+                      : "bg-cyan-950/40 border-cyan-700/60 text-cyan-200"
+                  }`}>
+                    <div className="space-y-0.5 text-left">
+                      <div className="flex items-center gap-1.5 text-xs font-mono font-bold">
+                        <AlertTriangle size={13} className={speedAdvisor.severity === "danger" ? "text-rose-400" : "text-amber-400"} />
+                        <span>{speedAdvisor.title}</span>
+                      </div>
+                      <div className="text-[10px] font-mono opacity-90 leading-relaxed">
+                        {speedAdvisor.message}
+                      </div>
+                    </div>
+
+                    {speedAdvisor.suggestedMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDispatchMode(speedAdvisor.suggestedMode);
+                          showToast({
+                            type: "info",
+                            message: `Switched dispatch mode to ${speedAdvisor.suggestedLabel}.`
+                          });
+                        }}
+                        className="shrink-0 px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono text-[11px] font-bold transition-all cursor-pointer shadow-md flex items-center justify-center gap-1"
+                      >
+                        <span>Apply Suggested: {speedAdvisor.suggestedLabel}</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="p-2 rounded bg-slate-900/60 border border-slate-800 text-[10px] font-mono text-slate-400 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-emerald-400">
+                      <CheckCircle2 size={12} />
+                      <span>{speedAdvisor.message}</span>
+                    </span>
+                    <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Rate Guard Active</span>
+                  </div>
+                )}
+              </div>
 
               {/* Action Button */}
               <div className="flex items-center justify-between pt-1 flex-wrap gap-2">

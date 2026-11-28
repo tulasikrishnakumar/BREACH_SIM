@@ -8,3 +8,4 @@ class EmailSchema(BaseModel):
     template: str
     content: Optional[str] = None   # ✅ FIX
     campaign_id: Optional[int] = None
+    dispatch_mode: Optional[str] = "sprint" # "turbo", "sprint", "balanced", "stealth"

@@ -3,7 +3,8 @@ import subprocess
 import threading
 import time
 import re
-from fastapi import APIRouter, Request, Depends, HTTPException, Response, Query
+import asyncio
+from fastapi import APIRouter, Request, Depends, HTTPException, Response, Query, BackgroundTasks
 from fastapi.responses import RedirectResponse, HTMLResponse
 from sqlalchemy.orm import Session
 from slowapi import Limiter
@@ -18,6 +19,7 @@ from app.schemas.phishing import EmailSchema
 from app.services.email_service import get_template, send_email_async
 from app.websocket.manager import manager
 from app.core.dependencies import get_current_organization, get_db
+from app.database import SessionLocal
 from app.models.organization import Organization
 from app.models.risk_profile import Employee
 import random
@@ -135,9 +137,123 @@ def is_bot(request: Request):
         return True
     return False
 
+# 🟢 ASYNCHRONOUS PACED DISPATCH WORKER (Priority 2)
+async def background_dispatch_worker(
+    campaign_id: int,
+    org_id: int,
+    emails: List[str],
+    subject: str,
+    template: str,
+    base_url: str,
+    dispatch_mode: str
+):
+    """
+    Paced background simulation dispatcher.
+    Delivers emails in controlled micro-batches to prevent mail server connection
+    exhaustion, eliminate spam filter throttling, and broadcast live telemetry.
+    """
+    total = len(emails)
+    if total == 0:
+        return
+
+    # Pacing configurations: batch size and inter-batch delay
+    mode = (dispatch_mode or "sprint").lower()
+    if mode == "turbo":
+        batch_size = 50
+        delay_seconds = 0.05
+    elif mode == "sprint":
+        batch_size = 25
+        delay_seconds = 0.6  # ~2,500/min; 35k targets in ~14-16 mins
+    elif mode == "balanced":
+        batch_size = 10
+        delay_seconds = 1.8  # ~330/min; 35k targets in ~1.8 hours
+    elif mode == "stealth":
+        batch_size = 5
+        delay_seconds = 4.0  # ~75/min; distributed over business shift
+    else:
+        batch_size = 25
+        delay_seconds = 0.6
+
+    sent_count = 0
+    db = SessionLocal()
+    try:
+        for i in range(0, total, batch_size):
+            # Check if campaign was paused or deleted by user mid-flight
+            camp = db.query(Campaign).filter(Campaign.id == campaign_id, Campaign.organization_id == org_id).first()
+            if not camp or camp.status == "stopped":
+                print(f"[*] Simulation dispatch halted for campaign #{campaign_id} ({sent_count}/{total} delivered).")
+                await manager.broadcast({
+                    "type": "dispatch_paused",
+                    "campaign_id": campaign_id,
+                    "sent": sent_count,
+                    "total": total
+                })
+                break
+
+            batch = emails[i:i + batch_size]
+            for email in batch:
+                tracking_id = str(uuid.uuid4())[:8]
+                click_link = f"{base_url}/phishing/click/{campaign_id}/{tracking_id}?email={email}"
+                open_pixel = f"{base_url}/phishing/open/{campaign_id}/{tracking_id}?email={email}"
+
+                html_content = get_template(template, email.split("@")[0], click_link)
+                html_content += f'<img src="{open_pixel}" width="1" height="1" style="display:block; border:0;" />'
+
+                try:
+                    await send_email_async(email, subject, html_content)
+                except Exception as ex:
+                    print(f"[-] Email send error for {email}: {ex}")
+
+                db.add(Event(
+                    campaign_id=campaign_id,
+                    organization_id=org_id,
+                    user_email=email,
+                    event_type="sent",
+                    ip_address="local"
+                ))
+                sync_employee_phishing_event(db, email, "sent", org_id)
+                sent_count += 1
+
+                # Live per-target telemetry broadcast
+                await manager.broadcast({
+                    "type": "sent",
+                    "email": email,
+                    "tracking_id": tracking_id,
+                    "link": click_link,
+                    "dispatch_progress": {
+                        "sent": sent_count,
+                        "total": total,
+                        "percent": round((sent_count / total) * 100, 1),
+                        "mode": mode
+                    }
+                })
+
+            db.commit()
+            if delay_seconds > 0 and (i + batch_size) < total:
+                await asyncio.sleep(delay_seconds)
+
+        await manager.broadcast({
+            "type": "dispatch_complete",
+            "campaign_id": campaign_id,
+            "total_sent": sent_count,
+            "dispatch_mode": mode
+        })
+        await manager.broadcast({"type": "campaign_update"})
+    except Exception as e:
+        print(f"[!] Background dispatch worker error: {e}")
+        db.rollback()
+    finally:
+        db.close()
+
 @router.post("/send")
-@limiter.limit("5/minute")
-async def send_phishing(request: Request, data: EmailSchema, current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
+@limiter.limit("30/minute")
+async def send_phishing(
+    request: Request,
+    data: EmailSchema,
+    background_tasks: BackgroundTasks,
+    current_org: Organization = Depends(get_current_organization),
+    db: Session = Depends(get_db)
+):
     # 🟢 MULTI-TENANCY: Assign campaign to current organization or reuse existing
     campaign = None
     if data.campaign_id:
@@ -170,6 +286,7 @@ async def send_phishing(request: Request, data: EmailSchema, current_org: Organi
         db.add(campaign)
         db.commit()
         db.refresh(campaign)
+
     # 🟢 Use the Dynamic Tunnel URL
     base_url = tunnel.current_url
 
@@ -181,30 +298,71 @@ async def send_phishing(request: Request, data: EmailSchema, current_org: Organi
             if addr and "@" in addr:
                 emails_list.append(addr)
 
-    for email in emails_list:
-        tracking_id = str(uuid.uuid4())[:8]
-        click_link = f"{base_url}/phishing/click/{campaign.id}/{tracking_id}?email={email}"
-        open_pixel = f"{base_url}/phishing/open/{campaign.id}/{tracking_id}?email={email}"
+    if not emails_list:
+        raise HTTPException(status_code=400, detail="No valid target email addresses provided.")
 
-        html_content = get_template(data.template, email.split("@")[0], click_link)
-        # Ensure pixel is a block to help bypass some basic filters
-        html_content += f'<img src="{open_pixel}" width="1" height="1" style="display:block; border:0;" />'
+    mode = (data.dispatch_mode or "sprint").lower()
 
-        await send_email_async(email, data.subject, html_content)
-        
-        db.add(Event(campaign_id=campaign.id, organization_id=current_org.id, user_email=email, event_type="sent", ip_address="local"))
-        sync_employee_phishing_event(db, email, "sent", current_org.id)
-        
-        await manager.broadcast({
-            "type": "sent", 
-            "email": email, 
-            "tracking_id": tracking_id,
-            "link": click_link
-        })
+    # If small test (<= 5 targets) in Turbo mode, execute synchronously for instant single-click test
+    if mode == "turbo" and len(emails_list) <= 5:
+        first_link = None
+        for email in emails_list:
+            tracking_id = str(uuid.uuid4())[:8]
+            click_link = f"{base_url}/phishing/click/{campaign.id}/{tracking_id}?email={email}"
+            open_pixel = f"{base_url}/phishing/open/{campaign.id}/{tracking_id}?email={email}"
+            if not first_link:
+                first_link = click_link
 
-    db.commit()
-    await manager.broadcast({"type": "campaign_update"})
-    return {"message": "Emails sent", "campaign_id": campaign.id, "tunnel": base_url}
+            html_content = get_template(data.template, email.split("@")[0], click_link)
+            html_content += f'<img src="{open_pixel}" width="1" height="1" style="display:block; border:0;" />'
+
+            await send_email_async(email, data.subject, html_content)
+            db.add(Event(campaign_id=campaign.id, organization_id=current_org.id, user_email=email, event_type="sent", ip_address="local"))
+            sync_employee_phishing_event(db, email, "sent", current_org.id)
+
+            await manager.broadcast({
+                "type": "sent",
+                "email": email,
+                "tracking_id": tracking_id,
+                "link": click_link
+            })
+
+        db.commit()
+        await manager.broadcast({"type": "campaign_update"})
+        return {
+            "message": f"Dispatched {len(emails_list)} simulation target(s) instantly (Turbo Mode).",
+            "campaign_id": campaign.id,
+            "tunnel": base_url,
+            "test_link": first_link,
+            "status": "completed",
+            "dispatch_mode": "turbo",
+            "count": len(emails_list)
+        }
+
+    # Otherwise, launch asynchronous paced background dispatcher
+    background_tasks.add_task(
+        background_dispatch_worker,
+        campaign.id,
+        current_org.id,
+        emails_list,
+        data.subject,
+        data.template,
+        base_url,
+        mode
+    )
+
+    first_sample_tracking = str(uuid.uuid4())[:8]
+    sample_click_link = f"{base_url}/phishing/click/{campaign.id}/{first_sample_tracking}?email={emails_list[0]}"
+
+    return {
+        "message": f"Simulation attack queued for {len(emails_list):,} targets via {mode.upper()} mode.",
+        "campaign_id": campaign.id,
+        "tunnel": base_url,
+        "test_link": sample_click_link,
+        "status": "queued",
+        "dispatch_mode": mode,
+        "count": len(emails_list)
+    }
 
 class CampaignCreateSchema(BaseModel):
     name: str
