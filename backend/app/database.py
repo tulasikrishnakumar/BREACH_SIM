@@ -30,7 +30,7 @@ def init_db():
 
     Base.metadata.create_all(bind=engine)
 
-    # 🟢 DYNAMIC MIGRATION: Ensure subject and template columns exist in campaigns table
+    # 🟢 DYNAMIC MIGRATION: Ensure subject, template, and dispatch tracking columns exist
     from sqlalchemy import inspect
     inspector = inspect(engine)
     try:
@@ -42,6 +42,15 @@ def init_db():
             if "template" not in columns:
                 conn.execute(text("ALTER TABLE campaigns ADD COLUMN template VARCHAR"))
                 print("[*] Database Migration: Added 'template' column to 'campaigns' table.")
+            if "dispatch_mode" not in columns:
+                conn.execute(text("ALTER TABLE campaigns ADD COLUMN dispatch_mode VARCHAR DEFAULT 'sprint'"))
+                print("[*] Database Migration: Added 'dispatch_mode' column to 'campaigns' table.")
+            if "total_targets" not in columns:
+                conn.execute(text("ALTER TABLE campaigns ADD COLUMN total_targets INTEGER DEFAULT 0"))
+                print("[*] Database Migration: Added 'total_targets' column to 'campaigns' table.")
+            if "dispatched_targets" not in columns:
+                conn.execute(text("ALTER TABLE campaigns ADD COLUMN dispatched_targets INTEGER DEFAULT 0"))
+                print("[*] Database Migration: Added 'dispatched_targets' column to 'campaigns' table.")
     except Exception as e:
         print(f"[-] Database migration warning: {e}")
 

@@ -542,6 +542,37 @@ export default function RiskProfiling() {
     }
   };
 
+  // Resume Interrupted or Paused Campaign (Priority 3)
+  const handleResumeCampaign = async (targetId) => {
+    const cid = targetId || activeCampaignId;
+    if (!cid) return;
+    try {
+      const res = await API.post(`/phishing/${cid}/resume`);
+      if (res.data?.success) {
+        showToast({
+          type: "success",
+          message: res.data.message
+        });
+        setCampaignsList((prev) =>
+          prev.map((c) => (String(c.id) === String(cid) ? { ...c, status: "active" } : c))
+        );
+        fetchCampaigns();
+      } else {
+        showToast({
+          type: "info",
+          message: res.data?.message || "No pending targets remaining in queue."
+        });
+      }
+    } catch (err) {
+      console.error("Failed to resume campaign:", err);
+      showAlert({
+        title: "Resume Failed",
+        message: err.response?.data?.detail || "Could not resume simulation campaign.",
+        variant: "danger"
+      });
+    }
+  };
+
   // Initial Load
   useEffect(() => {
     const init = async () => {
@@ -601,6 +632,15 @@ export default function RiskProfiling() {
                   : emp
               )
             );
+          } else if (message.type === "dispatch_resumed") {
+            const entry = `[${time}] 🔄 AUTO-RESUMED → Crash recovery active for Campaign #${message.campaign_id} (${message.pending_count} targets remaining).`;
+            setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            showToast({
+              type: "warning",
+              message: `[AUTO-RESUMED] Campaign #${message.campaign_id} recovered from server restart (${message.pending_count} targets remaining).`
+            });
+            fetchSummarySilently();
+            fetchCampaigns();
           } else if (message.type === "dispatch_complete") {
             const entry = `[${time}] 🏁 PACED DISPATCH COMPLETE → ${message.total_sent?.toLocaleString()} targets delivered via ${message.dispatch_mode?.toUpperCase()} mode.`;
             setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
@@ -1555,24 +1595,39 @@ export default function RiskProfiling() {
               </select>
             </div>
 
-            {/* Campaign Status Badge */}
-            {activeCampaignId && (
-              <span className={`px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 ${
-                campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status === "stopped"
-                  ? "bg-slate-800 border border-slate-700 text-slate-400"
-                  : "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300"
-              }`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${
-                  campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status === "stopped"
-                    ? "bg-slate-500"
-                    : "bg-emerald-400 animate-pulse"
-                }`}></span>
-                {campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status?.toUpperCase() || "ACTIVE"}
-              </span>
-            )}
+            {/* Campaign Status Badge with Auto-Resume Pending count */}
+            {activeCampaignId && (() => {
+              const cur = campaignsList.find((c) => String(c.id) === String(activeCampaignId));
+              const isStopped = cur?.status === "stopped";
+              const isCompleted = cur?.status === "completed";
+              const pendingCount = cur?.pending_targets || 0;
+              const hasPending = pendingCount > 0;
+              return (
+                <span className={`px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 ${
+                  isStopped
+                    ? "bg-slate-800 border border-slate-700 text-slate-400"
+                    : isCompleted
+                    ? "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300"
+                    : hasPending
+                    ? "bg-cyan-500/20 border border-cyan-500/40 text-cyan-300"
+                    : "bg-emerald-500/20 border border-emerald-500/40 text-emerald-300"
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${
+                    isStopped
+                      ? "bg-slate-500"
+                      : "bg-cyan-400 animate-pulse"
+                  }`}></span>
+                  {isStopped
+                    ? "PAUSED"
+                    : hasPending
+                    ? `DELIVERING (${pendingCount.toLocaleString()} QUEUED)`
+                    : cur?.status?.toUpperCase() || "ACTIVE"}
+                </span>
+              );
+            })()}
           </div>
 
-          {/* Action Buttons: New Campaign, Stop, Delete */}
+          {/* Action Buttons: New Campaign, Resume, Stop, Delete */}
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setIsNewCampaignModalOpen((prev) => !prev)}
@@ -1582,6 +1637,18 @@ export default function RiskProfiling() {
               <Plus size={13} />
               <span>{isNewCampaignModalOpen ? "Close Form" : "New Campaign"}</span>
             </button>
+
+            {/* Resume button if campaign is paused or has pending targets */}
+            {activeCampaignId && (campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status === "stopped" || (campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.pending_targets > 0 && campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status !== "active")) && (
+              <button
+                onClick={() => handleResumeCampaign(activeCampaignId)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-mono font-semibold transition-all cursor-pointer"
+                title="Resume simulation campaign dispatch"
+              >
+                <Play size={12} />
+                <span>Resume</span>
+              </button>
+            )}
 
             {activeCampaignId && campaignsList.find((c) => String(c.id) === String(activeCampaignId))?.status !== "stopped" && (
               <button

@@ -82,9 +82,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+import asyncio
+
 @app.on_event("startup")
-def startup():
+async def startup():
     init_db()
+    # 🟢 Priority 3: Startup Crash Recovery & Auto-Resume
+    try:
+        from app.routers.phishing import auto_resume_interrupted_campaigns
+        asyncio.create_task(auto_resume_interrupted_campaigns())
+    except Exception as e:
+        print(f"[-] Auto-resume startup hook error: {e}")
 
 # 🟢 STEALTH ROOT ENDPOINT (No software name, technology, or version disclosure)
 @app.get("/")

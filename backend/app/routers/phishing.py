@@ -12,7 +12,7 @@ from slowapi.util import get_remote_address
 from pydantic import BaseModel
 from typing import Optional, List
 
-from app.models.campaign import Campaign
+from app.models.campaign import Campaign, SimulationDispatchQueue
 from app.models.credential import Credential
 from app.models.event import Event
 from app.schemas.phishing import EmailSchema
@@ -137,61 +137,71 @@ def is_bot(request: Request):
         return True
     return False
 
-# 🟢 ASYNCHRONOUS PACED DISPATCH WORKER (Priority 2)
-async def background_dispatch_worker(
-    campaign_id: int,
-    org_id: int,
-    emails: List[str],
-    subject: str,
-    template: str,
-    base_url: str,
-    dispatch_mode: str
-):
+# 🟢 ASYNCHRONOUS PACED DISPATCH WORKER (Priority 2 & 3: Crash Recovery & Pacing)
+async def background_dispatch_worker(campaign_id: int, org_id: int):
     """
-    Paced background simulation dispatcher.
-    Delivers emails in controlled micro-batches to prevent mail server connection
-    exhaustion, eliminate spam filter throttling, and broadcast live telemetry.
+    On-disk persistent paced simulation dispatcher.
+    Fetches pending targets from SimulationDispatchQueue, sends in calibrated batches,
+    and updates database records so any interruption can auto-resume without duplicates.
     """
-    total = len(emails)
-    if total == 0:
-        return
-
-    # Pacing configurations: batch size and inter-batch delay
-    mode = (dispatch_mode or "sprint").lower()
-    if mode == "turbo":
-        batch_size = 50
-        delay_seconds = 0.05
-    elif mode == "sprint":
-        batch_size = 25
-        delay_seconds = 0.6  # ~2,500/min; 35k targets in ~14-16 mins
-    elif mode == "balanced":
-        batch_size = 10
-        delay_seconds = 1.8  # ~330/min; 35k targets in ~1.8 hours
-    elif mode == "stealth":
-        batch_size = 5
-        delay_seconds = 4.0  # ~75/min; distributed over business shift
-    else:
-        batch_size = 25
-        delay_seconds = 0.6
-
-    sent_count = 0
     db = SessionLocal()
     try:
-        for i in range(0, total, batch_size):
-            # Check if campaign was paused or deleted by user mid-flight
-            camp = db.query(Campaign).filter(Campaign.id == campaign_id, Campaign.organization_id == org_id).first()
-            if not camp or camp.status == "stopped":
-                print(f"[*] Simulation dispatch halted for campaign #{campaign_id} ({sent_count}/{total} delivered).")
+        camp = db.query(Campaign).filter(Campaign.id == campaign_id, Campaign.organization_id == org_id).first()
+        if not camp or camp.status == "stopped":
+            return
+
+        base_url = tunnel.current_url
+        subject = camp.subject or "[Action Required] Security Advisory"
+        template = camp.template or "security"
+        mode = (camp.dispatch_mode or "sprint").lower()
+
+        # Pacing configurations
+        if mode == "turbo":
+            batch_size = 50
+            delay_seconds = 0.05
+        elif mode == "sprint":
+            batch_size = 25
+            delay_seconds = 0.6
+        elif mode == "balanced":
+            batch_size = 10
+            delay_seconds = 1.8
+        elif mode == "stealth":
+            batch_size = 5
+            delay_seconds = 4.0
+        else:
+            batch_size = 25
+            delay_seconds = 0.6
+
+        # Fetch pending targets from persistent queue
+        pending_items = db.query(SimulationDispatchQueue).filter(
+            SimulationDispatchQueue.campaign_id == campaign_id,
+            SimulationDispatchQueue.status == "pending"
+        ).order_by(SimulationDispatchQueue.id.asc()).all()
+
+        total_pending = len(pending_items)
+        if total_pending == 0:
+            camp.status = "completed"
+            db.commit()
+            return
+
+        total_campaign_targets = camp.total_targets or total_pending
+
+        for i in range(0, total_pending, batch_size):
+            # Check if campaign was paused or stopped mid-flight
+            db.refresh(camp)
+            if camp.status == "stopped":
+                print(f"[*] Simulation dispatch halted for campaign #{campaign_id} ({camp.dispatched_targets}/{total_campaign_targets} delivered).")
                 await manager.broadcast({
                     "type": "dispatch_paused",
                     "campaign_id": campaign_id,
-                    "sent": sent_count,
-                    "total": total
+                    "sent": camp.dispatched_targets,
+                    "total": total_campaign_targets
                 })
                 break
 
-            batch = emails[i:i + batch_size]
-            for email in batch:
+            batch = pending_items[i:i + batch_size]
+            for item in batch:
+                email = item.user_email
                 tracking_id = str(uuid.uuid4())[:8]
                 click_link = f"{base_url}/phishing/click/{campaign_id}/{tracking_id}?email={email}"
                 open_pixel = f"{base_url}/phishing/open/{campaign_id}/{tracking_id}?email={email}"
@@ -204,6 +214,12 @@ async def background_dispatch_worker(
                 except Exception as ex:
                     print(f"[-] Email send error for {email}: {ex}")
 
+                # Update persistent queue item
+                item.status = "sent"
+                item.tracking_id = tracking_id
+                item.sent_at = datetime.utcnow()
+
+                # Add telemetry event & sync risk profile
                 db.add(Event(
                     campaign_id=campaign_id,
                     organization_id=org_id,
@@ -212,7 +228,8 @@ async def background_dispatch_worker(
                     ip_address="local"
                 ))
                 sync_employee_phishing_event(db, email, "sent", org_id)
-                sent_count += 1
+
+                camp.dispatched_targets = (camp.dispatched_targets or 0) + 1
 
                 # Live per-target telemetry broadcast
                 await manager.broadcast({
@@ -221,27 +238,66 @@ async def background_dispatch_worker(
                     "tracking_id": tracking_id,
                     "link": click_link,
                     "dispatch_progress": {
-                        "sent": sent_count,
-                        "total": total,
-                        "percent": round((sent_count / total) * 100, 1),
+                        "sent": camp.dispatched_targets,
+                        "total": total_campaign_targets,
+                        "percent": round((camp.dispatched_targets / max(total_campaign_targets, 1)) * 100, 1),
                         "mode": mode
                     }
                 })
 
             db.commit()
-            if delay_seconds > 0 and (i + batch_size) < total:
+            if delay_seconds > 0 and (i + batch_size) < total_pending:
                 await asyncio.sleep(delay_seconds)
 
-        await manager.broadcast({
-            "type": "dispatch_complete",
-            "campaign_id": campaign_id,
-            "total_sent": sent_count,
-            "dispatch_mode": mode
-        })
+        # Check if all items are now sent
+        remaining = db.query(SimulationDispatchQueue).filter(
+            SimulationDispatchQueue.campaign_id == campaign_id,
+            SimulationDispatchQueue.status == "pending"
+        ).count()
+
+        if remaining == 0:
+            camp.status = "completed"
+            db.commit()
+            await manager.broadcast({
+                "type": "dispatch_complete",
+                "campaign_id": campaign_id,
+                "total_sent": camp.dispatched_targets,
+                "dispatch_mode": mode
+            })
         await manager.broadcast({"type": "campaign_update"})
     except Exception as e:
-        print(f"[!] Background dispatch worker error: {e}")
+        print(f"[!] Persistent dispatch worker error: {e}")
         db.rollback()
+    finally:
+        db.close()
+
+# 🟢 STARTUP CRASH RECOVERY AUTO-RESUMER (Priority 3)
+async def auto_resume_interrupted_campaigns():
+    """
+    Auto-resumes any in-flight simulation campaigns interrupted by server restarts.
+    """
+    await asyncio.sleep(2.5)  # Let server & DB connections stabilize
+    db = SessionLocal()
+    try:
+        active_camps = db.query(Campaign).filter(Campaign.status == "active").all()
+        for camp in active_camps:
+            pending_count = db.query(SimulationDispatchQueue).filter(
+                SimulationDispatchQueue.campaign_id == camp.id,
+                SimulationDispatchQueue.status == "pending"
+            ).count()
+            if pending_count > 0:
+                print(f"[*] AUTO-RESUME TRIGGERED: Found interrupted campaign #{camp.id} ('{camp.name}') with {pending_count} pending targets. Resuming dispatch...")
+                asyncio.create_task(background_dispatch_worker(camp.id, camp.organization_id))
+                await manager.broadcast({
+                    "type": "dispatch_resumed",
+                    "campaign_id": camp.id,
+                    "campaign_name": camp.name,
+                    "pending_count": pending_count,
+                    "total_targets": camp.total_targets or (camp.dispatched_targets + pending_count),
+                    "message": f"Auto-resumed campaign #{camp.id} ({pending_count} targets remaining)."
+                })
+    except Exception as e:
+        print(f"[-] Auto-resume initialization warning: {e}")
     finally:
         db.close()
 
@@ -303,6 +359,38 @@ async def send_phishing(
 
     mode = (data.dispatch_mode or "sprint").lower()
 
+    # Deduplicate against already sent targets in this campaign (guarantees zero duplicate emails)
+    existing_sent = db.query(SimulationDispatchQueue.user_email).filter(
+        SimulationDispatchQueue.campaign_id == campaign.id,
+        SimulationDispatchQueue.status == "sent"
+    ).all()
+    sent_set = {row[0].lower() for row in existing_sent}
+
+    # Clear previous pending records for this campaign to refresh
+    db.query(SimulationDispatchQueue).filter(
+        SimulationDispatchQueue.campaign_id == campaign.id,
+        SimulationDispatchQueue.status == "pending"
+    ).delete(synchronize_session=False)
+
+    unsent_emails = [e for e in emails_list if e.lower() not in sent_set]
+    if unsent_emails:
+        new_items = [
+            {
+                "campaign_id": campaign.id,
+                "organization_id": current_org.id,
+                "user_email": e,
+                "status": "pending",
+                "created_at": datetime.utcnow()
+            }
+            for e in unsent_emails
+        ]
+        db.bulk_insert_mappings(SimulationDispatchQueue, new_items)
+
+    campaign.dispatch_mode = mode
+    campaign.total_targets = len(emails_list)
+    campaign.dispatched_targets = len(sent_set)
+    db.commit()
+
     # If small test (<= 5 targets) in Turbo mode, execute synchronously for instant single-click test
     if mode == "turbo" and len(emails_list) <= 5:
         first_link = None
@@ -320,6 +408,16 @@ async def send_phishing(
             db.add(Event(campaign_id=campaign.id, organization_id=current_org.id, user_email=email, event_type="sent", ip_address="local"))
             sync_employee_phishing_event(db, email, "sent", current_org.id)
 
+            # Update queue item to sent
+            q_item = db.query(SimulationDispatchQueue).filter(
+                SimulationDispatchQueue.campaign_id == campaign.id,
+                SimulationDispatchQueue.user_email == email
+            ).first()
+            if q_item:
+                q_item.status = "sent"
+                q_item.tracking_id = tracking_id
+                q_item.sent_at = datetime.utcnow()
+
             await manager.broadcast({
                 "type": "sent",
                 "email": email,
@@ -327,6 +425,8 @@ async def send_phishing(
                 "link": click_link
             })
 
+        campaign.dispatched_targets = len(emails_list)
+        campaign.status = "completed"
         db.commit()
         await manager.broadcast({"type": "campaign_update"})
         return {
@@ -339,16 +439,11 @@ async def send_phishing(
             "count": len(emails_list)
         }
 
-    # Otherwise, launch asynchronous paced background dispatcher
+    # Otherwise, launch asynchronous persistent background dispatcher
     background_tasks.add_task(
         background_dispatch_worker,
         campaign.id,
-        current_org.id,
-        emails_list,
-        data.subject,
-        data.template,
-        base_url,
-        mode
+        current_org.id
     )
 
     first_sample_tracking = str(uuid.uuid4())[:8]
@@ -364,6 +459,49 @@ async def send_phishing(
         "count": len(emails_list)
     }
 
+@router.post("/{campaign_id}/resume")
+async def resume_campaign(
+    campaign_id: int,
+    background_tasks: BackgroundTasks,
+    current_org: Organization = Depends(get_current_organization),
+    db: Session = Depends(get_db)
+):
+    """Resumes a paused or interrupted simulation campaign from its persistent queue."""
+    campaign = db.query(Campaign).filter(
+        Campaign.id == campaign_id,
+        Campaign.organization_id == current_org.id
+    ).first()
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+
+    pending_count = db.query(SimulationDispatchQueue).filter(
+        SimulationDispatchQueue.campaign_id == campaign_id,
+        SimulationDispatchQueue.status == "pending"
+    ).count()
+
+    if pending_count == 0:
+        return {"success": False, "message": "All targets in this campaign have already been delivered."}
+
+    campaign.status = "active"
+    db.commit()
+
+    background_tasks.add_task(background_dispatch_worker, campaign.id, current_org.id)
+
+    await manager.broadcast({
+        "type": "dispatch_resumed",
+        "campaign_id": campaign.id,
+        "campaign_name": campaign.name,
+        "pending_count": pending_count,
+        "total_targets": campaign.total_targets
+    })
+    await manager.broadcast({"type": "campaign_update"})
+
+    return {
+        "success": True,
+        "message": f"Campaign '{campaign.name}' resumed. Delivering {pending_count} remaining targets.",
+        "pending_count": pending_count
+    }
+
 class CampaignCreateSchema(BaseModel):
     name: str
     subject: Optional[str] = "[Action Required] Security Advisory"
@@ -371,14 +509,17 @@ class CampaignCreateSchema(BaseModel):
 
 @router.get("/campaigns")
 async def list_phishing_campaigns(current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
-    """Returns all simulation campaigns for the organization with breach metrics."""
+    """Returns all simulation campaigns for the organization with breach metrics and queue telemetry."""
     campaigns = db.query(Campaign).filter(Campaign.organization_id == current_org.id).order_by(Campaign.created_at.desc()).all()
     result = []
     for c in campaigns:
         sent = db.query(Event).filter(Event.campaign_id == c.id, Event.event_type == "sent").count()
-        opened = db.query(Event).filter(Event.campaign_id == c.id, Event.event_type == "opened").count()
         clicked = db.query(Event).filter(Event.campaign_id == c.id, Event.event_type == "clicked").count()
         submitted = db.query(Event).filter(Event.campaign_id == c.id, Event.event_type == "submitted").count()
+        pending_targets = db.query(SimulationDispatchQueue).filter(
+            SimulationDispatchQueue.campaign_id == c.id,
+            SimulationDispatchQueue.status == "pending"
+        ).count()
         result.append({
             "id": c.id,
             "name": c.name,
@@ -386,10 +527,13 @@ async def list_phishing_campaigns(current_org: Organization = Depends(get_curren
             "status": c.status or "active",
             "subject": c.subject or "",
             "template": c.template or "security",
+            "dispatch_mode": c.dispatch_mode or "sprint",
+            "total_targets": c.total_targets or 0,
+            "dispatched_targets": c.dispatched_targets or sent,
+            "pending_targets": pending_targets,
             "created_at": str(c.created_at),
             "stats": {
                 "sent": sent,
-                "opened": opened,
                 "clicked": clicked,
                 "submitted": submitted
             }
