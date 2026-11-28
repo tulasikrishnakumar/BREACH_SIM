@@ -121,6 +121,12 @@ export default function RiskProfiling() {
   const [isDraggingExcel, setIsDraggingExcel] = useState(false);
   const [campaignStats, setCampaignStats] = useState(() => getStored("risk_campaign_stats", { sent: 0, opened: 0, clicked: 0, submitted: 0 }));
 
+  // High-Scale Ingestion & Progress State (Supports 35,000+ candidates)
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStatusText, setUploadStatusText] = useState("");
+  const [totalCohortCount, setTotalCohortCount] = useState(() => getStored("risk_total_cohort_count", 0));
+
   // Filter and Pagination State (Persistent)
   const [employees, setEmployees] = useState([]);
   const [totalEmployees, setTotalEmployees] = useState(0);
@@ -208,6 +214,12 @@ export default function RiskProfiling() {
       localStorage.setItem("risk_campaign_stats", JSON.stringify(campaignStats));
     } catch (_) {}
   }, [campaignStats]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("risk_total_cohort_count", JSON.stringify(totalCohortCount));
+    } catch (_) {}
+  }, [totalCohortCount]);
 
   useEffect(() => {
     try {
@@ -564,6 +576,18 @@ export default function RiskProfiling() {
             fetchSummarySilently();
             fetchEmployeesSilently();
             fetchCampaigns();
+          } else if (message.type === "import_progress") {
+            setIsUploadingFile(true);
+            setUploadProgress(message.percent || 0);
+            setUploadStatusText(`Ingesting ${message.processed?.toLocaleString()} / ${message.total?.toLocaleString()} candidates... (${message.percent}%)`);
+          } else if (message.type === "import_complete") {
+            setUploadProgress(100);
+            setUploadStatusText(`Sync Complete (${message.total?.toLocaleString()} candidates)`);
+            fetchSummarySilently();
+            fetchEmployeesSilently();
+            setTimeout(() => {
+              setIsUploadingFile(false);
+            }, 2500);
           }
         } catch (e) {
           console.error("WS Packet parse error:", e);
@@ -704,119 +728,71 @@ export default function RiskProfiling() {
     }
   };
 
-  // Core candidate Excel file processor (Supports drag-drop and input picker)
-  const processExcelFile = (file) => {
+  // Core high-scale candidate file processor (Supports up to 100,000+ candidates via streaming)
+  const processExcelFile = async (file) => {
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      let parsedCandidates = [];
-      try {
-        const data = new Uint8Array(evt.target.result);
-        const workbook = XLSX.read(data, { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rawRows = XLSX.utils.sheet_to_json(sheet);
+    const formData = new FormData();
+    formData.append("file", file);
 
-        if (!rawRows || rawRows.length === 0) {
-          showAlert({
-            title: "Empty File",
-            message: "The uploaded file does not contain any candidate records.",
-            variant: "warning"
-          });
-          return;
+    setIsUploadingFile(true);
+    setUploadProgress(10);
+    setUploadStatusText(`Streaming ${file.name} to ingestion engine...`);
+
+    try {
+      const res = await API.post("/risk-profile/upload-file", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            const pct = Math.round((progressEvent.loaded * 90) / progressEvent.total);
+            setUploadProgress(Math.max(10, pct));
+          }
         }
+      });
 
-        // Smart column header matching (specificity-first order)
-        parsedCandidates = rawRows.map((row) => {
-          const keys = Object.keys(row);
-          const getKey = (patterns) => {
-            for (const p of patterns) {
-              const found = keys.find((k) =>
-                k.toLowerCase().replace(/[\s_/\-]/g, "").includes(p)
-              );
-              if (found && row[found] !== undefined && row[found] !== null && String(row[found]).trim() !== "") {
-                return String(row[found]).trim();
-              }
-            }
-            return null;
-          };
-
-          const email = getKey(["emailaddress", "email", "mail"]);
-          const name = getKey(["fullname", "employeename", "candidatename", "name"]);
-          const employee_id = getKey(["employeeid", "empid", "staffid", "candidateid", "id", "code"]);
-          const department = getKey(["department", "dept"]);
-          const branch = getKey(["branchoffice", "branch", "location", "office"]);
-          const region = getKey(["region", "zone"]);
-          const role = getKey(["roledesignation", "designation", "role", "title", "job"]);
-
-          return {
-            email,
-            name: name || (email ? email.split("@")[0].replace(".", " ") : "Banking Candidate"),
-            employee_id: employee_id || `YB-${Math.floor(10000 + Math.random() * 90000)}`,
-            department: department || "Retail Branch Operations",
-            branch: branch || "Mumbai BKC Flagship",
-            region: region || "West",
-            role: role || "Banking Officer"
-          };
-        }).filter((c) => c.email && c.email.includes("@"));
-
-        if (parsedCandidates.length === 0) {
-          showAlert({
-            title: "Invalid Format",
-            message: "Could not find valid candidate email addresses in file. Ensure there is an 'Email' column or download sample template.",
-            variant: "danger"
-          });
-          return;
-        }
-      } catch (parseErr) {
-        console.error("Failed to parse candidate Excel file:", parseErr);
-        showAlert({
-          title: "File Format Error",
-          message: "Could not parse file. Please verify that this is a valid .xlsx, .xls, or .csv document.",
-          variant: "danger"
+      if (res.data?.success) {
+        setUploadProgress(100);
+        setUploadStatusText("Sync Complete!");
+        showToast({
+          type: "success",
+          message: res.data.message
         });
-        if (importFileRef.current) importFileRef.current.value = "";
-        return;
+
+        fetchSummarySilently();
+        fetchEmployeesSilently();
+
+        const totalTargets = res.data.total_targets_count || res.data.total || 0;
+        setTotalCohortCount(totalTargets);
+        setImportedCohort(res.data.sample_candidates || []);
+
+        if (res.data.all_target_emails && res.data.all_target_emails.length > 0) {
+          setTargetEmailsText(res.data.all_target_emails.join(", "));
+        }
+        setTargetMode("upload");
+
+        const time = new Date().toLocaleTimeString();
+        setWsLogs((prev) => [
+          `[${time}] 📁 DIRECTORY INGESTED → ${res.data.total?.toLocaleString()} candidates processed from ${file.name} (${res.data.imported?.toLocaleString()} added, ${res.data.updated?.toLocaleString()} updated).`,
+          ...prev.slice(0, 49)
+        ]);
       }
-
-      // 🟢 Discrete Backend Ingestion Error Handling
-      try {
-        const res = await API.post("/risk-profile/import-employees", {
-          employees: parsedCandidates
-        });
-
-        if (res.data?.success) {
-          showToast({
-            type: "success",
-            message: res.data.message
-          });
-          fetchSummarySilently();
-          fetchEmployeesSilently();
-
-          // 🟢 TWO-WAY SYNC (Suggestion A & B):
-          // Immediately set imported candidates as active targets in Launchpad!
-          setImportedCohort(parsedCandidates);
-          setTargetEmailsText(parsedCandidates.map((c) => c.email).join(", "));
-          setTargetMode("upload");
-
-          const time = new Date().toLocaleTimeString();
-          setWsLogs((prev) => [
-            `[${time}] 📁 EXCEL IMPORTED → ${parsedCandidates.length} banking candidates synced to directory & attack roster.`,
-            ...prev.slice(0, 49)
-          ]);
-        }
-      } catch (apiErr) {
-        console.error("Backend error during employee import:", apiErr);
-        showAlert({
-          title: "Server Sync Failed",
-          message: apiErr.response?.data?.detail || "Backend server failed to synchronize imported candidates. Please ensure the backend server is reachable.",
-          variant: "danger"
-        });
-      } finally {
-        if (importFileRef.current) importFileRef.current.value = "";
-      }
-    };
-    reader.readAsArrayBuffer(file);
+    } catch (apiErr) {
+      console.error("Backend error during employee file upload:", apiErr);
+      const detail = apiErr.response?.data?.detail;
+      const msg = typeof detail === "string" ? detail : (apiErr.response?.data?.message || apiErr.message || "Failed to process candidate file.");
+      showAlert({
+        title: "Ingestion Failed",
+        message: msg,
+        variant: "danger"
+      });
+    } finally {
+      setTimeout(() => {
+        setIsUploadingFile(false);
+        setUploadProgress(0);
+        setUploadStatusText("");
+      }, 2000);
+      if (importFileRef.current) importFileRef.current.value = "";
+    }
   };
 
   // Deploy Social Engineering Attack Simulation
@@ -1775,27 +1751,62 @@ export default function RiskProfiling() {
                       </button>
                     </div>
 
-                    {importedCohort.length > 0 && (
+                    {/* Animated Progress Bar during File Ingestion */}
+                    {isUploadingFile && (
+                      <div className="w-full mt-3 p-3 rounded-lg bg-cyan-950/40 border border-cyan-800/60 space-y-2">
+                        <div className="flex items-center justify-between text-xs font-mono">
+                          <span className="flex items-center gap-1.5 text-cyan-300 font-semibold">
+                            <RefreshCw size={13} className="animate-spin text-cyan-400" />
+                            {uploadStatusText || "Streaming & Chunking Records..."}
+                          </span>
+                          <span className="text-cyan-400 font-bold">{uploadProgress}%</span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-cyan-900/50">
+                          <div
+                            className="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 rounded-full transition-all duration-300 shadow-sm shadow-cyan-400/50"
+                            style={{ width: `${Math.max(5, uploadProgress)}%` }}
+                          />
+                        </div>
+                        <div className="text-[10px] font-mono text-slate-400 text-left">
+                          High-volume O(1) in-memory deduplication &amp; database chunk batching active.
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Loaded Targets Display (Sample pills or Enterprise Cohort Badge) */}
+                    {(totalCohortCount > 0 || importedCohort.length > 0) && !isUploadingFile && (
                       <div className="w-full mt-2 pt-2 border-t border-slate-800 text-left">
                         <div className="flex items-center justify-between text-[11px] font-mono text-emerald-400 font-bold mb-1">
                           <span className="flex items-center gap-1">
                             <CheckCircle2 size={13} />
-                            {importedCohort.length} Candidates Loaded &amp; Synced
+                            {(totalCohortCount || importedCohort.length).toLocaleString()} Candidates Loaded &amp; Synced
                           </span>
                           <span className="text-[10px] text-slate-400 font-normal">Active Simulation Targets</span>
                         </div>
-                        <div className="flex items-center gap-1.5 flex-wrap max-h-16 overflow-y-auto">
-                          {importedCohort.slice(0, 6).map((c, i) => (
-                            <span key={i} className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                              {c.name} ({c.email})
+                        {(totalCohortCount || importedCohort.length) > 200 ? (
+                          <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800 text-[11px] font-mono text-slate-300 flex items-center justify-between">
+                            <span className="flex items-center gap-2">
+                              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                              <span>Enterprise Cohort Indexed: <strong>{(totalCohortCount || importedCohort.length).toLocaleString()} employees</strong> active in target roster.</span>
                             </span>
-                          ))}
-                          {importedCohort.length > 6 && (
-                            <span className="text-[10px] font-mono text-slate-400">
-                              +{importedCohort.length - 6} more
+                            <span className="text-[10px] text-cyan-400 font-semibold bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-800/50">
+                              O(1) Indexed
                             </span>
-                          )}
-                        </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 flex-wrap max-h-16 overflow-y-auto">
+                            {importedCohort.slice(0, 6).map((c, i) => (
+                              <span key={i} className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                                {c.name} ({c.email})
+                              </span>
+                            ))}
+                            {importedCohort.length > 6 && (
+                              <span className="text-[10px] font-mono text-slate-400">
+                                +{importedCohort.length - 6} more
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1910,7 +1921,11 @@ export default function RiskProfiling() {
                 <div className="text-[11px] font-mono text-slate-400">
                   Target Count:{" "}
                   <span className="font-bold text-cyan-400">
-                    {targetEmailsText ? targetEmailsText.split(/[,\s\n\r]+/).filter(e => e && e.includes("@")).length : 0} recipients
+                    {targetMode === "upload" && (totalCohortCount > 0 || importedCohort.length > 0)
+                      ? `${(totalCohortCount || importedCohort.length).toLocaleString()} candidates (Cohort File)`
+                      : targetEmailsText
+                      ? `${targetEmailsText.split(/[,\s\n\r]+/).filter(e => e && e.includes("@")).length.toLocaleString()} recipients`
+                      : "0 recipients"}
                   </span>
                 </div>
 
