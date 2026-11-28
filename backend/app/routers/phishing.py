@@ -18,6 +18,9 @@ from app.services.email_service import get_template, send_email_async
 from app.websocket.manager import manager
 from app.core.dependencies import get_current_organization, get_db
 from app.models.organization import Organization
+from app.models.risk_profile import Employee
+import random
+from datetime import datetime
 
 limiter = Limiter(key_func=get_remote_address)
 router = APIRouter()
@@ -62,6 +65,60 @@ tunnel.start_tunnel()
 class LoginData(BaseModel):
     email: str
     password: str
+
+
+# 🟢 SYNC SIMULATION EVENT TO RISK PROFILING (BLOCK 1)
+def sync_employee_phishing_event(db: Session, email: str, event_type: str, org_id: int = None):
+    try:
+        if not email or "@" not in email:
+            return
+        clean_email = email.strip().lower()
+        emp = db.query(Employee).filter(Employee.email == clean_email).first()
+        if not emp:
+            name_parts = clean_email.split("@")[0].replace(".", " ").replace("_", " ").title()
+            emp_id_num = random.randint(10000, 99999)
+            emp = Employee(
+                organization_id=org_id or 1,
+                employee_id=f"YB-{emp_id_num}",
+                name=name_parts,
+                email=clean_email,
+                department="Retail Branch Operations",
+                branch="Mumbai BKC Flagship",
+                region="West",
+                role="Banking Officer",
+                risk_score=20.0,
+                risk_level="LOW",
+                simulations_sent=0,
+                simulations_clicked=0,
+                simulations_submitted=0,
+                simulations_reported=0,
+                is_repeat_clicker=False,
+                remediation_status="CLEARED",
+                created_at=datetime.utcnow()
+            )
+            db.add(emp)
+            db.flush()
+
+        if event_type == "sent":
+            emp.simulations_sent += 1
+            emp.last_simulation_date = datetime.utcnow()
+        elif event_type == "clicked":
+            emp.simulations_clicked += 1
+            emp.risk_score = min(100.0, round(emp.risk_score + 15.0, 1))
+            if emp.simulations_clicked >= 2:
+                emp.is_repeat_clicker = True
+                emp.remediation_status = "PENDING_ASSIGNMENT"
+            emp.risk_level = "CRITICAL" if emp.risk_score >= 75 else ("HIGH" if emp.risk_score >= 50 else ("MEDIUM" if emp.risk_score >= 30 else "LOW"))
+        elif event_type == "submitted":
+            emp.simulations_submitted += 1
+            emp.risk_score = min(100.0, round(emp.risk_score + 25.0, 1))
+            emp.is_repeat_clicker = True
+            emp.remediation_status = "PENDING_ASSIGNMENT"
+            emp.risk_level = "CRITICAL"
+        db.commit()
+    except Exception as e:
+        print(f"[!] Warning: Failed to sync employee risk event: {e}")
+
 
 
 # 🟢 BOT DETECTION UTILITY
@@ -135,6 +192,7 @@ async def send_phishing(request: Request, data: EmailSchema, current_org: Organi
         await send_email_async(email, data.subject, html_content)
         
         db.add(Event(campaign_id=campaign.id, organization_id=current_org.id, user_email=email, event_type="sent", ip_address="local"))
+        sync_employee_phishing_event(db, email, "sent", current_org.id)
         
         await manager.broadcast({
             "type": "sent", 
@@ -215,6 +273,9 @@ async def track_open(campaign_id: int, tracking_id: str, email: str, request: Re
 
 @router.get("/click/{campaign_id}/{tracking_id}")
 async def track_click(campaign_id: int, tracking_id: str, request: Request, email: str = Query(None), db: Session = Depends(get_db)):
+    if email:
+        sync_employee_phishing_event(db, email, "clicked")
+
     campaign = db.query(Campaign).filter(Campaign.id == campaign_id).first()
     if not campaign or campaign.status == "stopped":
         return HTMLResponse(content="<h1>Campaign Inactive</h1><p>This security awareness exercise has concluded.</p>", status_code=200)
@@ -236,6 +297,7 @@ async def track_click(campaign_id: int, tracking_id: str, request: Request, emai
 
     ip_address = request.client.host if request.client else "unknown"
     db.add(Event(campaign_id=campaign_id, organization_id=org_id, user_email=email, event_type="clicked", ip_address=ip_address))
+    sync_employee_phishing_event(db, email, "clicked", org_id)
     db.commit()
     await manager.broadcast({"type": "clicked", "email": email, "tracking_id": tracking_id})
 
@@ -254,6 +316,7 @@ async def capture_credentials(campaign_id: int, data: LoginData, db: Session = D
 
         db.add(Credential(campaign_id=campaign_id, organization_id=org_id, user_email=data.email, captured_data=data.password))
         db.add(Event(campaign_id=campaign_id, organization_id=org_id, user_email=data.email, event_type="submitted", ip_address=ip))
+        sync_employee_phishing_event(db, data.email, "submitted", org_id)
         db.commit()
 
         await manager.broadcast({
