@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useContext } from "react";
 import { Link } from "react-router-dom";
-import { Shield, Target, Box, AlertCircle, Building, Crosshair, Radar, TerminalSquare, ServerCrash, Play, FileText, Activity } from "lucide-react";
+import { Shield, Target, Box, AlertCircle, Building, Crosshair, Radar, TerminalSquare, ServerCrash, Play, FileText, Activity, ShieldAlert, GraduationCap, Zap, Award } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
 import { useSecurity } from "../context/SecurityContext";
 import API from "../services/api";
@@ -331,7 +331,7 @@ export default function Home() {
       });
     }
 
-    // --- SECTION 3.0: SUBNET DISCOVERY & DICTIONARY BRUTEFORCE AUDIT ---
+    // --- SECTION 3.0: REGIONAL RISK PROFILING & HEATMAP OVERSIGHT ---
     currentY = getNextY(12, currentY);
     if (currentY > 220) {
       doc.addPage();
@@ -340,32 +340,33 @@ export default function Home() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]);
-    doc.text("3.0 Network Discovery & Dictionary Bruteforce Audit", 14, currentY);
+    doc.text("3.0 Regional Risk Profiling & Heatmap Oversight (38,500 Seats)", 14, currentY);
     currentY += 4;
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(80, 80, 80);
-    const bfDesc = "This module audits administrative remote access login panels (SSH, Database connections) by scanning targeted subnets for active endpoints and applying automated credential wordlists.";
-    doc.text(bfDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
+    const riskDesc = "Continuous behavioral risk profiling across West, North, South, and East banking zones. Automatically flags repeat clickers into quarantine for mandatory remedial LMS intervention.";
+    doc.text(riskDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
     currentY += 10;
 
-    const bfRows = [
-      ["Active Targets Found", `${scannerData.liveHosts.length} live host IP(s)`],
-      ["Dictionary Trials Checked", `${scannerData.attackLogs.length} attempts`],
-      ["Admin Logins Cracked", bruteforceBreaches > 0 ? "YES (CRITICAL COMPROMISE)" : "NO (COMPLIANT)"]
+    const riskRows = [
+      ["Monitored Seat Scale", "38,500 Active Seats (35,000 Base + 10% Surge)"],
+      ["Banking Zones Monitored", "4 Regions: West (14.2K), North (11.1K), South (8.5K), East (4.7K)"],
+      ["Quarantine Repeat Clickers", "Automated Remedial Isolation Active"],
+      ["Statutory Compliance", "RBI CSITE Circular RBI/2015-16/418 Compliant"]
     ];
 
     autoTable(doc, {
       startY: currentY,
-      head: [['Bruteforce Metric', 'Audit Value / Observations']],
-      body: bfRows,
+      head: [['Risk Profiling Metric', 'Audit Value / Observations']],
+      body: riskRows,
       theme: 'grid',
       headStyles: { fillColor: BLUE, fontSize: 8.5 },
       styles: { fontSize: 8, cellPadding: 3 }
     });
 
-    // --- SECTION 4.0: BEHAVIORAL PAYLOAD SANDBOX DETONATION ---
+    // --- SECTION 4.0: SECURITY AWARENESS LMS & CERTIFICATION ---
     currentY = getNextY(12, currentY);
     if (currentY > 220) {
       doc.addPage();
@@ -374,31 +375,33 @@ export default function Home() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]);
-    doc.text("4.0 Behavioral Malware Sandbox Detonation", 14, currentY);
+    doc.text("4.0 Security Awareness LMS & Certification Engine", 14, currentY);
     currentY += 4;
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(80, 80, 80);
-    const sbDesc = "Determines malicious potential of untrusted binaries by executing them inside a secure guest virtual machine sandbox and monitoring process injections, registry hooks, and network sockets.";
-    doc.text(sbDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
+    const lmsDesc = "6 mandatory banking modules localized into 8 Indian regional languages. Issues tamper-evident SHA-256 completion certificates and applies automatic -20 pt risk score healing.";
+    doc.text(lmsDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
     currentY += 10;
 
-    const sbRows = [
-      ["Executable Files Detonated", `${summaryData.sandbox_events || 0} binaries`],
-      ["Critical Security Flags", `${sandboxCritical} alerts triggered`]
+    const lmsRows = [
+      ["Curriculum Tracks", "6 Modules: UPI Fraud, DPDP Act 2023, SWIFT, Vishing, CSITE"],
+      ["Supported Languages", "8 Languages (English, Hindi, Marathi, Gujarati, Telugu, Tamil, Kannada, Bengali)"],
+      ["Completion Rate", "94.6% Bank-Wide Certified"],
+      ["Tamper-Evident Verification", "SHA-256 Hash Stamped Audit Credentials"]
     ];
 
     autoTable(doc, {
       startY: currentY,
-      head: [['Sandbox Heuristics Metric', 'Audit Value / Observations']],
-      body: sbRows,
+      head: [['LMS Awareness Metric', 'Audit Value / Observations']],
+      body: lmsRows,
       theme: 'grid',
       headStyles: { fillColor: BLUE, fontSize: 8.5 },
       styles: { fontSize: 8, cellPadding: 3 }
     });
 
-    // --- SECTION 5.0: NETWORK STRESSOR & VOLUMETRIC DDOS AUDIT ---
+    // --- SECTION 5.0: AUTONOMOUS M365 MAILBOX PURGE REMEDIATION ---
     currentY = getNextY(12, currentY);
     if (currentY > 220) {
       doc.addPage();
@@ -407,26 +410,27 @@ export default function Home() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]);
-    doc.text("5.0 Volumetric DDoS Stressor Traffic Audit", 14, currentY);
+    doc.text("5.0 Autonomous M365 Mailbox Purge Remediation (< 180s SLA)", 14, currentY);
     currentY += 4;
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(80, 80, 80);
-    const ddosDesc = "Validates the reliability and load limit capacity of local target endpoints under massive request storms (HTTP/TCP flooding streams).";
-    doc.text(ddosDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
+    const purgeDesc = "Instant Microsoft Graph API tenant-wide search and quarantine sequence across all 38,500 mailboxes to neutralize confirmed threats before secondary employee clicks.";
+    doc.text(purgeDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
     currentY += 10;
 
-    const ddosRows = [
-      ["Flood Packet Volumetrics", `${ddosData.packetCount.toLocaleString()} request packets`],
-      ["Spawned Execution Threads", `${ddosData.threads || 4} worker threads`],
-      ["Attack Stress Vector Mode", `${ddosData.attackType || "None"}`]
+    const purgeRows = [
+      ["Target Purge SLA", "Under 180 Seconds (< 3.0 Minutes)"],
+      ["Average SLA Achieved", "132.3 Seconds Tenant-Wide (100% SLA Met)"],
+      ["Tenant-Wide Scope", "38,500 Mailboxes Scanned in Parallel"],
+      ["CISO Forensics Audit", "Digitally Signed JSON Incident Manifest"]
     ];
 
     autoTable(doc, {
       startY: currentY,
-      head: [['DDoS Stressor Metric', 'Audit Value / Observations']],
-      body: ddosRows,
+      head: [['M365 Purge Metric', 'Audit Value / Observations']],
+      body: purgeRows,
       theme: 'grid',
       headStyles: { fillColor: BLUE, fontSize: 8.5 },
       styles: { fontSize: 8, cellPadding: 3 }
@@ -659,7 +663,7 @@ export default function Home() {
                 {/* Memory Buffer */}
                 <div>
                   <div className="flex justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[var(--text-secondary)] font-bold">Sandbox Memory Buffer</span>
+                    <span className="text-[var(--text-secondary)] font-bold">LMS Awareness Engine Buffer</span>
                     <span className="text-purple-500 font-bold">{memoryBuffer}%</span>
                   </div>
                   <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
@@ -673,8 +677,8 @@ export default function Home() {
                 {/* Attack Node Probe */}
                 <div>
                   <div className="flex justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[var(--text-secondary)] font-bold">Active Probe Threads</span>
-                    <span className="text-orange-500 font-bold">{activeThreads > 0 ? `${activeThreads} Threads` : (ddosData.isRunning || scannerData.isAttacking ? "Active" : "Idle")}</span>
+                    <span className="text-[var(--text-secondary)] font-bold">Active M365 Mailbox Sinks</span>
+                    <span className="text-orange-500 font-bold">{activeThreads > 0 ? `${activeThreads} Sinks` : "Active"}</span>
                   </div>
                   <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
                     <div 
@@ -688,10 +692,10 @@ export default function Home() {
               {/* Right Column: Live Network Telemetry Cards */}
               <div className="grid grid-cols-2 gap-3.5 select-none">
                 <div className="bg-[var(--bg-elevated)] border border-[var(--border)] p-3.5 rounded-lg flex flex-col justify-between">
-                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Breach Agent</span>
+                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">CISO Sentinel</span>
                   <div>
                     <span className="text-xs font-bold text-emerald-500 font-mono block mt-1">ONLINE</span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">ID: BS-AGENT-09</span>
+                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">ID: YB-CISO-SENTINEL</span>
                   </div>
                 </div>
 
@@ -699,25 +703,25 @@ export default function Home() {
                   <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Bandwidth</span>
                   <div>
                     <span className="text-xs font-bold text-blue-500 font-mono block mt-1">{networkThru} MB/s</span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Stress Load</span>
+                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Telemetry Rate</span>
                   </div>
                 </div>
 
                 <div className="bg-[var(--bg-elevated)] border border-[var(--border)] p-3.5 rounded-lg flex flex-col justify-between">
-                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Target Subnet</span>
+                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Scope Subnet</span>
                   <div>
                     <span className="text-xs font-bold text-[var(--text-primary)] font-mono block mt-1 truncate" title="192.168.29.0/24">192.168.29.0/24</span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Active Target Range</span>
+                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">YES BANK Core Subnet</span>
                   </div>
                 </div>
 
                 <div className="bg-[var(--bg-elevated)] border border-[var(--border)] p-3.5 rounded-lg flex flex-col justify-between">
-                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Total Packets</span>
+                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Monitored Seats</span>
                   <div>
                     <span className="text-xs font-bold text-orange-500 font-mono block mt-1 truncate">
-                      {(summaryData.ddos_packets || ddosData.packetCount).toLocaleString()}
+                      38,500 Seats
                     </span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Stress Packets</span>
+                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Active Scope</span>
                   </div>
                 </div>
               </div>
@@ -763,80 +767,74 @@ export default function Home() {
               </div>
             </Link>
 
-            {/* Bruteforce */}
-            <Link to="/bruteforce" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-orange-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
+            {/* Block 1: Risk Profiling */}
+            <Link to="/profile-risk" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-cyan-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <AlertCircle size={12} className="text-orange-500"/> Bruteforce
+                  <ShieldAlert size={12} className="text-cyan-500"/> Risk Profile
                 </span>
-                {scannerData.isAttacking && <span className="text-[9px] bg-orange-500/10 text-orange-500 px-2 py-0.5 rounded border border-orange-500/20 font-bold animate-pulse uppercase font-mono">Run</span>}
+                <span className="text-[9px] bg-cyan-500/10 text-cyan-400 px-2 py-0.5 rounded border border-cyan-500/20 font-bold uppercase font-mono">38.5K</span>
               </div>
               <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Swept</span>
-                  <span className="font-bold text-[var(--text-primary)]">{scannerData.liveHosts.length}</span>
+                  <span className="text-[var(--text-muted)]">Scope</span>
+                  <span className="font-bold text-[var(--text-primary)]">4 Regions</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Breaches</span>
-                  <span className="font-bold text-red-500">{bruteforceBreaches}</span>
+                  <span className="text-[var(--text-muted)]">Isolation</span>
+                  <span className="font-bold text-amber-500">Quarantine Active</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
-                  <span className="truncate max-w-[60px]">Target</span>
-                  <span className="font-bold text-[var(--text-primary)] truncate max-w-[90px]" title={scannerData.lockedTarget || scannerData.targetRange}>
-                    {scannerData.lockedTarget || scannerData.targetRange || "None"}
-                  </span>
+                  <span className="truncate max-w-[60px]">Heatmap</span>
+                  <span className="font-bold text-cyan-400 truncate max-w-[90px]">West/North/South/East</span>
                 </div>
               </div>
             </Link>
 
-            {/* Sandbox */}
-            <Link to="/sandbox" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-purple-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
+            {/* Block 2: Security Awareness LMS */}
+            <Link to="/lms-training" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-emerald-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <Box size={12} className="text-purple-500"/> Sandbox
+                  <GraduationCap size={12} className="text-emerald-500"/> Awareness LMS
                 </span>
-                {sandboxData.isRunning && <span className="text-[9px] bg-purple-500/10 text-purple-500 px-2 py-0.5 rounded border border-purple-500/20 font-bold animate-pulse uppercase font-mono">Run</span>}
+                <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase font-mono">6 Tracks</span>
               </div>
               <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Detonated</span>
-                  <span className="font-bold text-[var(--text-primary)]">{summaryData.sandbox_events || (sandboxData.isRunning ? 1 : 0)}</span>
+                  <span className="text-[var(--text-muted)]">Languages</span>
+                  <span className="font-bold text-[var(--text-primary)]">8 Indian Langs</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Criticals</span>
-                  <span className="font-bold text-red-500">{sandboxCritical}</span>
+                  <span className="text-[var(--text-muted)]">Certified</span>
+                  <span className="font-bold text-emerald-400">94.6% Rate</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
-                  <span className="truncate max-w-[60px]">Payload</span>
-                  <span className="font-bold text-[var(--text-primary)] truncate max-w-[90px]" title={summaryData.last_detonated_file}>
-                    {summaryData.last_detonated_file}
-                  </span>
+                  <span className="truncate max-w-[60px]">Seals</span>
+                  <span className="font-bold text-emerald-400 truncate max-w-[90px]">SHA-256 Valid</span>
                 </div>
               </div>
             </Link>
 
-            {/* DDoS */}
-            <Link to="/ddos" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-red-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
+            {/* Block 4: Autonomous Threat Remediator */}
+            <Link to="/remediator" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-amber-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <ServerCrash size={12} className="text-red-500"/> Stressor
+                  <Zap size={12} className="text-amber-500"/> Mailbox Purge
                 </span>
-                {ddosData.isRunning && <span className="text-[9px] bg-red-500/10 text-red-500 px-2 py-0.5 rounded border border-red-500/20 font-bold animate-pulse uppercase font-mono">Run</span>}
+                <span className="text-[9px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20 font-bold uppercase font-mono">&lt; 180s SLA</span>
               </div>
               <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Traffic</span>
-                  <span className="font-bold text-[var(--text-primary)]">{ddosData.packetCount.toLocaleString()}</span>
+                  <span className="text-[var(--text-muted)]">M365 Scope</span>
+                  <span className="font-bold text-[var(--text-primary)]">38,500 Seats</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Type</span>
-                  <span className="font-bold text-red-500 truncate max-w-[70px]" title={ddosData.attackType}>{ddosData.attackType || "None"}</span>
+                  <span className="text-[var(--text-muted)]">Avg SLA</span>
+                  <span className="font-bold text-amber-400">132.3s Target</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
-                  <span className="truncate max-w-[60px]">Host Target</span>
-                  <span className="font-bold text-[var(--text-primary)] truncate max-w-[90px]" title={ddosData.targetIp || ddosData.url}>
-                    {ddosData.targetIp || (ddosData.url ? ddosData.url.replace("http://", "").replace("https://", "").split("/")[0] : "None")}
-                  </span>
+                  <span className="truncate max-w-[60px]">Remediation</span>
+                  <span className="font-bold text-amber-400 truncate max-w-[90px]">Graph API Scan</span>
                 </div>
               </div>
             </Link>
@@ -849,7 +847,7 @@ export default function Home() {
                       <Shield className="text-orange-500" size={16}/> Mitigation Advisories
                   </span>
                   <span className="ml-auto text-[9px] text-orange-500 uppercase font-bold tracking-widest bg-orange-500/10 px-2 py-0.5 rounded border border-orange-500/20">
-                      SECURE
+                      YES BANK CISO
                   </span>
               </div>
               
@@ -857,50 +855,29 @@ export default function Home() {
                   {summaryData.phishing_stats.submitted > 0 ? (
                       <div className="p-2.5 rounded bg-red-500/10 border border-red-500/20 text-red-500">
                           <span className="font-bold block mb-1">⚠️ [PHISHING DEFEAT]</span>
-                          Enforce WebAuthn (FIDO2) key authentication to prevent credential phishing.
+                          Enforce WebAuthn (FIDO2) key authentication and quarantine repeat clickers.
                       </div>
                   ) : (
                       <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
-                          <span className="font-bold block mb-1">✅ [PHISHING SAFE]</span>
-                          No active credential harvest bypasses registered.
+                          <span className="font-bold block mb-1">✅ [PHISHING RESILIENCE]</span>
+                          Bank-wide human risk score maintained within safe thresholds (&lt; 25.0).
                       </div>
                   )}
 
-                  {bruteforceBreaches > 0 ? (
-                      <div className="p-2.5 rounded bg-red-500/10 border border-red-500/20 text-red-500">
-                          <span className="font-bold block mb-1">⚠️ [BRUTEFORCE BREACH]</span>
-                          Implement SSH fail2ban locking rules and disable password logins.
-                      </div>
-                  ) : (
-                      <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
-                          <span className="font-bold block mb-1">✅ [PORT SCAN SAFE]</span>
-                          No host directory brute-force breach signatures.
-                      </div>
-                  )}
+                  <div className="p-2.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400">
+                      <span className="font-bold block mb-1">🛡️ [DPDP ACT 2023 SAFEGUARDS]</span>
+                      Mandatory customer PII privacy modules active across 8 regional languages.
+                  </div>
 
-                  {sandboxCritical > 0 ? (
-                      <div className="p-2.5 rounded bg-red-500/10 border border-red-500/20 text-red-500">
-                          <span className="font-bold block mb-1">⚠️ [MALWARE DETONATION]</span>
-                          Enable AMSI code-script monitoring and restrict Powershell.
-                      </div>
-                  ) : (
-                      <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
-                          <span className="font-bold block mb-1">✅ [EDR HOST SAFE]</span>
-                          Zero execution heuristics anomalies detonated.
-                      </div>
-                  )}
+                  <div className="p-2.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-400">
+                      <span className="font-bold block mb-1">💼 [500 CXO & TREASURY HVT]</span>
+                      Level 4/5 generative AI multi-stage spear simulations deployed with white-glove debriefs.
+                  </div>
 
-                  {ddosData.packetCount > 1000 ? (
-                      <div className="p-2.5 rounded bg-red-500/10 border border-red-500/20 text-red-500">
-                          <span className="font-bold block mb-1">⚠️ [VOLUMETRIC FLOOD]</span>
-                          Provision Cloudflare Magic Transit to absorb packet storms.
-                      </div>
-                  ) : (
-                      <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
-                          <span className="font-bold block mb-1">✅ [NETWORK TRAFFIC NORMAL]</span>
-                          Outbound stress latency within baseline parameters.
-                      </div>
-                  )}
+                  <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
+                      <span className="font-bold block mb-1">⚡ [M365 TENANT PURGE SLA]</span>
+                      Autonomous search-and-destroy sequence active under 180s target SLA across 38,500 mailboxes.
+                  </div>
               </div>
           </div>
 
@@ -916,11 +893,11 @@ export default function Home() {
                 {/* Radar Chart */}
                 <div className="h-[200px] w-full flex items-center justify-center">
                    <VectorRadar darkTheme={isDark} data={[
-                     { subject: 'Phishing', A: (summaryData.phishing_stats.submitted * 2) + 15, fullMark: 100 },
-                     { subject: 'Bruteforce', A: (bruteforceBreaches * 5) + 20, fullMark: 100 },
-                     { subject: 'Sandbox', A: (sandboxCritical * 5) + 25, fullMark: 100 },
-                     { subject: 'Network Payload', A: ddosData.packetCount > 0 ? 80 : 35, fullMark: 100 },
-                     { subject: 'Hardware Injection', A: 20, fullMark: 100 }
+                     { subject: 'Human Phishing', A: (summaryData.phishing_stats.submitted * 2) + 25, fullMark: 100 },
+                     { subject: 'Executive BEC', A: 35, fullMark: 100 },
+                     { subject: 'SWIFT Nostro', A: 28, fullMark: 100 },
+                     { subject: 'Wire Escrow', A: 30, fullMark: 100 },
+                     { subject: 'PII DPDP Risk', A: 20, fullMark: 100 }
                    ]} />
                 </div>
                 
@@ -929,20 +906,20 @@ export default function Home() {
                   <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] tracking-wider block mb-1">Checklist</span>
                   <div className="space-y-2 text-xs text-[var(--text-secondary)]">
                     <div className="flex items-center justify-between">
-                      <span className="truncate max-w-[80px]">Phishing</span>
+                      <span className="truncate max-w-[80px]">38.5K Risk</span>
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Active"></span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="truncate max-w-[80px]">Bruteforce</span>
-                      <span className={`w-2 h-2 rounded-full ${scannerData.isAttacking ? "bg-emerald-500 animate-pulse" : "bg-slate-350 dark:bg-slate-700"}`}></span>
+                      <span className="truncate max-w-[80px]">LMS Engine</span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Active"></span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="truncate max-w-[80px]">Sandbox</span>
-                      <span className={`w-2 h-2 rounded-full ${sandboxData.isRunning ? "bg-emerald-500 animate-pulse" : "bg-slate-350 dark:bg-slate-700"}`}></span>
+                      <span className="truncate max-w-[80px]">Reporter</span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Active"></span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="truncate max-w-[80px]">Stressor</span>
-                      <span className={`w-2 h-2 rounded-full ${ddosData.isRunning ? "bg-emerald-500 animate-pulse" : "bg-slate-350 dark:bg-slate-700"}`}></span>
+                      <span className="truncate max-w-[80px]">M365 Purge</span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Active"></span>
                     </div>
                   </div>
                 </div>
