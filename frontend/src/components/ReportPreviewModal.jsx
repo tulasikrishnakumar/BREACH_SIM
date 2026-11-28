@@ -157,14 +157,13 @@ export default function ReportPreviewModal({
 
     stats = [
       { label: "Total Targets Engaged", value: totalTargets, icon: <Users size={16} className="text-blue-400" /> },
-      { label: "Email Open Rate", value: `${openPct}%`, icon: <Activity size={16} className="text-amber-400" /> },
       { label: "Click-Through Rate", value: `${clickPct}%`, icon: <Activity size={16} className="text-orange-400" /> },
       { label: "Credential Harvest Rate", value: `${submitPct}%`, icon: <Shield size={16} className="text-red-400" /> },
     ];
 
     logs = usersList.map(u => ({
       col1: u.email,
-      col2: u.submitted ? "SUBMITTED" : u.clicked ? "CLICKED" : u.opened ? "OPENED" : "SENT",
+      col2: u.submitted ? "SUBMITTED" : u.clicked ? "CLICKED" : "SENT",
       col3: u.password ? `CAPTURED (${u.password})` : "None Captured",
       col4: u.ip || "N/A",
       col5: u.time || "Real-time stream",
@@ -1095,21 +1094,17 @@ export default function ReportPreviewModal({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
                     <div className="bg-white border border-slate-200 p-2.5 rounded text-center">
                       <span className="text-[9px] text-slate-500 block">Sent</span>
                       <span className="text-slate-800 font-bold">{data.phishing?.sent || 0}</span>
                     </div>
                     <div className="bg-white border border-slate-200 p-2.5 rounded text-center">
-                      <span className="text-[9px] text-slate-500 block">Opened</span>
-                      <span className="text-slate-800 font-bold">{data.phishing?.opened || 0}</span>
-                    </div>
-                    <div className="bg-white border border-slate-200 p-2.5 rounded text-center">
                       <span className="text-[9px] text-slate-500 block">Clicked</span>
-                      <span className="text-slate-800 font-bold">{data.phishing?.clicked || 0}</span>
+                      <span className="text-slate-800 font-bold text-amber-600">{data.phishing?.clicked || 0}</span>
                     </div>
                     <div className="bg-white border border-slate-200 p-2.5 rounded text-center">
-                      <span className="text-[9px] text-slate-500 block">Captured</span>
+                      <span className="text-[9px] text-slate-500 block">Captured Credentials</span>
                       <span className="text-slate-800 font-bold text-red-500">{data.phishing?.submitted || 0}</span>
                     </div>
                   </div>
@@ -1135,9 +1130,6 @@ export default function ReportPreviewModal({
                             } else if (u.clicked) {
                               stateLabel = "CLICKED LINK";
                               stateColor = "text-orange-600 bg-orange-50";
-                            } else if (u.opened) {
-                              stateLabel = "OPENED EMAIL";
-                              stateColor = "text-amber-600 bg-amber-50";
                             }
                             return (
                               <tr key={i} className="hover:bg-slate-50 transition-colors">

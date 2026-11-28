@@ -248,7 +248,6 @@ export default function Home() {
 
     const phishRows = [
       ["Emails Transmitted", `${summaryData.phishing_stats.sent} messages`],
-      ["Emails Opened", `${summaryData.phishing_stats.opened} reads`],
       ["Links Clicked", `${summaryData.phishing_stats.clicked} link clicks`],
       ["Intercepted Credentials", `${summaryData.phishing_stats.submitted} harvested passwords`]
     ];
@@ -298,7 +297,6 @@ export default function Home() {
       let status = "Sent";
       if (u.submitted) status = "Submitted Credentials";
       else if (u.clicked) status = "Clicked Link";
-      else if (u.opened) status = "Opened Email";
       
       return [
         index + 1,
@@ -767,26 +765,26 @@ export default function Home() {
               </div>
             </Link>
 
-            {/* Block 1: Risk Profiling */}
-            <Link to="/profile-risk" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-cyan-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
+            {/* Block 1: 500 CXO AI Cohort */}
+            <Link to="/cxo-cohort" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-purple-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <ShieldAlert size={12} className="text-cyan-500"/> Risk Profile
+                  <Award size={12} className="text-purple-400"/> 500 CXO Cohort
                 </span>
-                <span className="text-[9px] bg-cyan-500/10 text-cyan-400 px-2 py-0.5 rounded border border-cyan-500/20 font-bold uppercase font-mono">38.5K</span>
+                <span className="text-[9px] bg-purple-500/10 text-purple-300 px-2 py-0.5 rounded border border-purple-500/20 font-bold uppercase font-mono">VIP</span>
               </div>
               <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
                 <div className="flex justify-between">
                   <span className="text-[var(--text-muted)]">Scope</span>
-                  <span className="font-bold text-[var(--text-primary)]">4 Regions</span>
+                  <span className="font-bold text-[var(--text-primary)]">500 C-Suite</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Isolation</span>
-                  <span className="font-bold text-amber-500">Quarantine Active</span>
+                  <span className="text-[var(--text-muted)]">Vectors</span>
+                  <span className="font-bold text-purple-400">Deepfake Voice</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
-                  <span className="truncate max-w-[60px]">Heatmap</span>
-                  <span className="font-bold text-cyan-400 truncate max-w-[90px]">West/North/South/East</span>
+                  <span className="truncate max-w-[60px]">Status</span>
+                  <span className="font-bold text-emerald-400 truncate max-w-[90px]">Active Defense</span>
                 </div>
               </div>
             </Link>

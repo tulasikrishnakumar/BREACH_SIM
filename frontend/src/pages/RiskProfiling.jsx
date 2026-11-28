@@ -1448,15 +1448,6 @@ export default function RiskProfiling() {
               <Download size={14} className="text-emerald-400" />
               <span>Export CSV</span>
             </button>
-
-            <button
-              onClick={handleReseed}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/40 text-rose-300 text-xs font-mono font-semibold transition-all cursor-pointer"
-              title="Reseed sample data to baseline"
-            >
-              <RefreshCw size={14} />
-              <span>Reseed Baseline</span>
-            </button>
           </div>
         </div>
       </div>
