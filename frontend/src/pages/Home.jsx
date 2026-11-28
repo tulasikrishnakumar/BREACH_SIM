@@ -735,11 +735,11 @@ export default function Home() {
           
           {/* Module Links List (col-span-4) */}
           <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Phishing */}
-            <Link to="/phishing" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-blue-600 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
+            {/* Phishing & Risk Profiling */}
+            <Link to="/profile-risk" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-blue-600 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
               <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <Crosshair size={12} className="text-blue-500"/> Phishing
+                  <Crosshair size={12} className="text-blue-500"/> Phishing &amp; Risk
                 </span>
                 <span className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase tracking-wider font-mono ${summaryData.active_campaign ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 animate-pulse" : "bg-slate-500/10 text-[var(--text-secondary)] border border-slate-500/20"}`}>
                   {summaryData.active_campaign ? "Live" : "Stopped"}

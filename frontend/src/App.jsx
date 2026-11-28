@@ -203,11 +203,7 @@ function App() {
               <ProtectedRoute>
                 <Routes>
                   <Route path="/dashboard" element={<Home />} />
-                  <Route path="/phishing" element={<Phishing />} />
-                  <Route path="/bruteforce" element={<Bruteforce />} />
-                  <Route path="/sandbox" element={<Sandbox />} />
-                  <Route path="/hardware" element={<Hardware />} />
-                  <Route path="/ddos" element={<Ddos />} />
+                  <Route path="/phishing" element={<RiskProfiling />} />
                   <Route path="/profile-risk" element={<RiskProfiling />} />
                   <Route path="/lms-training" element={<LmsTraining />} />
                   <Route path="/reporter-analytics" element={<ReporterAnalytics />} />

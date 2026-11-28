@@ -22,9 +22,20 @@ import {
   FileSpreadsheet,
   CheckCircle2,
   XCircle,
-  ExternalLink
+  ExternalLink,
+  Send,
+  Zap,
+  Copy,
+  Terminal,
+  Check,
+  Play,
+  X,
+  Sparkles,
+  ChevronUp,
+  ChevronDown
 } from "lucide-react";
 import API from "../services/api";
+import { getWsBaseUrl } from "../config/apiConfig";
 import { useModal } from "../context/ModalContext";
 
 export default function RiskProfiling() {
@@ -33,6 +44,28 @@ export default function RiskProfiling() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [summary, setSummary] = useState(null);
+
+  // Live WebSocket Breach Stream & Attack Telemetry State
+  const [wsConnected, setWsConnected] = useState(false);
+  const [wsLogs, setWsLogs] = useState(() => {
+    try {
+      const s = sessionStorage.getItem("risk_ws_logs");
+      return s ? JSON.parse(s) : [];
+    } catch (_) {
+      return [];
+    }
+  });
+  const [lastGeneratedLink, setLastGeneratedLink] = useState(() => sessionStorage.getItem("risk_last_link") || "");
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [isTerminalExpanded, setIsTerminalExpanded] = useState(false);
+
+  // Phishing Attack Launchpad Modal State
+  const [isLaunchModalOpen, setIsLaunchModalOpen] = useState(false);
+  const [campaignName, setCampaignName] = useState("YES BANK Anti-Phishing Drill");
+  const [subject, setSubject] = useState("[Action Required] RBI Mandatory KYC & Active Device Re-Verification");
+  const [template, setTemplate] = useState("security");
+  const [targetEmailsText, setTargetEmailsText] = useState("");
+  const [isSending, setIsSending] = useState(false);
 
   // Filter and Pagination State
   const [employees, setEmployees] = useState([]);
@@ -51,7 +84,20 @@ export default function RiskProfiling() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [isAssigning, setIsAssigning] = useState(false);
 
-  // Fetch Summary Metrics
+  // Sync logs and links to sessionStorage
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("risk_ws_logs", JSON.stringify(wsLogs.slice(0, 50)));
+    } catch (_) {}
+  }, [wsLogs]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("risk_last_link", lastGeneratedLink);
+    } catch (_) {}
+  }, [lastGeneratedLink]);
+
+  // Fetch Summary Metrics (Standard)
   const fetchSummary = async () => {
     try {
       const res = await API.get("/risk-profile/summary");
@@ -67,7 +113,17 @@ export default function RiskProfiling() {
     }
   };
 
-  // Fetch Filtered Employees
+  // Fetch Summary Metrics (Silent Zero-Reload)
+  const fetchSummarySilently = async () => {
+    try {
+      const res = await API.get("/risk-profile/summary");
+      if (res.data) {
+        setSummary(res.data);
+      }
+    } catch (_) {}
+  };
+
+  // Fetch Filtered Employees (Standard)
   const fetchEmployees = async () => {
     try {
       const params = {
@@ -91,6 +147,28 @@ export default function RiskProfiling() {
     }
   };
 
+  // Fetch Filtered Employees (Silent Zero-Reload)
+  const fetchEmployeesSilently = async () => {
+    try {
+      const params = {
+        page,
+        page_size: pageSize,
+      };
+      if (selectedRegion !== "ALL") params.region = selectedRegion;
+      if (selectedDepartment !== "ALL") params.department = selectedDepartment;
+      if (selectedRiskLevel !== "ALL") params.risk_level = selectedRiskLevel;
+      if (repeatOnly) params.is_repeat_clicker = true;
+      if (searchQuery.trim()) params.search = searchQuery.trim();
+
+      const res = await API.get("/risk-profile/employees", { params });
+      if (res.data) {
+        setEmployees(res.data.employees || []);
+        setTotalEmployees(res.data.total || 0);
+        setTotalPages(res.data.total_pages || 1);
+      }
+    } catch (_) {}
+  };
+
   // Initial Load
   useEffect(() => {
     const init = async () => {
@@ -106,6 +184,129 @@ export default function RiskProfiling() {
     fetchEmployees();
   }, [page, selectedRegion, selectedDepartment, selectedRiskLevel, repeatOnly, searchQuery]);
 
+  // Live WebSocket Breach Stream & Auto-Sync
+  useEffect(() => {
+    let ws = null;
+    let isCurrent = true;
+
+    try {
+      ws = new WebSocket(getWsBaseUrl());
+
+      ws.onopen = () => {
+        if (isCurrent) setWsConnected(true);
+      };
+
+      ws.onerror = () => {
+        if (isCurrent) setWsConnected(false);
+      };
+
+      ws.onclose = () => {
+        if (isCurrent) setWsConnected(false);
+      };
+
+      ws.onmessage = (event) => {
+        if (!isCurrent) return;
+        try {
+          const message = JSON.parse(event.data);
+          const time = new Date().toLocaleTimeString();
+
+          if (message.type === "sent") {
+            const entry = `[${time}] 📤 SENT → ${message.email || message.tracking_id}`;
+            setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            if (message.link) {
+              setLastGeneratedLink(message.link);
+              setWsLogs((prev) => [`[${time}] 🔗 PAYLOAD LINK → ${message.link}`, ...prev.slice(0, 49)]);
+            }
+            setEmployees((prev) =>
+              prev.map((emp) =>
+                emp.email.toLowerCase() === (message.email || "").toLowerCase()
+                  ? { ...emp, simulations_sent: (emp.simulations_sent || 0) + 1 }
+                  : emp
+              )
+            );
+          } else if (message.type === "opened") {
+            const entry = `[${time}] 👁️ OPENED → ${message.email || message.tracking_id}`;
+            setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+          } else if (message.type === "clicked") {
+            const entry = `[${time}] ⚠️ CLICK DETECTED → ${message.email || message.tracking_id}`;
+            setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            showToast({
+              type: "warning",
+              message: `[SIMULATION CLICK] ${message.email} clicked phishing payload! Risk score elevated.`
+            });
+            setEmployees((prev) =>
+              prev.map((emp) => {
+                if (emp.email.toLowerCase() === (message.email || "").toLowerCase()) {
+                  const newClicks = (emp.simulations_clicked || 0) + 1;
+                  const newScore = Math.min(100, Math.round(((emp.risk_score || 20) + 15) * 10) / 10);
+                  const isRepeat = newClicks >= 2 || emp.is_repeat_clicker;
+                  return {
+                    ...emp,
+                    simulations_clicked: newClicks,
+                    risk_score: newScore,
+                    is_repeat_clicker: isRepeat,
+                    risk_level: newScore >= 75 ? "CRITICAL" : newScore >= 50 ? "HIGH" : "MEDIUM",
+                    remediation_status: isRepeat ? "PENDING_ASSIGNMENT" : emp.remediation_status
+                  };
+                }
+                return emp;
+              })
+            );
+            fetchSummarySilently();
+          } else if (message.type === "submitted") {
+            const entry = `[${time}] 🚨 HARVESTED → ${message.email} (Password: ${message.password || '••••••••'})`;
+            setWsLogs((prev) => [entry, ...prev.slice(0, 49)]);
+            showToast({
+              type: "error",
+              message: `[CREDENTIAL HARVEST] ${message.email} submitted credentials! Quarantined.`
+            });
+            setEmployees((prev) =>
+              prev.map((emp) => {
+                if (emp.email.toLowerCase() === (message.email || "").toLowerCase()) {
+                  const newSubs = (emp.simulations_submitted || 0) + 1;
+                  const newScore = Math.min(100, Math.round(((emp.risk_score || 20) + 25) * 10) / 10);
+                  return {
+                    ...emp,
+                    simulations_submitted: newSubs,
+                    risk_score: newScore,
+                    is_repeat_clicker: true,
+                    risk_level: "CRITICAL",
+                    remediation_status: "PENDING_ASSIGNMENT"
+                  };
+                }
+                return emp;
+              })
+            );
+            fetchSummarySilently();
+          } else if (message.type === "campaign_update") {
+            fetchSummarySilently();
+            fetchEmployeesSilently();
+          }
+        } catch (e) {
+          console.error("WS Packet parse error:", e);
+        }
+      };
+    } catch (e) {
+      console.warn("WebSocket init error:", e);
+    }
+
+    return () => {
+      isCurrent = false;
+      if (ws) {
+        try { ws.close(); } catch (_) {}
+      }
+    };
+  }, []);
+
+  // Background Auto-Poll every 5 seconds (Guarantees zero manual reloads even if WebSocket stalls)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      fetchSummarySilently();
+      fetchEmployeesSilently();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [page, pageSize, selectedRegion, selectedDepartment, selectedRiskLevel, repeatOnly, searchQuery]);
+
   // Refresh handler
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -115,6 +316,97 @@ export default function RiskProfiling() {
       type: "success",
       message: "Risk profiling telemetry synchronized with YES BANK active directory."
     });
+  };
+
+  // Template switch handler
+  const handleTemplateChange = (tpl) => {
+    setTemplate(tpl);
+    if (tpl === "security") {
+      setSubject("[Action Required] RBI Mandatory KYC & Active Device Re-Verification");
+    } else if (tpl === "reset") {
+      setSubject("[YES BANK Security] Mandatory 90-Day CBS Password Reset Required");
+    } else if (tpl === "suspension") {
+      setSubject("[IT-Gov.in] Final Notice: Discrepancy in Corporate TDS Credit for FY 2025-26");
+    }
+  };
+
+  // Open Attack Launchpad Modal
+  const handleOpenLaunchModal = (prefilledEmail = null) => {
+    if (prefilledEmail) {
+      setTargetEmailsText(prefilledEmail);
+    } else if (selectedIds.length > 0) {
+      const selectedEmails = employees
+        .filter((emp) => selectedIds.includes(emp.id))
+        .map((emp) => emp.email);
+      setTargetEmailsText(selectedEmails.join(", "));
+    } else if (!targetEmailsText) {
+      setTargetEmailsText("krishnatulasi.645@gmail.com");
+    }
+    setIsLaunchModalOpen(true);
+  };
+
+  // Deploy Social Engineering Attack Simulation
+  const handleDeploySimulation = async () => {
+    if (isSending) return;
+    const rawAddrs = targetEmailsText
+      .split(/[,\s\n\r]+/)
+      .map((s) => s.trim())
+      .filter((s) => s && s.includes("@"));
+
+    if (rawAddrs.length === 0) {
+      showToast({
+        type: "error",
+        message: "Please specify at least one valid candidate email address."
+      });
+      return;
+    }
+
+    setIsSending(true);
+    try {
+      const res = await API.post("/phishing/send", {
+        emails: rawAddrs,
+        subject: subject.trim() || "Urgent: Banking Security Notice",
+        campaign_name: campaignName.trim() || "YES BANK Social Engineering Drill",
+        template: template
+      });
+
+      showToast({
+        type: "success",
+        message: `Simulation attack deployed to ${rawAddrs.length} target(s)!`
+      });
+
+      const time = new Date().toLocaleTimeString();
+      setWsLogs((prev) => [
+        `[${time}] 🚀 CAMPAIGN DEPLOYED → ${campaignName} (${rawAddrs.length} recipients)`,
+        ...prev.slice(0, 49)
+      ]);
+
+      // Silently sync summaries
+      fetchSummarySilently();
+      fetchEmployeesSilently();
+    } catch (err) {
+      console.error("Simulation dispatch failed:", err);
+      const detail = err.response?.data?.detail;
+      const msg = typeof detail === "string" ? detail : (err.response?.data?.message || err.message || "Failed to deploy simulation attack.");
+      showToast({
+        type: "error",
+        message: msg
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  // Copy Test Link
+  const handleCopyPayloadLink = () => {
+    if (!lastGeneratedLink) return;
+    navigator.clipboard.writeText(lastGeneratedLink);
+    setCopiedLink(true);
+    showToast({
+      type: "success",
+      message: "Simulation test link copied to clipboard!"
+    });
+    setTimeout(() => setCopiedLink(false), 2000);
   };
 
   // Single Assign Remediation
@@ -517,6 +809,15 @@ export default function RiskProfiling() {
             />
 
             <button
+              onClick={() => handleOpenLaunchModal()}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 border border-blue-400 text-white text-xs font-mono font-bold tracking-wider shadow-lg shadow-blue-600/30 transition-all cursor-pointer active:scale-95"
+              title="Configure and deploy live social engineering simulation attack"
+            >
+              <Crosshair size={14} className="text-cyan-200" />
+              <span>Launch Simulation</span>
+            </button>
+
+            <button
               onClick={() => importFileRef.current?.click()}
               className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 border border-cyan-500 text-white text-xs font-mono font-semibold transition-all cursor-pointer shadow-lg shadow-cyan-600/20 active:scale-95"
               title="Upload candidate Excel/CSV with columns: Employee ID, Name, Email, Department, Branch, Region, Role"
@@ -560,6 +861,86 @@ export default function RiskProfiling() {
               <span>Reseed Baseline</span>
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* 🟢 LIVE BREACH STREAM & TELEMETRY CONSOLE */}
+      <div className="bg-[#0b0f19] border border-slate-800 rounded-xl p-4 shadow-xl">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${wsConnected ? "bg-emerald-400" : "bg-amber-400"}`}></span>
+              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${wsConnected ? "bg-emerald-500" : "bg-amber-500"}`}></span>
+            </span>
+            <span className="text-xs font-mono font-bold text-slate-200 flex items-center gap-2">
+              LIVE BREACH TELEMETRY STREAM
+              <span className="text-[10px] font-normal text-slate-500 hidden sm:inline">// WEBSOCKET ZERO-RELOAD SYNC</span>
+            </span>
+            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${wsConnected ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-amber-500/10 text-amber-400 border border-amber-500/30"}`}>
+              {wsConnected ? "STREAM CONNECTED" : "RECONNECTING"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {lastGeneratedLink && (
+              <div className="flex items-center gap-1.5 bg-slate-900 border border-cyan-500/40 rounded-lg px-2.5 py-1">
+                <span className="text-[10px] font-mono text-cyan-300 font-bold">Latest Payload:</span>
+                <button
+                  onClick={handleCopyPayloadLink}
+                  className="text-[10px] font-mono text-slate-300 hover:text-white flex items-center gap-1 cursor-pointer bg-slate-800 px-2 py-0.5 rounded border border-slate-700"
+                  title="Copy link to clipboard"
+                >
+                  {copiedLink ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+                  <span>{copiedLink ? "Copied" : "Copy Link"}</span>
+                </button>
+                <a
+                  href={lastGeneratedLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[10px] font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1 bg-cyan-950/60 hover:bg-cyan-900 px-2 py-0.5 rounded border border-cyan-500/40 cursor-pointer font-bold"
+                  title="Test clicking payload in a new tab"
+                >
+                  <ExternalLink size={11} />
+                  <span>Test Link in New Tab</span>
+                </a>
+              </div>
+            )}
+
+            <button
+              onClick={() => setIsTerminalExpanded(!isTerminalExpanded)}
+              className="text-[11px] font-mono text-slate-400 hover:text-slate-200 flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer"
+            >
+              <Terminal size={12} className="text-cyan-400" />
+              <span>{isTerminalExpanded ? "Collapse Feed" : "Expand Stream"}</span>
+              {isTerminalExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Console / Terminal Body */}
+        <div className={`mt-3 font-mono text-xs transition-all ${isTerminalExpanded ? "max-h-64" : "max-h-16"} overflow-y-auto space-y-1 bg-[#050811] p-3 rounded-lg border border-slate-900 scrollbar-thin`}>
+          {wsLogs.length === 0 ? (
+            <div className="text-slate-600 text-[11px] italic">
+              Listening on secure WebSocket port for real-time breach telemetry (emails sent, link clicks, credential intercepts)...
+            </div>
+          ) : (
+            wsLogs.map((log, idx) => {
+              const isClick = log.includes("CLICK");
+              const isHarvest = log.includes("HARVEST") || log.includes("SUBMIT");
+              const isSent = log.includes("SENT");
+              const isLink = log.includes("PAYLOAD LINK");
+              return (
+                <div
+                  key={idx}
+                  className={`text-[11px] tracking-tight leading-relaxed flex items-center gap-2 ${
+                    isHarvest ? "text-rose-400 font-bold" : isClick ? "text-amber-300 font-semibold" : isLink ? "text-cyan-400" : isSent ? "text-emerald-400" : "text-slate-400"
+                  }`}
+                >
+                  <span>{log}</span>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
 
@@ -903,17 +1284,24 @@ export default function RiskProfiling() {
 
           {/* Bulk Action Button */}
           {selectedIds.length > 0 && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <span className="text-xs font-mono text-cyan-400">
                 {selectedIds.length} employees selected
               </span>
               <button
+                onClick={() => handleOpenLaunchModal()}
+                className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-900/30 transition-all cursor-pointer active:scale-95"
+              >
+                <Crosshair size={14} />
+                <span>Simulate Attack ({selectedIds.length})</span>
+              </button>
+              <button
                 onClick={handleBulkAssign}
                 disabled={isAssigning}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-rose-900/30 transition-all cursor-pointer"
+                className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-rose-900/30 transition-all cursor-pointer active:scale-95"
               >
-                <GraduationCap size={15} />
-                <span>Bulk Assign Remediation</span>
+                <GraduationCap size={14} />
+                <span>Bulk Remediation</span>
               </button>
             </div>
           )}
@@ -1131,26 +1519,37 @@ export default function RiskProfiling() {
 
                     {/* Action */}
                     <td className="p-3 text-right">
-                      {emp.remediation_status === "CLEARED" ? (
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
-                          onClick={() => handleAssignSingle(emp)}
-                          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-mono text-[10px] font-semibold transition-all cursor-pointer border border-slate-700"
+                          onClick={() => handleOpenLaunchModal(emp.email)}
+                          className="px-2 py-1 rounded bg-blue-600/20 hover:bg-blue-600 border border-blue-500/40 text-blue-300 hover:text-white font-mono text-[10px] font-bold tracking-wider transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                          title={`Simulate phishing attack against ${emp.name}`}
                         >
-                          Assign Training
+                          <Crosshair size={11} />
+                          <span>Simulate</span>
                         </button>
-                      ) : emp.remediation_status === "PENDING_ASSIGNMENT" ? (
-                        <button
-                          onClick={() => handleAssignSingle(emp)}
-                          className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer shadow-md shadow-rose-900/30"
-                        >
-                          Enroll LMS
-                        </button>
-                      ) : (
-                        <span className="text-[10px] font-mono text-cyan-400 font-semibold flex items-center justify-end gap-1">
-                          <CheckCircle2 size={12} />
-                          Enrolled
-                        </span>
-                      )}
+
+                        {emp.remediation_status === "CLEARED" ? (
+                          <button
+                            onClick={() => handleAssignSingle(emp)}
+                            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-mono text-[10px] font-semibold transition-all cursor-pointer border border-slate-700"
+                          >
+                            Assign Training
+                          </button>
+                        ) : emp.remediation_status === "PENDING_ASSIGNMENT" ? (
+                          <button
+                            onClick={() => handleAssignSingle(emp)}
+                            className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer shadow-md shadow-rose-900/30"
+                          >
+                            Enroll LMS
+                          </button>
+                        ) : (
+                          <span className="text-[10px] font-mono text-cyan-400 font-semibold flex items-center justify-end gap-1">
+                            <CheckCircle2 size={12} />
+                            Enrolled
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -1189,6 +1588,213 @@ export default function RiskProfiling() {
           </div>
         </div>
       </div>
+
+      {/* 🟢 PHISHING ATTACK LAUNCHPAD MODAL */}
+      {isLaunchModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#121826] border border-slate-700 rounded-xl w-full max-w-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-5 border-b border-slate-800 bg-[#0f1420]">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                  <Crosshair size={18} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-100 font-sans">
+                    Deploy Social Engineering Simulation
+                  </h3>
+                  <p className="text-[11px] text-slate-400 font-mono">
+                    YES BANK Authorized Attack Vector // Zero-Day Phishing Engine
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsLaunchModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Form */}
+            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+              {/* Campaign Name */}
+              <div>
+                <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
+                  Campaign Title
+                </label>
+                <input
+                  type="text"
+                  value={campaignName}
+                  onChange={(e) => setCampaignName(e.target.value)}
+                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  placeholder="e.g. Q4 YES BANK Social Engineering Drill"
+                />
+              </div>
+
+              {/* Template Selection */}
+              <div>
+                <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
+                  Attack Vector &amp; Email Template
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleTemplateChange("security")}
+                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                      template === "security"
+                        ? "bg-blue-950/60 border-blue-500 text-blue-300 shadow-md shadow-blue-950/50"
+                        : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-bold font-sans">RBI Mandatory KYC</span>
+                      <ShieldAlert size={14} className={template === "security" ? "text-blue-400" : "text-slate-500"} />
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-400">
+                      Security alert requesting active device and KYC re-verification.
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleTemplateChange("reset")}
+                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                      template === "reset"
+                        ? "bg-indigo-950/60 border-indigo-500 text-indigo-300 shadow-md shadow-indigo-950/50"
+                        : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-bold font-sans">CBS Password Reset</span>
+                      <Zap size={14} className={template === "reset" ? "text-indigo-400" : "text-slate-500"} />
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-400">
+                      Mandatory password expiry notice harvesting credentials.
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleTemplateChange("suspension")}
+                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                      template === "suspension"
+                        ? "bg-rose-950/60 border-rose-500 text-rose-300 shadow-md shadow-rose-950/50"
+                        : "bg-[#0b0f19] border-slate-800 text-slate-400 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-bold font-sans">IT-Dept TDS Refund</span>
+                      <Flame size={14} className={template === "suspension" ? "text-rose-400" : "text-slate-500"} />
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-400">
+                      Urgent tax discrepancy notice with penalty deadline hook.
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              {/* Subject Line */}
+              <div>
+                <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 uppercase">
+                  Email Subject Header
+                </label>
+                <input
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  placeholder="Subject line seen by recipient"
+                />
+              </div>
+
+              {/* Target Candidate Emails */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-mono font-bold text-slate-300 uppercase">
+                    Target Candidate Email(s)
+                  </label>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    Separate multiple emails with commas or spaces
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  value={targetEmailsText}
+                  onChange={(e) => setTargetEmailsText(e.target.value)}
+                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg p-3 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  placeholder="e.g. krishnatulasi.645@gmail.com, aakash.verma@yesbank.in"
+                />
+              </div>
+
+              {/* Generated Test Payload Alert (if available) */}
+              {lastGeneratedLink && (
+                <div className="bg-slate-900/90 border border-cyan-500/40 rounded-lg p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-mono font-bold text-cyan-400 flex items-center gap-1.5">
+                      <Sparkles size={13} />
+                      ACTIVE SIMULATION PAYLOAD GENERATED
+                    </span>
+                    <span className="text-[9px] font-mono text-slate-500">READY FOR LIVE TESTING</span>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-300 truncate bg-black/40 p-2 rounded border border-slate-800">
+                    {lastGeneratedLink}
+                  </div>
+                  <div className="flex items-center gap-2 pt-1 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={handleCopyPayloadLink}
+                      className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs font-semibold flex items-center gap-1.5 cursor-pointer border border-slate-700"
+                    >
+                      {copiedLink ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                      <span>{copiedLink ? "Link Copied!" : "Copy Payload Link"}</span>
+                    </button>
+                    <a
+                      href={lastGeneratedLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md shadow-cyan-900/40"
+                    >
+                      <ExternalLink size={13} />
+                      <span>Test Link in New Tab</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-800 bg-[#0f1420] flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setIsLaunchModalOpen(false)}
+                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-semibold transition-all cursor-pointer border border-slate-700"
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDeploySimulation}
+                disabled={isSending}
+                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/30 transition-all cursor-pointer disabled:opacity-50 active:scale-95"
+              >
+                {isSending ? (
+                  <>
+                    <RefreshCw size={14} className="animate-spin" />
+                    <span>Deploying Attack...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={14} />
+                    <span>Deploy Simulation Attack</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

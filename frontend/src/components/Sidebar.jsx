@@ -14,8 +14,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
   const navItems = [
     { name: "Command Center", path: "/dashboard", icon: LayoutDashboard },
-    { name: "Phishing Simulation", path: "/phishing", icon: Crosshair },
-    { name: "Risk Profiling & Branches", path: "/profile-risk", icon: ShieldAlert, badge: "35K+", badgeColor: "text-cyan-300 bg-cyan-500/15 border-cyan-500/30" },
+    { name: "Phishing & Risk Profiling", path: "/profile-risk", icon: ShieldAlert, badge: "35K+ LIVE", badgeColor: "text-cyan-300 bg-cyan-500/15 border-cyan-500/30" },
     { name: "Security Awareness LMS", path: "/lms-training", icon: GraduationCap, badge: "LMS", badgeColor: "text-emerald-300 bg-emerald-500/15 border-emerald-500/30" },
     { name: "Phishing Reporter", path: "/reporter-analytics", icon: Mail, badge: "M365", badgeColor: "text-rose-300 bg-rose-500/15 border-rose-500/30" },
     { name: "M365 Mailbox Purge", path: "/remediator", icon: Zap, badge: "180s SLA", badgeColor: "text-amber-300 bg-amber-500/15 border-amber-500/30" },
