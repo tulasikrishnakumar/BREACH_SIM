@@ -69,6 +69,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PHISHING_SITE_DIR = os.path.join(BASE_DIR, "..", "phishing-site")
 if not os.path.exists(PHISHING_SITE_DIR):
     PHISHING_SITE_DIR = os.path.join(BASE_DIR, "..", "..", "phishing-site")
+if not os.path.exists(PHISHING_SITE_DIR):
+    os.makedirs(PHISHING_SITE_DIR, exist_ok=True)
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
@@ -105,7 +107,8 @@ async def favicon():
     return Response(status_code=204)
 
 # SERVING THE PHISHING PAGE
-app.mount("/phishing-site", StaticFiles(directory=PHISHING_SITE_DIR), name="phishing-site")
+if os.path.exists(PHISHING_SITE_DIR):
+    app.mount("/phishing-site", StaticFiles(directory=PHISHING_SITE_DIR), name="phishing-site")
 
 # 🟢 SERVE DOCUMENTATION PDF DIRECTLY
 @app.get("/docs-pdf")

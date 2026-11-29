@@ -33,10 +33,13 @@ import os
 # 🟢 AUTOMATION ENGINE: Cloudflare Tunnel Manager
 class TunnelManager:
     def __init__(self):
-        self.current_url = os.getenv("PHISHING_BASE_URL", os.getenv("PUBLIC_URL", "http://localhost:8000")).rstrip("/")
+        self.current_url = os.getenv("PHISHING_BASE_URL", os.getenv("PUBLIC_URL", os.getenv("RENDER_EXTERNAL_URL", "http://localhost:8000"))).rstrip("/")
         self.process = None
 
     def start_tunnel(self):
+        # Skip local tunnel if running in cloud (Render) or if a public base URL is provided
+        if os.getenv("RENDER") or os.getenv("PUBLIC_URL") or os.getenv("PHISHING_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL"):
+            return
         def run():
             try:
                 # Launch cloudflared as a subprocess

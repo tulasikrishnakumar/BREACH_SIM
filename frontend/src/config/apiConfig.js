@@ -10,8 +10,7 @@
  */
 const sanitizeUrl = (url) => {
   if (!url) return url;
-  // Fix legacy / misspelled Render backend URL
-  return url.replace("breach-simu-api.onrender.com", "breach-simu.onrender.com").trim().replace(/\/+$/, "");
+  return url.trim().replace(/\/+$/, "");
 };
 
 export const getApiBaseUrl = () => {
@@ -20,16 +19,16 @@ export const getApiBaseUrl = () => {
     return sanitizeUrl(envUrl);
   }
   if (typeof window !== "undefined") {
-    // If running on Vercel, fallback directly to Render backend
+    // If running on Vercel, fallback directly to live Render backend
     if (window.location.host.includes("vercel.app")) {
-      return "https://breach-simu.onrender.com";
+      return "https://breach-sim.onrender.com";
     }
     if ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && window.location.port === "5173") {
       return "http://127.0.0.1:8000";
     }
     return `${window.location.protocol}//${window.location.host}`;
   }
-  return "https://breach-simu.onrender.com";
+  return "https://breach-sim.onrender.com";
 };
 
 export const getWsBaseUrl = () => {
@@ -48,7 +47,7 @@ export const getWsBaseUrl = () => {
 
   if (typeof window !== "undefined") {
     if (window.location.host.includes("vercel.app")) {
-      return "wss://breach-simu.onrender.com/ws";
+      return "wss://breach-sim.onrender.com/ws";
     }
     // If developing locally on Vite port 5173, connect directly to backend on 8000
     if ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") && window.location.port === "5173") {
@@ -58,5 +57,5 @@ export const getWsBaseUrl = () => {
     return `${wsProtocol}//${window.location.host}/ws`;
   }
 
-  return "wss://breach-simu.onrender.com/ws";
+  return "wss://breach-sim.onrender.com/ws";
 };
