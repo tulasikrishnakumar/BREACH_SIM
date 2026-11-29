@@ -11,6 +11,15 @@ class OrganizationCreate(BaseModel):
     email_otp: Optional[str] = None
     phone_otp: Optional[str] = None
 
+class LoginJsonRequest(BaseModel):
+    email: str
+    password: str
+    remember_me: Optional[bool] = False
+
+class GoogleAuthRequest(BaseModel):
+    credential: str
+    client_id: Optional[str] = None
+
 class OrganizationUpdate(BaseModel):
     name: Optional[str] = None
     first_name: Optional[str] = None
@@ -24,6 +33,9 @@ class OrganizationResponse(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     phone_number: Optional[str] = None
+    auth_provider: Optional[str] = "local"
+    profile_picture: Optional[str] = None
+    is_email_verified: Optional[bool] = False
 
     class Config:
         from_attributes = True
@@ -31,3 +43,4 @@ class OrganizationResponse(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str
+    user: Optional[OrganizationResponse] = None

@@ -60,6 +60,31 @@ def init_db():
                 conn.execute(text("ALTER TABLE campaigns ADD COLUMN dispatched_targets INTEGER DEFAULT 0"))
                 print("[*] Database Migration: Added 'dispatched_targets' column to 'campaigns' table.")
 
+        # 🟢 DYNAMIC MIGRATION: Ensure enterprise auth columns exist on organizations table
+        org_columns = [col["name"] for col in inspector.get_columns("organizations")]
+        with engine.begin() as conn:
+            if "auth_provider" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN auth_provider VARCHAR DEFAULT 'local'"))
+                print("[*] Database Migration: Added 'auth_provider' column to 'organizations' table.")
+            if "google_id" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN google_id VARCHAR"))
+                print("[*] Database Migration: Added 'google_id' column to 'organizations' table.")
+            if "profile_picture" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN profile_picture VARCHAR"))
+                print("[*] Database Migration: Added 'profile_picture' column to 'organizations' table.")
+            if "failed_login_attempts" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN failed_login_attempts INTEGER DEFAULT 0"))
+                print("[*] Database Migration: Added 'failed_login_attempts' column to 'organizations' table.")
+            if "locked_until" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN locked_until TIMESTAMP"))
+                print("[*] Database Migration: Added 'locked_until' column to 'organizations' table.")
+            if "last_login_at" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN last_login_at TIMESTAMP"))
+                print("[*] Database Migration: Added 'last_login_at' column to 'organizations' table.")
+            if "last_login_ip" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN last_login_ip VARCHAR"))
+                print("[*] Database Migration: Added 'last_login_ip' column to 'organizations' table.")
+
         # 🟢 Ensure composite indexes exist on employees table for fast 35k regional heatmaps
         try:
             emp_indexes = [idx["name"] for idx in inspector.get_indexes("employees")]

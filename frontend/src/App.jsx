@@ -41,7 +41,7 @@ const ProtectedRoute = ({ children }) => {
   };
 
   if (loading) return <div className="flex items-center justify-center min-h-screen bg-transparent"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-slate-500"></div></div>;
-  if (!user) return <Navigate to="/org-login" />;
+  if (!user) return <Navigate to="/login" />;
   
   return (
     <div className="flex flex-col min-h-screen bg-[#F4F6F8] dark:bg-[#0B0F19] relative">
@@ -194,9 +194,10 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Landing />} />
-            <Route path="/org-login" element={<OrgLogin />} />
-            <Route path="/register" element={<OrgRegister />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/org-login" element={<Login />} />
+            <Route path="/register" element={<OrgRegister />} />
+            <Route path="/org-register" element={<OrgRegister />} />
 
             {/* Protected Layout */}
             <Route path="/*" element={

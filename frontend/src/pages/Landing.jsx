@@ -33,7 +33,7 @@ export default function Landing() {
             <a href="#enterprise" className="hover:text-white transition-colors">Enterprise</a>
           </div>
           <div className="flex items-center gap-4">
-            <Link to="/org-login" className="text-sm font-bold text-slate-300 hover:text-white transition-colors px-4 py-2">Sign In</Link>
+            <Link to="/login" className="text-sm font-bold text-slate-300 hover:text-white transition-colors px-4 py-2">Sign In</Link>
             <Link to="/register" className="text-sm font-black uppercase tracking-widest bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-full shadow-[0_0_20px_rgba(37,99,235,0.4)] hover:shadow-[0_0_30px_rgba(37,99,235,0.6)] transition-all hover:-translate-y-0.5">
               Deploy
             </Link>
@@ -63,7 +63,7 @@ export default function Landing() {
           <Link to="/register" style={{ backgroundColor: 'var(--accent-blue)', color: '#ffffff', border: '1px solid var(--accent-blue)' }} className="w-full sm:w-auto px-8 py-4 rounded-full font-black text-sm uppercase tracking-widest transition-all flex items-center justify-center gap-3 group shadow-[0_4px_12px_rgba(27,78,140,0.2)] hover:shadow-[0_4px_20px_rgba(27,78,140,0.4)]">
             Start Simulation <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
           </Link>
-          <Link to="/org-login" style={{ backgroundColor: 'transparent', borderColor: 'var(--accent-blue)', color: 'var(--accent-blue)' }} className="w-full sm:w-auto px-8 py-4 border rounded-full font-black text-sm uppercase tracking-widest hover:bg-[var(--accent-dim)] transition-all flex items-center justify-center gap-3">
+          <Link to="/login" style={{ backgroundColor: 'transparent', borderColor: 'var(--accent-blue)', color: 'var(--accent-blue)' }} className="w-full sm:w-auto px-8 py-4 border rounded-full font-black text-sm uppercase tracking-widest hover:bg-[var(--accent-dim)] transition-all flex items-center justify-center gap-3">
             Access Dashboard
           </Link>
         </div>

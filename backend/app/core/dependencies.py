@@ -3,6 +3,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
 from sqlalchemy.orm import Session
+from datetime import datetime
 from app.database import SessionLocal
 from app.models.organization import Organization
 from app.core.security import SECRET_KEY, ALGORITHM
@@ -22,19 +23,23 @@ def get_current_organization(token: Optional[str] = Depends(oauth2_scheme), db: 
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
             email: str = payload.get("sub")
             if email:
-                org = db.query(Organization).filter(Organization.email == email).first()
+                org = db.query(Organization).filter(Organization.email == email.strip().lower()).first()
                 if org:
+                    if org.locked_until and org.locked_until > datetime.utcnow():
+                        rem_secs = int((org.locked_until - datetime.utcnow()).total_seconds())
+                        rem_mins = max(1, (rem_secs + 59) // 60)
+                        raise HTTPException(
+                            status_code=status.HTTP_423_LOCKED,
+                            detail=f"Account is temporarily locked. Please try again in {rem_mins} minute(s)."
+                        )
                     return org
-        except JWTError:
+        except (JWTError, HTTPException) as e:
+            if isinstance(e, HTTPException):
+                raise e
             pass
-
-    # Seamless fallback to active organization in local environment
-    org = db.query(Organization).first()
-    if org:
-        return org
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+        detail="Authentication required. Please sign in to access this resource.",
         headers={"WWW-Authenticate": "Bearer"},
     )
