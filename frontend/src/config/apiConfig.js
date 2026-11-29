@@ -10,7 +10,12 @@
  */
 const sanitizeUrl = (url) => {
   if (!url) return url;
-  return url.trim().replace(/\/+$/, "");
+  // Automatically sanitize any legacy or misspelled 'breach-simu.onrender.com' to the live Render URL 'breach-sim.onrender.com'
+  return url
+    .replace("breach-simu.onrender.com", "breach-sim.onrender.com")
+    .replace("breach-simu-api.onrender.com", "breach-sim.onrender.com")
+    .trim()
+    .replace(/\/+$/, "");
 };
 
 export const getApiBaseUrl = () => {
