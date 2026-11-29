@@ -1141,43 +1141,6 @@ export default function RiskProfiling() {
       }
     });
   };
-            message: "Failed to process bulk remediation enrollment."
-          });
-        } finally {
-          setIsAssigning(false);
-        }
-      }
-    });
-  };
-
-  // Reseed baseline sample data
-  const handleReseed = () => {
-    showConfirm({
-      title: "RESET & RESEED BASELINE TELEMETRY",
-      message: "Are you sure you want to re-seed the enterprise risk profiles? This will regenerate realistic baseline branch distributions across all 4 regions.",
-      variant: "warning",
-      confirmText: "Reseed Baseline",
-      cancelText: "Cancel",
-      onConfirm: async () => {
-        try {
-          setLoading(true);
-          await API.post("/risk-profile/seed-sample-data");
-          await Promise.all([fetchSummary(), fetchEmployees()]);
-          showToast({
-            type: "success",
-            message: "Enterprise risk profiling data successfully reseeded."
-          });
-        } catch (err) {
-          showToast({
-            type: "error",
-            message: "Failed to reseed database."
-          });
-        } finally {
-          setLoading(false);
-        }
-      }
-    });
-  };
 
   // Export Executive Board-Ready CISO Audit PDF Report
   const handleExportPDF = async () => {
