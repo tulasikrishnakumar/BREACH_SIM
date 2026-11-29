@@ -4,13 +4,68 @@ import API from "../services/api";
 import { getWsBaseUrl } from "../config/apiConfig";
 import { Chart as ArcChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
-import { Crosshair, ShieldAlert, FileSpreadsheet, Send, TerminalSquare, LayoutGrid, Download, History, Trash2, Sliders, Eye, Plus, Copy, ExternalLink } from "lucide-react";
+import { Crosshair, ShieldAlert, FileSpreadsheet, Send, TerminalSquare, LayoutGrid, Download, History, Trash2, Sliders, Eye, Plus, Copy, ExternalLink, AlertCircle, CheckCircle2 } from "lucide-react";
 
 import CustomSelect from '../components/CustomSelect';
 import ConfirmModal from '../components/ConfirmModal';
 import ReportPreviewModal from '../components/ReportPreviewModal';
 import { AuthContext } from "../context/AuthContext";
 ArcChartJS.register(ArcElement, Tooltip, Legend);
+
+// 🟢 Strict RFC 5322 & Typo Checker
+export const validateEmailTarget = (addr) => {
+  if (!addr || typeof addr !== "string") return { valid: false, reason: "Email address is empty" };
+  const clean = addr.trim();
+  if (!clean) return { valid: false, reason: "Email address is empty" };
+
+  const atCount = (clean.match(/@/g) || []).length;
+  if (atCount === 0) return { valid: false, reason: "Missing '@' symbol" };
+  if (atCount > 1) return { valid: false, reason: "Multiple '@' symbols (e.g. '@@')" };
+
+  const [localPart, domain] = clean.split("@");
+  if (!localPart) return { valid: false, reason: "Missing username before '@'" };
+  if (!domain) return { valid: false, reason: "Missing domain after '@'" };
+
+  if (domain.startsWith(".")) return { valid: false, reason: "Domain cannot start with dot (e.g. '@.ccom')" };
+  if (domain.endsWith(".")) return { valid: false, reason: "Domain cannot end with dot" };
+  if (domain.includes("..")) return { valid: false, reason: "Consecutive dots in domain" };
+  if (!domain.includes(".")) return { valid: false, reason: "Missing domain extension (e.g. '.com', '.org')" };
+
+  const parts = domain.split(".");
+  const tld = parts[parts.length - 1].toLowerCase();
+  if (tld.length < 2 || !/^[a-z]+$/i.test(tld)) {
+    return { valid: false, reason: `Invalid top-level domain '.${tld}'` };
+  }
+
+  // Common typo detections
+  const domainLower = domain.toLowerCase();
+  const commonTypos = {
+    "ggmail.com": "gmail.com",
+    "gmaill.com": "gmail.com",
+    "gamil.com": "gmail.com",
+    "gmial.com": "gmail.com",
+    "gmai.com": "gmail.com",
+    "outlok.com": "outlook.com",
+    "outluk.com": "outlook.com",
+    "yaho.com": "yahoo.com",
+    "yahooo.com": "yahoo.com",
+    "hotmial.com": "hotmail.com",
+    "hotmaill.com": "hotmail.com",
+  };
+  if (commonTypos[domainLower]) {
+    return { valid: false, reason: `Typo in domain '${domain}'. Did you mean '@${commonTypos[domainLower]}' ?` };
+  }
+  if (domainLower.endsWith(".ccom") || domainLower.endsWith(".coom") || domainLower.endsWith(".comm")) {
+    return { valid: false, reason: `Misspelled extension in '${domain}'. Did you mean '.com'?` };
+  }
+
+  const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
+  if (!emailRegex.test(clean)) {
+    return { valid: false, reason: "Invalid characters in email format" };
+  }
+
+  return { valid: true, clean };
+};
 
 export default function Phishing() {
   const { user } = useContext(AuthContext);
@@ -60,6 +115,20 @@ export default function Phishing() {
   const [notification, setNotification] = useState(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [summaryStats, setSummaryStats] = useState(null);
+
+  // 🟢 Parse targets into structured list with real-time validation status
+  const parsedTargetItems = (Array.isArray(emails) ? emails : [])
+    .flatMap(e => (typeof e === "string" ? e.split(/[,\s\n\r]+/) : []))
+    .map(e => e.trim())
+    .filter(Boolean);
+
+  const validationResults = parsedTargetItems.map(item => ({
+    raw: item,
+    ...validateEmailTarget(item)
+  }));
+
+  const invalidTargetItems = validationResults.filter(r => !r.valid);
+  const validTargetItems = validationResults.filter(r => r.valid);
   const [reportSelectModal, setReportSelectModal] = useState({
     isOpen: false,
     actionType: "", // "preview" | "download"
@@ -258,15 +327,26 @@ export default function Phishing() {
       });
       return;
     }
-    const validEmails = emails.filter(e => e && e.trim().includes("@"));
-    if (validEmails.length === 0) {
+    if (parsedTargetItems.length === 0) {
       setNotification({
         type: "error",
         title: "Missing Target Emails",
-        message: "Please provide at least one valid email address."
+        message: "Please provide at least one recipient email address."
       });
       return;
     }
+
+    if (invalidTargetItems.length > 0) {
+      const issues = invalidTargetItems.map(i => `• ${i.raw}: ${i.reason}`).slice(0, 3).join("\n");
+      setNotification({
+        type: "error",
+        title: "Invalid Email Address Format",
+        message: `Please correct the following malformed email(s):\n${issues}`
+      });
+      return;
+    }
+
+    const validEmails = validTargetItems.map(r => r.clean);
     setIsSending(true);
     try {
       const res = await API.post("/phishing/send", {
@@ -694,14 +774,49 @@ export default function Phishing() {
               </div>
               
               <div>
-                <label className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1.5 block">Target Emails</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">Target Emails</label>
+                  <span className="text-[10px] text-slate-500 font-mono">Comma or newline separated</span>
+                </div>
                 <textarea 
                   placeholder="john@corp.com, jane@corp.com..." 
-                  className={`w-full p-3 bg-black/40 rounded-lg border border-white/10 text-white h-20 outline-none focus:border-blue-500 focus:bg-white/5 transition-all text-xs resize-none ${isViewingInactive ? 'opacity-65 cursor-not-allowed' : ''}`} 
+                  className={`w-full p-3 bg-black/40 rounded-lg border text-white h-20 outline-none focus:bg-white/5 transition-all text-xs resize-none ${invalidTargetItems.length > 0 ? 'border-rose-500/70 focus:border-rose-500' : 'border-white/10 focus:border-blue-500'} ${isViewingInactive ? 'opacity-65 cursor-not-allowed' : ''}`} 
                   value={emails.join(",")} 
                   onChange={(e) => setEmails(e.target.value.split(","))} 
                   disabled={isViewingInactive}
                 />
+
+                {/* Real-time Email Syntax & Typo Validation Feedback */}
+                {parsedTargetItems.length > 0 && (
+                  <div className="mt-2 space-y-1">
+                    {invalidTargetItems.length > 0 ? (
+                      <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px] space-y-1">
+                        <div className="flex items-center gap-1.5 font-bold text-rose-400">
+                          <AlertCircle size={14} className="shrink-0" />
+                          <span>{invalidTargetItems.length} Invalid / Malformed Email(s) Detected:</span>
+                        </div>
+                        <ul className="list-disc list-inside space-y-0.5 text-[10px] text-rose-200">
+                          {invalidTargetItems.slice(0, 3).map((inv, idx) => (
+                            <li key={idx}>
+                              <span className="font-mono text-white font-semibold">{inv.raw}</span>: {inv.reason}
+                            </li>
+                          ))}
+                          {invalidTargetItems.length > 3 && (
+                            <li>...and {invalidTargetItems.length - 3} more invalid address(es)</li>
+                          )}
+                        </ul>
+                      </div>
+                    ) : (
+                      <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 font-semibold">
+                          <CheckCircle2 size={13} className="shrink-0" />
+                          <span>{validTargetItems.length} valid recipient(s) formatted cleanly</span>
+                        </div>
+                        <span className="text-[10px] text-emerald-300 font-mono">RFC 5322 Validated</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className={`p-4 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-xl flex flex-col gap-3 ${isViewingInactive ? 'opacity-65 cursor-not-allowed' : ''}`}>

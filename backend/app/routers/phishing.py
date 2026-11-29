@@ -73,6 +73,63 @@ class LoginData(BaseModel):
     password: str
 
 
+# 🟢 STRICT RFC 5322 EMAIL & TYPO VALIDATOR
+EMAIL_REGEX = re.compile(
+    r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$"
+)
+
+COMMON_DOMAIN_TYPOS = {
+    "ggmail.com": "gmail.com",
+    "gmaill.com": "gmail.com",
+    "gamil.com": "gmail.com",
+    "gmial.com": "gmail.com",
+    "gmai.com": "gmail.com",
+    "outlok.com": "outlook.com",
+    "outluk.com": "outlook.com",
+    "yaho.com": "yahoo.com",
+    "yahooo.com": "yahoo.com",
+    "hotmial.com": "hotmail.com",
+    "hotmaill.com": "hotmail.com",
+}
+
+def validate_target_email(addr: str) -> tuple[bool, str]:
+    """
+    Validates recipient email address for RFC 5322 syntax, domain validity,
+    and common typos (e.g. @@, missing TLD, .ccom, ggmail.com).
+    """
+    if not addr or not isinstance(addr, str):
+        return False, "Email address is empty."
+    clean = addr.strip()
+    if clean.count("@") == 0:
+        return False, f"Missing '@' symbol in '{clean}'."
+    if clean.count("@") > 1:
+        return False, f"Multiple '@' symbols detected in '{clean}'."
+    local_part, domain = clean.split("@", 1)
+    if not local_part:
+        return False, f"Missing username before '@' in '{clean}'."
+    if not domain:
+        return False, f"Missing domain after '@' in '{clean}'."
+    if domain.startswith("."):
+        return False, f"Domain cannot start with a dot in '{clean}'."
+    if domain.endswith("."):
+        return False, f"Domain cannot end with a dot in '{clean}'."
+    if ".." in domain:
+        return False, f"Consecutive dots detected in domain in '{clean}'."
+    if "." not in domain:
+        return False, f"Missing domain extension (e.g. .com, .org) in '{clean}'."
+    tld = domain.split(".")[-1].lower()
+    if len(tld) < 2 or not tld.isalpha():
+        return False, f"Invalid top-level domain extension '.{tld}' in '{clean}'."
+    domain_lower = domain.lower()
+    if domain_lower in COMMON_DOMAIN_TYPOS:
+        return False, f"Suspicious domain '{domain}' in '{clean}'. Did you mean '@{COMMON_DOMAIN_TYPOS[domain_lower]}'?"
+    if domain_lower.endswith(".ccom") or domain_lower.endswith(".coom") or domain_lower.endswith(".comm"):
+        return False, f"Misspelled domain extension in '{clean}'. Did you mean '.com'?"
+    if not EMAIL_REGEX.match(clean):
+        return False, f"Invalid characters in email format in '{clean}'."
+    return True, ""
+
+
 # 🟢 SYNC SIMULATION EVENT TO RISK PROFILING (BLOCK 1)
 def sync_employee_phishing_event(db: Session, email: str, event_type: str, org_id: int = None):
     try:
@@ -356,16 +413,31 @@ async def send_phishing(
     # 🟢 Use the Dynamic Tunnel URL
     base_url = tunnel.current_url
 
-    # 🟢 Clean and parse email addresses (handle commas, newlines, spaces)
-    emails_list = []
+    # 🟢 Clean, parse, and strictly validate email addresses
+    raw_candidates = []
     for raw in data.emails:
         for addr in re.split(r'[,\s\n\r]+', raw):
             addr = addr.strip()
-            if addr and "@" in addr:
-                emails_list.append(addr)
+            if addr:
+                raw_candidates.append(addr)
 
-    if not emails_list:
-        raise HTTPException(status_code=400, detail="No valid target email addresses provided.")
+    if not raw_candidates:
+        raise HTTPException(status_code=400, detail="No target email addresses provided. Please enter at least one recipient email address.")
+
+    invalid_errors = []
+    emails_list = []
+    for addr in raw_candidates:
+        is_valid, reason = validate_target_email(addr)
+        if not is_valid:
+            invalid_errors.append(f"'{addr}': {reason}")
+        else:
+            emails_list.append(addr)
+
+    if invalid_errors:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid target email address format: {'; '.join(invalid_errors[:3])}"
+        )
 
     mode = (data.dispatch_mode or "sprint").lower()
 
