@@ -17,6 +17,8 @@ landing-page/dist/
 
 # Databases
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 app.db
 breach.db
@@ -26,7 +28,9 @@ backend/breach.db
 # Large binaries & wordlists
 rockyou.txt
 npcap-installer.exe
+*.exe
 *.pdf
+scratch/
 
 # Python caches
 __pycache__/
