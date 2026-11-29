@@ -179,7 +179,9 @@ export default function CisoReview() {
                   AUDIT READY
                 </span>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">
-                  RBI AUDIT GRADE: A+
+                  {stats?.supervisory_audit_grade?.includes("GRADE")
+                    ? `RBI AUDIT: ${stats.supervisory_audit_grade.split("(")[1]?.replace(")", "") || "GRADE A"}`
+                    : (stats?.supervisory_audit_grade || "PENDING AUDIT")}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
@@ -233,11 +235,15 @@ export default function CisoReview() {
             <span className="text-2xl font-bold text-white tracking-tight">
               {stats?.overall_resilience_score ? stats.overall_resilience_score : (stats?.compliance_score || 0)}
             </span>
-            <span className="text-xs text-indigo-400 font-medium">/ 100 Grade A+</span>
+            <span className="text-xs text-indigo-400 font-medium">
+              / 100 {(stats?.overall_resilience_score || 0) >= 90 ? "Grade A+" : (stats?.overall_resilience_score || 0) >= 80 ? "Grade A" : (stats?.overall_resilience_score || 0) >= 70 ? "Grade B" : (stats?.overall_resilience_score || 0) > 0 ? "Grade C" : "Unrated"}
+            </span>
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
             <span>Statutory Threshold</span>
-            <span className="text-emerald-400 font-semibold">≥ 80.0 (Satisfied)</span>
+            <span className={(stats?.overall_resilience_score || 0) >= 80 ? "text-emerald-400 font-semibold" : "text-amber-400 font-semibold"}>
+              ≥ 80.0 ({(stats?.overall_resilience_score || 0) >= 80 ? "Satisfied" : "Pending"})
+            </span>
           </div>
         </div>
 
@@ -252,11 +258,15 @@ export default function CisoReview() {
             <span className="text-2xl font-bold text-emerald-400 tracking-tight">
               {stats?.rbi_csite_readiness_index ? `${stats.rbi_csite_readiness_index}%` : "0.0%"}
             </span>
-            <span className="text-xs text-slate-400">Green Band</span>
+            <span className="text-xs text-slate-400">
+              {(stats?.rbi_csite_readiness_index || 0) >= 85 ? "Green Band" : (stats?.rbi_csite_readiness_index || 0) >= 75 ? "Amber Band" : (stats?.rbi_csite_readiness_index || 0) > 0 ? "Red Band" : "Baseline"}
+            </span>
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
             <span>Supervisory Status</span>
-            <span className="text-emerald-400 font-semibold">Fully Compliant</span>
+            <span className={(stats?.rbi_csite_readiness_index || 0) >= 80 ? "text-emerald-400 font-semibold" : "text-amber-400 font-semibold"}>
+              {(stats?.rbi_csite_readiness_index || 0) >= 80 ? "Fully Compliant" : (stats?.rbi_csite_readiness_index || 0) > 0 ? "Under Review" : "Pending Data"}
+            </span>
           </div>
         </div>
 
@@ -296,7 +306,9 @@ export default function CisoReview() {
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
             <span>DPDP Act 2023 Readiness</span>
-            <span className="text-emerald-400 font-semibold">100% Certified</span>
+            <span className="text-emerald-400 font-semibold">
+              {stats?.lms_certification_rate ? `${stats.lms_certification_rate}% Certified` : "0.0% Certified"}
+            </span>
           </div>
         </div>
       </div>
@@ -376,7 +388,9 @@ export default function CisoReview() {
             </p>
             <div className="text-[10px] text-slate-500 border-t border-slate-800/80 pt-1.5 flex justify-between">
               <span>Attacks Triaged</span>
-              <span className="text-rose-400 font-semibold">8,420 Incidents</span>
+              <span className="text-rose-400 font-semibold">
+                {stats?.total_threat_reports_logged ? `${stats.total_threat_reports_logged.toLocaleString()} Incidents` : "0 Incidents"}
+              </span>
             </div>
           </div>
 
@@ -418,7 +432,9 @@ export default function CisoReview() {
             </p>
             <div className="text-[10px] text-slate-500 border-t border-slate-800/80 pt-1.5 flex justify-between">
               <span>VIP Resilience</span>
-              <span className="text-purple-400 font-semibold">89.9% Score</span>
+              <span className="text-purple-400 font-semibold">
+                {stats?.vip_resilience_score ? `${stats.vip_resilience_score}% Score` : "0.0% Score"}
+              </span>
             </div>
           </div>
 
@@ -439,7 +455,7 @@ export default function CisoReview() {
             <div className="text-[10px] text-slate-500 border-t border-slate-800/80 pt-1.5 flex justify-between">
               <span>Audit Readiness</span>
               <span className="text-indigo-400 font-semibold">
-                {stats?.rbi_compliance_score ? `${stats.rbi_compliance_score}% Compliant` : "0.0% Compliant"}
+                {stats?.rbi_csite_readiness_index ? `${stats.rbi_csite_readiness_index}% Compliant` : "0.0% Compliant"}
               </span>
             </div>
           </div>
@@ -605,8 +621,10 @@ export default function CisoReview() {
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-t border-slate-800/80 pt-3 text-xs">
           <div>
-            <span className="font-bold text-white block">Sanjay Sharma</span>
-            <span className="text-[11px] text-slate-400">Chief Information Security Officer, ENTERPRISE CORPORATION</span>
+            <span className="font-bold text-white block">
+              {stats?.ciso_sign_off_name || "Chief Information Security Officer"}
+            </span>
+            <span className="text-[11px] text-slate-400">Chief Information Security Officer, Security Operations</span>
           </div>
           <div className="font-mono text-[10px] text-slate-400">
             <span>Seal Status: </span>
@@ -671,7 +689,7 @@ export default function CisoReview() {
                 <div>
                   <span className="text-slate-400 block text-[10px]">HVT VIP Cohort</span>
                   <span className="font-bold text-purple-300">
-                    {activePackDossier.dossier?.monitored_scope?.cxo_vip_seats ? `${activePackDossier.dossier.monitored_scope.cxo_vip_seats.toLocaleString()} Seats` : (stats?.hvt_vip_seats ? `${stats.hvt_vip_seats.toLocaleString()} Seats` : "0 Seats")}
+                    {activePackDossier.dossier?.monitored_scope?.cxo_vip_seats ? `${activePackDossier.dossier.monitored_scope.cxo_vip_seats.toLocaleString()} Seats` : (stats?.vip_cohort_seats ? `${stats.vip_cohort_seats.toLocaleString()} Seats` : "0 Seats")}
                   </span>
                 </div>
                 <div>
@@ -683,7 +701,7 @@ export default function CisoReview() {
                 <div>
                   <span className="text-slate-400 block text-[10px]">LMS Certification</span>
                   <span className="font-bold text-emerald-400">
-                    {stats?.lms_compliance_rate ? `${stats.lms_compliance_rate}% Certified` : "0.0% Certified"}
+                    {stats?.lms_certification_rate ? `${stats.lms_certification_rate}% Certified` : "0.0% Certified"}
                   </span>
                 </div>
               </div>

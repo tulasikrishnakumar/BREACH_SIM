@@ -54,6 +54,7 @@ export default function Login() {
           });
 
           if (googleBtnRef.current) {
+            googleBtnRef.current.innerHTML = "";
             window.google.accounts.id.renderButton(googleBtnRef.current, {
               theme: "filled_black",
               size: "large",

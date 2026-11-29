@@ -80,14 +80,17 @@ export default function OrgRegister() {
             }
           },
         });
-        window.google.accounts.id.renderButton(googleBtnRef.current, {
-          theme: "filled_black",
-          size: "large",
-          width: "100%",
-          shape: "rectangular",
-          text: "signup_with",
-        });
-        setIsGoogleBtnRendered(true);
+        if (googleBtnRef.current) {
+          googleBtnRef.current.innerHTML = "";
+          window.google.accounts.id.renderButton(googleBtnRef.current, {
+            theme: "filled_black",
+            size: "large",
+            width: "100%",
+            shape: "rectangular",
+            text: "signup_with",
+          });
+          setIsGoogleBtnRendered(true);
+        }
       } catch (e) {
         console.warn("Google GIS registration notice:", e);
       }
