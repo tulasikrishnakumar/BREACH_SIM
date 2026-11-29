@@ -390,7 +390,7 @@ export default function LmsTraining() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-100 font-sans tracking-tight">
-              {stats?.completion_rate ?? "77.3"}%
+              {stats?.completion_rate ? `${stats.completion_rate}%` : "0.0%"}
             </span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
               TARGET &gt; 90%
@@ -399,12 +399,12 @@ export default function LmsTraining() {
           <div className="mt-3 w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-cyan-500 to-emerald-400"
-              style={{ width: `${stats?.completion_rate || 77.3}%` }}
+              style={{ width: `${stats?.completion_rate || 0}%` }}
             ></div>
           </div>
           <div className="mt-2 text-[10px] text-slate-500 font-mono flex justify-between">
-            <span>Completed: {stats?.completed_count || 204} enrollments</span>
-            <span>In-Progress: {stats?.in_progress_count || 26}</span>
+            <span>Completed: {stats?.completed_count || 0} enrollments</span>
+            <span>In-Progress: {stats?.in_progress_count || 0}</span>
           </div>
         </div>
 
@@ -416,7 +416,7 @@ export default function LmsTraining() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-cyan-400 font-sans tracking-tight">
-              {stats?.certificates_issued_sample ?? "204"}
+              {stats?.certificates_issued_sample ?? 0}
             </span>
             <span className="text-xs text-slate-400 font-mono">certificates</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
@@ -426,7 +426,7 @@ export default function LmsTraining() {
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Projected Bank-Wide:</span>
             <span className="text-slate-200 font-semibold">
-              ~{stats?.projected_bankwide_certified?.toLocaleString() || "59,500"} certified
+              ~{stats?.projected_bankwide_certified?.toLocaleString() || "0"} certified
             </span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
@@ -443,7 +443,7 @@ export default function LmsTraining() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-amber-400 font-sans tracking-tight">
-              {stats?.avg_quiz_score ?? "91.6"}%
+              {stats?.avg_quiz_score ? `${stats.avg_quiz_score}%` : "0.0%"}
             </span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-amber-500/10 border border-amber-500/30 text-amber-300">
               80% PASS REQ.

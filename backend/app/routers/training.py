@@ -32,7 +32,7 @@ SEED_COURSES = [
                 "id": 1,
                 "question": "A customer shows a screenshot of a 'Payment Successful' screen on their phone, but the core banking system shows no incoming credit. What should the branch teller do?",
                 "options": [
-                    "Acknowledge the transaction since the screen displays YES BANK branding.",
+                    "Acknowledge the transaction since the screen displays official corporate branding.",
                     "Verify the transaction exclusively via the CBS transaction journal / UTR reference before releasing funds or services.",
                     "Ask the customer to take a printout of the screenshot and proceed.",
                     "Manually credit the account based on customer goodwill."
@@ -294,7 +294,7 @@ SEED_COURSES = [
             },
             {
                 "id": 3,
-                "question": "What is YES BANK's policy regarding connecting personal USB drives or mobile devices to bank workstations?",
+                "question": "What is the organization's policy regarding connecting personal USB drives or mobile devices to workstations?",
                 "options": [
                     "Allowed if you only transfer non-confidential documents.",
                     "Strictly prohibited; removable media is disabled at the endpoint to prevent malware injection and data exfiltration.",
@@ -390,7 +390,7 @@ def get_courses(
 
 @router.get("/stats")
 def get_training_stats(db: Session = Depends(get_db)):
-    """Returns aggregated executive LMS training telemetry for YES BANK."""
+    """Returns aggregated executive LMS training telemetry."""
     seed_courses_and_enrollments_if_empty(db)
 
     tot_enrollments = db.query(TrainingEnrollment).count()
@@ -586,14 +586,14 @@ def get_certificate(cert_id: str, db: Session = Depends(get_db)):
         "certificate_id": cert_id,
         "recipient_name": emp.name if emp else "Verified Banking Professional",
         "employee_code": emp.employee_id if emp else "N/A",
-        "branch": emp.branch if emp else "YES BANK Corporate",
+        "branch": emp.branch if emp else "Corporate Headquarters",
         "region": emp.region if emp else "National",
         "department": emp.department if emp else "Banking Operations",
         "course_title": crs.title if crs else "Cyber Security Awareness",
         "course_code": crs.code if crs else "HF-BNK-00",
         "score": enr.score,
         "completion_date": enr.completion_date.strftime("%B %d, %Y") if enr.completion_date else datetime.utcnow().strftime("%B %d, %Y"),
-        "issuing_authority": "HumanFirewall Alliance & YES BANK Information Security",
+        "issuing_authority": "HumanFirewall Alliance & Corporate Information Security",
         "regulatory_alignment": "RBI CSITE Directives & DPDP Act 2023",
         "verification_hash": verification_hash,
         "status": "VALID & AUDIT-VERIFIED"
@@ -602,7 +602,7 @@ def get_certificate(cert_id: str, db: Session = Depends(get_db)):
 
 @router.post("/sync-scorm")
 def sync_scorm_lms():
-    """Simulates real-time SCORM 1.2/2004 synchronization with YES BANK's internal LMS."""
+    """Simulates real-time SCORM 1.2/2004 synchronization with internal LMS."""
     return {
         "success": True,
         "timestamp": datetime.utcnow().isoformat(),

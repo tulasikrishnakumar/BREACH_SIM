@@ -30,7 +30,7 @@ from app.websocket.manager import manager
 
 router = APIRouter()
 
-# Realistic seed profile blueprint for YES BANK 35,000 headcount representation
+# Realistic profile blueprint for enterprise headcount representation
 SEED_BRANCHES = {
     "West": ["Mumbai BKC Flagship", "Mumbai Fort", "Pune Camp", "Ahmedabad SG Highway"],
     "North": ["Delhi Connaught Place", "Delhi Nehru Place", "Chandigarh Sector 17", "Lucknow Hazratganj"],
@@ -186,7 +186,7 @@ def seed_database_if_empty(db: Session):
 
     db.bulk_save_objects(created_records)
     db.commit()
-    print(f"[+] Seeded {len(created_records)} enterprise employee risk profiles for YES BANK.")
+    print(f"[+] Seeded {len(created_records)} enterprise employee risk profiles.")
 
 
 class RemediationRequest(BaseModel):

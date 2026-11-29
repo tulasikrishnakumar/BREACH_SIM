@@ -1238,45 +1238,45 @@ export default function RiskProfiling() {
   const handleDownloadTemplate = () => {
     const templateData = [
       {
-        "Employee ID": "YB-10001",
-        "Full Name": "Aakash Verma",
-        "Email Address": "aakash.verma@enterprise.com",
+        "Employee ID": "EMP-10001",
+        "Full Name": "Jane Doe",
+        "Email Address": "jane.doe@enterprise.com",
         "Department": "Retail Branch Operations",
         "Branch Office": "Mumbai Fort",
         "Region": "West",
         "Role / Designation": "Senior Cashier / Teller"
       },
       {
-        "Employee ID": "YB-10002",
-        "Full Name": "Pooja Hegde",
-        "Email Address": "pooja.hegde@enterprise.com",
+        "Employee ID": "EMP-10002",
+        "Full Name": "John Smith",
+        "Email Address": "john.smith@enterprise.com",
         "Department": "Treasury & Forex",
         "Branch Office": "Mumbai BKC Flagship",
         "Region": "West",
         "Role / Designation": "Treasury FX Desk Trader"
       },
       {
-        "Employee ID": "YB-10003",
-        "Full Name": "Rohan Mehra",
-        "Email Address": "rohan.mehra@enterprise.com",
+        "Employee ID": "EMP-10003",
+        "Full Name": "Alice Johnson",
+        "Email Address": "alice.johnson@enterprise.com",
         "Department": "Retail Branch Operations",
         "Branch Office": "Delhi Connaught Place",
         "Region": "North",
         "Role / Designation": "Branch Relationship Officer"
       },
       {
-        "Employee ID": "YB-10004",
-        "Full Name": "Siddharth Rao",
-        "Email Address": "siddharth.rao@enterprise.com",
+        "Employee ID": "EMP-10004",
+        "Full Name": "Robert Lee",
+        "Email Address": "robert.lee@enterprise.com",
         "Department": "Corporate & Wholesale Banking",
         "Branch Office": "Hyderabad HITEC City",
         "Region": "South",
         "Role / Designation": "Trade Finance Executive"
       },
       {
-        "Employee ID": "YB-10005",
-        "Full Name": "Debjani Sen",
-        "Email Address": "debjani.sen@enterprise.com",
+        "Employee ID": "EMP-10005",
+        "Full Name": "Emily Davis",
+        "Email Address": "emily.davis@enterprise.com",
         "Department": "Wealth & Private Banking",
         "Branch Office": "Kolkata Salt Lake",
         "Region": "East",

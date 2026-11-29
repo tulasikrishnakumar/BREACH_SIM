@@ -14,7 +14,7 @@ from app.core.dependencies import get_db
 
 router = APIRouter()
 
-# 🟢 500 VIP COHORT DEMOGRAPHIC BLUEPRINT (YES BANK SOW SPECIFICATION)
+# 🟢 500 VIP COHORT DEMOGRAPHIC BLUEPRINT (ENTERPRISE SOW SPECIFICATION)
 VIP_TIER_COUNTS = {
     "CXO_BOARD": 60,           # Board Members, MD & CEO, CFO, CRO, CISO, Executive Assistants
     "TREASURY_FOREX": 140,      # Chief FX Dealers, Interbank Money Market Traders, SWIFT Operators
@@ -51,7 +51,7 @@ SEED_AI_CAMPAIGNS = [
                 "sender": "Virtual Data Room Gateway <auth@vdr-secure-dataroom-asia.cc>",
                 "subject": "ACTION REQUIRED: Authenticate Session to Decrypt Falcon_TermSheet.pdf",
                 "body": "Single-sign-on verification required. Click below to confirm board authorization key: [Access Virtual Data Room]",
-                "attacker_intent": "Credential harvesting landing page mimicking YES BANK Executive ADFS Portal."
+                "attacker_intent": "Credential harvesting landing page mimicking Executive ADFS Single Sign-On Portal."
             }
         ]
     },
@@ -93,7 +93,7 @@ SEED_AI_CAMPAIGNS = [
                 "stage": 1,
                 "sender": "Special Inspection Cell <dos-inspection@rbi-supervision-gov.in.org>",
                 "subject": "Statutory Notice: Ad-hoc Cyber Resilience Audit CSITE/2026/08",
-                "body": "To the Chief Technology Officer & CBS Domain Administrators: Pursuant to Section 35A of the Banking Regulation Act, YES BANK has been selected for an off-cycle technical audit.",
+                "body": "To the Chief Technology Officer & CBS Domain Administrators: Pursuant to Section 35A of the Banking Regulation Act, your institution has been selected for an off-cycle technical audit.",
                 "attacker_intent": "Exploit fear of regulatory enforcement to demand privileged database schema."
             },
             {
@@ -253,7 +253,7 @@ def seed_cxo_cohort_if_empty(db: Session):
 
     db.bulk_save_objects(created_vips)
     db.commit()
-    print(f"[+] Initialized exact 500 High-Value Targets (HVT) for YES BANK CXO Cohort.")
+    print(f"[+] Initialized exact 500 High-Value Targets (HVT) for Enterprise CXO Cohort.")
 
 
 class SimulateAttackRequest(BaseModel):
@@ -427,7 +427,7 @@ def simulate_ai_spear_attack(
         vip.simulations_reported += 1
         vip.resilience_score = min(99.0, round(vip.resilience_score + 4.0, 1))
         camp.reports_detected += 1
-        result_message = f"DEFENSE VALIDATED: {vip.name} successfully recognized conversational BEC pattern and reported to YES BANK SOC via Outlook Add-in! Resilience score elevated."
+        result_message = f"DEFENSE VALIDATED: {vip.name} successfully recognized conversational BEC pattern and reported to the SOC via Outlook Add-in! Resilience score elevated."
 
     camp.compromise_rate = round((camp.clicks_detected / max(camp.targets_enrolled, 1)) * 100, 1)
     vip.last_test_date = datetime.utcnow()

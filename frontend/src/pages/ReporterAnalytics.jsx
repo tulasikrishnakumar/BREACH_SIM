@@ -89,7 +89,7 @@ export default function ReporterAnalytics() {
       sender: "internal-comms@enterprise.com",
       ip: "115.112.80.12",
       date: "Nov 26, 02:15 PM",
-      body: "Welcome to the November edition of our internal newsletter highlighting branch milestones, Q3 retail targets, and employee achievements across YES BANK.",
+      body: "Welcome to the November edition of our internal newsletter highlighting branch milestones, Q3 retail targets, and employee achievements across our enterprise organization.",
       isSim: false
     }
   ];
@@ -212,7 +212,7 @@ export default function ReporterAnalytics() {
   const handleEscalateToRemediator = (threat) => {
     showConfirm({
       title: "ESCALATE TO REMEDIATOR (BLOCK 4)",
-      message: `Escalate threat '${threat.subject}' to Block 4 (Automated Remediator)?\n\nThis will trigger M365 Graph API tenant-wide search across all 38,500 mailboxes to locate and quarantine duplicate emails.`,
+      message: `Escalate threat '${threat.subject}' to Block 4 (Automated Remediator)?\n\nThis will trigger M365 Graph API tenant-wide search across all monitored mailboxes to locate and quarantine duplicate emails.`,
       variant: "danger",
       confirmText: "Escalate to Remediator",
       cancelText: "Cancel",
@@ -429,20 +429,20 @@ export default function ReporterAnalytics() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-100 font-sans tracking-tight">
-              {stats?.total_reports_sample ?? 8}
+              {stats?.total_reports_sample ?? 0}
             </span>
             <span className="text-xs text-slate-400 font-mono">sample</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
-              ~{stats?.projected_bank_reports?.toLocaleString() || "2,333"} PROJ.
+              ~{stats?.projected_bank_reports?.toLocaleString() || "0"} PROJ.
             </span>
           </div>
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Triage Accuracy Rate:</span>
-            <span className="text-emerald-400 font-semibold">{stats?.triage_accuracy_rate ?? "87.5"}%</span>
+            <span className="text-emerald-400 font-semibold">{stats?.triage_accuracy_rate ? `${stats.triage_accuracy_rate}%` : "0.0%"}</span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>False Positives:</span>
-            <span className="text-slate-300 font-semibold">{stats?.false_positives ?? 1} reported</span>
+            <span className="text-slate-300 font-semibold">{stats?.false_positives ?? 0} reported</span>
           </div>
         </div>
 
@@ -454,7 +454,7 @@ export default function ReporterAnalytics() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-rose-400 font-sans tracking-tight">
-              {stats?.live_threats_caught ?? 4}
+              {stats?.live_threats_caught ?? 0}
             </span>
             <span className="text-xs text-slate-400 font-mono">real attacks</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-rose-500/15 border border-rose-500/30 text-rose-300">
@@ -463,11 +463,15 @@ export default function ReporterAnalytics() {
           </div>
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Vendor Invoice VEC:</span>
-            <span className="text-rose-300 font-semibold">2 Detected &amp; Neutralized</span>
+            <span className="text-rose-300 font-semibold">
+              {stats?.live_threats_caught ? `${Math.round(stats.live_threats_caught * 0.5)} Detected & Neutralized` : "0 Detected"}
+            </span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Swift Wire Spoofs:</span>
-            <span className="text-amber-400 font-semibold">1 Intercepted</span>
+            <span className="text-amber-400 font-semibold">
+              {stats?.live_threats_caught ? `${Math.round(stats.live_threats_caught * 0.25)} Intercepted` : "0 Intercepted"}
+            </span>
           </div>
         </div>
 
@@ -479,7 +483,7 @@ export default function ReporterAnalytics() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-amber-400 font-sans tracking-tight">
-              {stats?.mean_time_to_report_mins ?? "6.5"}
+              {stats?.mean_time_to_report_mins ? stats.mean_time_to_report_mins : "0.0"}
             </span>
             <span className="text-xs text-slate-400 font-mono">minutes</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
@@ -489,7 +493,7 @@ export default function ReporterAnalytics() {
           <div className="mt-3 w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
             <div
               className="h-full bg-emerald-400"
-              style={{ width: `${Math.min(100, 100 - (stats?.mean_time_to_report_mins || 6.5) * 4)}%` }}
+              style={{ width: `${Math.min(100, Math.max(0, 100 - (stats?.mean_time_to_report_mins || 0) * 4))}%` }}
             ></div>
           </div>
           <div className="mt-2 text-[10px] text-slate-500 font-mono flex justify-between">
@@ -506,10 +510,10 @@ export default function ReporterAnalytics() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-emerald-400 font-sans tracking-tight">
-              100%
+              {stats?.monitored_mailboxes ? "100%" : "0%"}
             </span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
-              38,500 SEATS
+              {stats?.monitored_mailboxes ? `${stats.monitored_mailboxes.toLocaleString()} SEATS` : "0 SEATS"}
             </span>
           </div>
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">

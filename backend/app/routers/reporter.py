@@ -59,7 +59,7 @@ SEED_REPORTED_THREATS = [
         "subject": "Microsoft 365 Security Notice: Re-authenticate to avoid mailbox deactivation",
         "sender": "security-alert@office365-verify-portal.net",
         "ip": "103.208.220.15",
-        "preview": "Your YES BANK corporate mailbox security certificate expires in 24 hours. Verify your password on the single-sign-on gateway immediately.",
+        "preview": "Your corporate mailbox security certificate expires in 24 hours. Verify your password on the single-sign-on gateway immediately.",
         "is_sim": False,
         "classification": "MALICIOUS_PHISHING",
         "threat_level": "HIGH",
@@ -70,7 +70,7 @@ SEED_REPORTED_THREATS = [
     },
     # Simulated Phishing Drills
     {
-        "subject": "YES BANK HR Notice: Revised Festival Ex-Gratia Allowance Schedule",
+        "subject": "Internal HR Notice: Revised Festival Ex-Gratia Allowance Schedule",
         "sender": "hr-announcements@roblocksec-sim.in",
         "ip": "20.198.112.50",
         "preview": "Dear Employee, the executive management has sanctioned an ex-gratia allowance for all branch staff. Review your eligibility table on the intranet link.",
@@ -229,7 +229,7 @@ def get_reporter_stats(db: Session = Depends(get_db)):
         "mean_time_to_report_mins": round(avg_mttr, 1),
         "triage_accuracy_rate": round(((total_reports - benign) / max(total_reports, 1)) * 100, 1),
         "addin_status": "ONLINE (Microsoft 365 Centralized Deployment Active)",
-        "siem_feed_status": "STREAMING (CEF Webhook to YES BANK SOC)",
+        "siem_feed_status": "STREAMING (CEF Webhook to Enterprise SOC)",
         "deployment_scope": "Outlook Desktop (Win/Mac), Outlook on Web (OWA), and Outlook Mobile"
     }
 
@@ -292,7 +292,7 @@ def get_reported_threats(
             "iocs_detected": json.loads(rep.iocs_detected) if rep.iocs_detected else [],
             "time_to_report_mins": rep.time_to_report_mins,
             "reported_at": rep.reported_at.isoformat() if rep.reported_at else None,
-            "reporter_name": emp.name if emp else "YES BANK User",
+            "reporter_name": emp.name if emp else "Enterprise User",
             "reporter_code": emp.employee_id if emp else "YB-USER",
             "branch": emp.branch if emp else "Branch Banking",
             "region": emp.region if emp else "National",
@@ -333,7 +333,7 @@ def report_email_from_addin(
         dmarc = "PASS"
         status = "RESOLVED"
         points = 50
-        feedback = f"Great catch, {emp.name}! This was a simulated phishing exercise sent by YES BANK Information Security. Your vigilant reporting has earned you +50 Sentinel Points."
+        feedback = f"Great catch, {emp.name}! This was a simulated phishing exercise sent by Information Security. Your vigilant reporting has earned you +50 Sentinel Points."
     else:
         # Live external threat analysis
         is_gov_tax = "tax" in payload.subject.lower() or "refund" in payload.subject.lower()
@@ -344,7 +344,7 @@ def report_email_from_addin(
         dmarc = "FAIL"
         status = "TRIAGED"
         points = 120
-        feedback = f"ALERT CONFIRMED: You have caught a potential zero-day threat ({classification})! The incident has been streamed to YES BANK SOC and queued for tenant-wide analysis. Awarded +120 Zero-Day Hunter Points!"
+        feedback = f"ALERT CONFIRMED: You have caught a potential zero-day threat ({classification})! The incident has been streamed to the SOC and queued for tenant-wide analysis. Awarded +120 Zero-Day Hunter Points!"
 
     # Create ReportedEmail record
     reported_item = ReportedEmail(
@@ -484,11 +484,11 @@ def download_addin_manifest():
   <Version>2.1.0.0</Version>
   <ProviderName>RoBlockSec &amp; HumanFirewall Alliance</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Report Suspicious Email (YES BANK)" />
-  <Description DefaultValue="One-click security reporting add-in for YES BANK employees. Instantly triages simulated phishing drills and neutralizes real cyber threats." />
+  <DisplayName DefaultValue="Report Suspicious Email" />
+  <Description DefaultValue="One-click security reporting add-in for enterprise employees. Instantly triages simulated phishing drills and neutralizes real cyber threats." />
   <IconUrl DefaultValue="https://cdn.roblocksec.com/assets/shield-icon-64.png" />
   <HighResolutionIconUrl DefaultValue="https://cdn.roblocksec.com/assets/shield-icon-128.png" />
-  <SupportUrl DefaultValue="https://security.yesbank.in/support" />
+  <SupportUrl DefaultValue="https://security.enterprise.internal/support" />
   <AppDomains>
     <AppDomain>https://reporter.roblocksec.com</AppDomain>
   </AppDomains>
@@ -517,5 +517,5 @@ def download_addin_manifest():
     return Response(
         content=xml_manifest,
         media_type="application/xml",
-        headers={"Content-Disposition": "attachment; filename=YES_BANK_Phishing_Reporter_Manifest.xml"}
+        headers={"Content-Disposition": "attachment; filename=Enterprise_Phishing_Reporter_Manifest.xml"}
     )

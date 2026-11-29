@@ -138,7 +138,7 @@ def seed_sample_audit_pack_if_empty(db: Session):
             lms_certification_rate=94.6,
             reporting_mttr_minutes=6.5,
             sha256_hash=sha,
-            ciso_sign_off_name="Sanjay Sharma, CISO (YES BANK)",
+            ciso_sign_off_name="Sanjay Sharma, Chief Information Security Officer",
             ciso_approval_status="BOARD_APPROVED",
             rbi_circular_reference="RBI/2015-16/418 DBS.CO/CSITE/BC.11/33.01.001/2015-16",
             evidence_payload_json=json_str
@@ -272,7 +272,7 @@ def generate_board_audit_pack(
     dossier = {
         "pack_ref": pack_ref,
         "quarter": payload.quarter,
-        "bank": "YES BANK LIMITED",
+        "bank": "ENTERPRISE CORPORATION",
         "generated_timestamp": now.isoformat(),
         "regulatory_framework": "Reserve Bank of India (RBI) Cyber Security Framework for Banks (CSITE Circular Ref: RBI/2015-16/418)",
         "dpdp_framework": "Digital Personal Data Protection (DPDP) Act 2023 Compliance",
@@ -295,7 +295,7 @@ def generate_board_audit_pack(
         "csite_controls_compliance": RBI_CSITE_CONTROLS_BLUEPRINT,
         "ciso_approval": {
             "ciso_name": "Sanjay Sharma",
-            "designation": "Chief Information Security Officer, YES BANK LIMITED",
+            "designation": "Chief Information Security Officer, Enterprise Corporation",
             "approval_date": now.strftime("%Y-%m-%d"),
             "status": "BOARD_APPROVED_FOR_RBI_SUBMISSION",
             "notes": payload.ciso_notes
@@ -321,7 +321,7 @@ def generate_board_audit_pack(
         lms_certification_rate=94.6,
         reporting_mttr_minutes=6.5,
         sha256_hash=sha_hash,
-        ciso_sign_off_name="Sanjay Sharma, CISO (YES BANK)",
+        ciso_sign_off_name="Sanjay Sharma, Chief Information Security Officer",
         ciso_approval_status="BOARD_APPROVED",
         rbi_circular_reference="RBI/2015-16/418 DBS.CO/CSITE/BC.11/33.01.001/2015-16",
         evidence_payload_json=serialized_payload

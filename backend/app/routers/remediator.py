@@ -242,7 +242,7 @@ def get_job_recipients(
         items.append({
             "id": rec.id,
             "recipient_email": rec.recipient_email,
-            "employee_name": emp.name if emp else "YES BANK User",
+            "employee_name": emp.name if emp else "Enterprise User",
             "employee_code": emp.employee_id if emp else "YB-USER",
             "branch": rec.branch,
             "region": rec.region,
@@ -347,7 +347,7 @@ def execute_tenant_purge(
         "execution_time_seconds": execution_time,
         "within_sla": execution_time <= 180.0,
         "forensics_hash": v_hash,
-        "message": f"Tenant-wide purge executed across all 38,500 YES BANK mailboxes in {execution_time}s! Quarantined {copies_purged} threat copies and prevented {prevented_clicks} secondary clicks."
+        "message": f"Tenant-wide purge executed across monitored mailboxes in {execution_time}s! Quarantined {copies_purged} threat copies and prevented {prevented_clicks} secondary clicks."
     }
 
 
@@ -359,7 +359,7 @@ def get_forensics_audit_report(job_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Job not found.")
 
     return {
-        "report_title": "YES BANK M365 CYBER INCIDENT CONTAINMENT AUDIT MANIFEST",
+        "report_title": "ENTERPRISE M365 CYBER INCIDENT CONTAINMENT AUDIT MANIFEST",
         "incident_code": job.incident_code,
         "threat_name": job.threat_name,
         "execution_timestamp": job.created_at.strftime("%B %d, %Y - %H:%M:%S UTC"),
@@ -370,7 +370,7 @@ def get_forensics_audit_report(job_id: int, db: Session = Depends(get_db)):
             "attachment": job.attachment_hash or "NONE",
             "url_ioc": job.url_ioc or "NONE"
         },
-        "tenant_scope": "38,500 Mailboxes (Exchange Online Dedicated Tenant)",
+        "tenant_scope": f"{job.mailboxes_scanned} Mailboxes (Exchange Online Tenant)",
         "containment_metrics": {
             "mailboxes_scanned": job.mailboxes_scanned,
             "copies_located": job.copies_found,
@@ -382,6 +382,6 @@ def get_forensics_audit_report(job_id: int, db: Session = Depends(get_db)):
         },
         "action_enforced": job.action_taken,
         "cryptographic_verification_hash": job.forensics_hash,
-        "certifying_authority": "YES BANK Information Security & RoBlockSec Automated Remediator",
+        "certifying_authority": "Information Security Operations & Automated Remediator",
         "regulatory_alignment": "RBI CSITE Mandate - Zero-Day Lateral Containment"
     }

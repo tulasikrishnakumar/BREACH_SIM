@@ -377,13 +377,13 @@ export default function CxoCohort() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-white tracking-tight">
-              {stats?.monitored_vip_seats || 500}
+              {stats?.monitored_vip_seats ?? 0}
             </span>
-            <span className="text-xs text-purple-400 font-medium">/ 500 Seats Active</span>
+            <span className="text-xs text-purple-400 font-medium">/ {stats?.monitored_vip_seats ?? 0} Seats Active</span>
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
             <span>SOW Dedicated Quota</span>
-            <span className="text-emerald-400 font-semibold">100% Enrolled</span>
+            <span className="text-emerald-400 font-semibold">{stats?.monitored_vip_seats ? "100% Enrolled" : "0% Enrolled"}</span>
           </div>
         </div>
 
@@ -396,7 +396,7 @@ export default function CxoCohort() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-emerald-400 tracking-tight">
-              {stats?.cohort_resilience_score || 89.9}%
+              {stats?.cohort_resilience_score ? `${stats.cohort_resilience_score}%` : "0.0%"}
             </span>
             <span className="text-xs text-slate-400">Target ≥ 85%</span>
           </div>
@@ -415,13 +415,13 @@ export default function CxoCohort() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-amber-400 tracking-tight">
-              {stats?.cohort_phish_prone_percent || 6.6}%
+              {stats?.cohort_phish_prone_percent ? `${stats.cohort_phish_prone_percent}%` : "0.0%"}
             </span>
-            <span className="text-xs text-emerald-400 font-medium">▼ 15.8% reduction</span>
+            <span className="text-xs text-emerald-400 font-medium">▼ Risk Trend</span>
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
-            <span>Baseline Inception</span>
-            <span className="text-rose-400">22.4% initial</span>
+            <span>Status</span>
+            <span className="text-slate-300">Live Posture</span>
           </div>
         </div>
 
@@ -434,10 +434,10 @@ export default function CxoCohort() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-white tracking-tight">
-              {stats?.white_glove_debriefs_cleared || 467}
+              {stats?.white_glove_debriefs_cleared ?? 0}
             </span>
             <span className="text-xs text-amber-400 font-semibold">
-              ({stats?.white_glove_debriefs_scheduled || 33} Pending)
+              ({stats?.white_glove_debriefs_scheduled ?? 0} Pending)
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">

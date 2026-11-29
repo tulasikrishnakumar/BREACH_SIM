@@ -338,21 +338,21 @@ export default function Home() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]);
-    doc.text("3.0 Regional Risk Profiling & Heatmap Oversight (38,500 Seats)", 14, currentY);
+    doc.text("3.0 Regional Risk Profiling & Heatmap Oversight", 14, currentY);
     currentY += 4;
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(80, 80, 80);
-    const riskDesc = "Continuous behavioral risk profiling across West, North, South, and East banking zones. Automatically flags repeat clickers into quarantine for mandatory remedial LMS intervention.";
+    const riskDesc = "Continuous behavioral risk profiling across West, North, South, and East regions. Automatically flags repeat clickers into quarantine for mandatory remedial LMS intervention.";
     doc.text(riskDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
     currentY += 10;
 
     const riskRows = [
-      ["Monitored Seat Scale", "38,500 Active Seats (35,000 Base + 10% Surge)"],
-      ["Banking Zones Monitored", "4 Regions: West (14.2K), North (11.1K), South (8.5K), East (4.7K)"],
+      ["Monitored Seat Scale", "Active Enterprise Directory Scope"],
+      ["Banking Zones Monitored", "National Coverage: West, North, South, East"],
       ["Quarantine Repeat Clickers", "Automated Remedial Isolation Active"],
-      ["Statutory Compliance", "RBI CSITE Circular RBI/2015-16/418 Compliant"]
+      ["Statutory Compliance", "RBI CSITE Circular Compliant"]
     ];
 
     autoTable(doc, {
@@ -373,20 +373,20 @@ export default function Home() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]);
-    doc.text("4.0 Security Security Training & Certification Engine", 14, currentY);
+    doc.text("4.0 Security Training & Certification Engine", 14, currentY);
     currentY += 4;
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(80, 80, 80);
-    const lmsDesc = "6 mandatory banking modules localized into 8 Indian regional languages. Issues tamper-evident SHA-256 completion certificates and applies automatic -20 pt risk score healing.";
+    const lmsDesc = "6 mandatory modules localized into 8 regional languages. Issues tamper-evident SHA-256 completion certificates and applies automatic risk score healing.";
     doc.text(lmsDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
     currentY += 10;
 
     const lmsRows = [
-      ["Curriculum Tracks", "6 Modules: UPI Fraud, DPDP Act 2023, SWIFT, Vishing, CSITE"],
+      ["Curriculum Tracks", "6 Modules: UPI Fraud, DPDP Act 2023, SWIFT, Vishing, CSITE, Hygiene"],
       ["Supported Languages", "8 Languages (English, Hindi, Marathi, Gujarati, Telugu, Tamil, Kannada, Bengali)"],
-      ["Completion Rate", "94.6% Bank-Wide Certified"],
+      ["Remedial Program Status", "Continuous Automated Enrollment Active"],
       ["Tamper-Evident Verification", "SHA-256 Hash Stamped Audit Credentials"]
     ];
 
@@ -414,14 +414,14 @@ export default function Home() {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(80, 80, 80);
-    const purgeDesc = "Instant Microsoft Graph API tenant-wide search and quarantine sequence across all 38,500 mailboxes to neutralize confirmed threats before secondary employee clicks.";
+    const purgeDesc = "Instant Microsoft Graph API tenant-wide search and quarantine sequence across monitored mailboxes to neutralize confirmed threats before secondary employee clicks.";
     doc.text(purgeDesc, 14, currentY, { maxWidth: doc.internal.pageSize.width - 28 });
     currentY += 10;
 
     const purgeRows = [
       ["Target Purge SLA", "Under 180 Seconds (< 3.0 Minutes)"],
-      ["Average SLA Achieved", "132.3 Seconds Tenant-Wide (100% SLA Met)"],
-      ["Tenant-Wide Scope", "38,500 Mailboxes Scanned in Parallel"],
+      ["SLA Enforcement", "Strict < 180s SLA Active"],
+      ["Tenant-Wide Scope", "Monitored Enterprise Mailboxes Scanned in Parallel"],
       ["CISO Forensics Audit", "Digitally Signed JSON Incident Manifest"]
     ];
 
@@ -776,7 +776,7 @@ export default function Home() {
               <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
                 <div className="flex justify-between">
                   <span className="text-[var(--text-muted)]">Scope</span>
-                  <span className="font-bold text-[var(--text-primary)]">500 C-Suite</span>
+                  <span className="font-bold text-[var(--text-primary)]">Executive Tier</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--text-muted)]">Vectors</span>
@@ -800,11 +800,11 @@ export default function Home() {
               <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
                 <div className="flex justify-between">
                   <span className="text-[var(--text-muted)]">Languages</span>
-                  <span className="font-bold text-[var(--text-primary)]">8 Indian Langs</span>
+                  <span className="font-bold text-[var(--text-primary)]">8 Languages</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Certified</span>
-                  <span className="font-bold text-emerald-400">94.6% Rate</span>
+                  <span className="text-[var(--text-muted)]">Status</span>
+                  <span className="font-bold text-emerald-400">Curriculum Active</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
                   <span className="truncate max-w-[60px]">Seals</span>
@@ -827,8 +827,8 @@ export default function Home() {
                   <span className="font-bold text-[var(--text-primary)]">{summaryData?.monitored_headcount ? `${summaryData.monitored_headcount.toLocaleString()} Seats` : "0 Seats"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Avg SLA</span>
-                  <span className="font-bold text-amber-400">132.3s Target</span>
+                  <span className="text-[var(--text-muted)]">Target SLA</span>
+                  <span className="font-bold text-amber-400">&lt; 180s SLA</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
                   <span className="truncate max-w-[60px]">Remediation</span>

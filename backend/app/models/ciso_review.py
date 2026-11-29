@@ -31,7 +31,7 @@ class BoardAuditPack(Base):
 
     # Cryptographic Verification
     sha256_hash = Column(String(64), nullable=False)
-    ciso_sign_off_name = Column(String(128), default="Sanjay Sharma, CISO (YES BANK)")
+    ciso_sign_off_name = Column(String(128), default="Sanjay Sharma, Chief Information Security Officer")
     ciso_approval_status = Column(String(32), default="BOARD_APPROVED")
     rbi_circular_reference = Column(String(128), default="RBI/2015-16/418 DBS.CO/CSITE/BC.11/33.01.001/2015-16")
 

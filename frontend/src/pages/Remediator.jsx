@@ -154,7 +154,7 @@ export default function Remediator() {
       setPurgeLogs([
         "[00:02s] Initiating tenant-wide containment authorization sequence...",
         "[00:15s] Authenticating to Microsoft Graph API (OAuth2 Bearer Token validated)...",
-        "[00:32s] Querying Exchange Online message trace across 38,500 mailboxes..."
+        "[00:32s] Querying Exchange Online message trace across monitored mailboxes..."
       ]);
       setPurgeResult(null);
 
@@ -319,7 +319,7 @@ export default function Remediator() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-emerald-400 font-sans tracking-tight">
-              {stats?.average_containment_time_seconds ?? "132.3"}s
+              {stats?.average_containment_time_seconds ? `${stats.average_containment_time_seconds}s` : "0.0s"}
             </span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
               &lt; 180s SLA PASS
@@ -328,12 +328,12 @@ export default function Remediator() {
           <div className="mt-3 w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
             <div
               className="h-full bg-emerald-400"
-              style={{ width: `${Math.min(100, ((stats?.average_containment_time_seconds || 132.3) / 180) * 100)}%` }}
+              style={{ width: `${Math.min(100, ((stats?.average_containment_time_seconds || 0) / 180) * 100)}%` }}
             ></div>
           </div>
           <div className="mt-2 text-[10px] text-slate-500 font-mono flex justify-between">
             <span>Target SLA: &lt; 180.0 Seconds</span>
-            <span>Compliance: {stats?.sla_180s_compliance_rate ?? 100}%</span>
+            <span>Compliance: {stats?.sla_180s_compliance_rate ?? 0}%</span>
           </div>
         </div>
 
@@ -345,7 +345,7 @@ export default function Remediator() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-100 font-sans tracking-tight">
-              {stats?.monitored_mailboxes?.toLocaleString() || "38,500"}
+              {stats?.monitored_mailboxes?.toLocaleString() || "0"}
             </span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
               100% COVERAGE
@@ -369,7 +369,7 @@ export default function Remediator() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-amber-400 font-sans tracking-tight">
-              {stats?.total_threat_copies_quarantined ?? 350}
+              {stats?.total_threat_copies_quarantined ?? 0}
             </span>
             <span className="text-xs text-slate-400 font-mono">copies</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-amber-500/15 border border-amber-500/30 text-amber-300">
@@ -394,7 +394,7 @@ export default function Remediator() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-rose-400 font-sans tracking-tight">
-              {stats?.secondary_clicks_prevented ?? 162}
+              {stats?.secondary_clicks_prevented ?? 0}
             </span>
             <span className="text-xs text-slate-400 font-mono">breaches averted</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-rose-500/15 border border-rose-500/30 text-rose-300">
@@ -754,7 +754,7 @@ export default function Remediator() {
                   ))}
                   {isPurging && (
                     <div className="flex items-center gap-2 text-amber-400 animate-pulse">
-                      <span>• Scanning 38,500 mailboxes...</span>
+                      <span>• Scanning monitored mailboxes...</span>
                     </div>
                   )}
                 </div>

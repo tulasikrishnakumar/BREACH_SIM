@@ -250,7 +250,7 @@ export default function CisoReview() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-emerald-400 tracking-tight">
-              {stats?.rbi_csite_readiness_index || 96.8}%
+              {stats?.rbi_csite_readiness_index ? `${stats.rbi_csite_readiness_index}%` : "0.0%"}
             </span>
             <span className="text-xs text-slate-400">Green Band</span>
           </div>
@@ -269,13 +269,15 @@ export default function CisoReview() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-amber-400 tracking-tight">
-              {stats?.remediation_purge_sla_seconds || 132.3}s
+              {stats?.remediation_purge_sla_seconds ? `${stats.remediation_purge_sla_seconds}s` : "0s"}
             </span>
             <span className="text-xs text-slate-400">Target &lt; 180s</span>
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
             <span>Scope Monitored</span>
-            <span className="text-slate-300">38,500 Mailboxes</span>
+            <span className="text-slate-300">
+              {stats?.total_monitored_seats ? `${stats.total_monitored_seats.toLocaleString()} Mailboxes` : "0 Mailboxes"}
+            </span>
           </div>
         </div>
 
@@ -288,7 +290,7 @@ export default function CisoReview() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-white tracking-tight">
-              ▼ {stats?.risk_reduction_since_baseline || 68.4}%
+              ▼ {stats?.risk_reduction_since_baseline ? `${stats.risk_reduction_since_baseline}%` : "0.0%"}
             </span>
             <span className="text-xs text-emerald-400 font-medium">Since Baseline</span>
           </div>
@@ -323,14 +325,16 @@ export default function CisoReview() {
               <span className="text-[10px] font-mono text-emerald-400">ACTIVE</span>
             </div>
             <h3 className="text-xs font-bold text-white">
-              38,500 Seat Scale & 4-Region Heatmap
+              Enterprise Scale & 4-Region Heatmap
             </h3>
             <p className="text-[11px] text-slate-400">
               Interactive branch risk ranking, repeat clicker isolation quarantine board, and automated remedial training assignment.
             </p>
             <div className="text-[10px] text-slate-500 border-t border-slate-800/80 pt-1.5 flex justify-between">
               <span>Scope: West, North, South, East</span>
-              <span className="text-cyan-400 font-semibold">38,500 Seats</span>
+              <span className="text-cyan-400 font-semibold">
+                {stats?.total_monitored_seats ? `${stats.total_monitored_seats.toLocaleString()} Seats` : "0 Seats"}
+              </span>
             </div>
           </div>
 
@@ -350,7 +354,9 @@ export default function CisoReview() {
             </p>
             <div className="text-[10px] text-slate-500 border-t border-slate-800/80 pt-1.5 flex justify-between">
               <span>Compliance Rate</span>
-              <span className="text-emerald-400 font-semibold">94.6% Certified</span>
+              <span className="text-emerald-400 font-semibold">
+                {stats?.lms_compliance_rate ? `${stats.lms_compliance_rate}% Certified` : "0.0% Certified"}
+              </span>
             </div>
           </div>
 
@@ -386,11 +392,13 @@ export default function CisoReview() {
               Autonomous M365 Remediation & 180s SLA
             </h3>
             <p className="text-[11px] text-slate-400">
-              Graph API tenant-wide scan across 38,500 mailboxes, recipient forensics (UNREAD_SAVED, CLICKED), and signed CISO audit manifest.
+              Graph API tenant-wide scan across monitored mailboxes, recipient forensics (UNREAD_SAVED, CLICKED), and signed CISO audit manifest.
             </p>
             <div className="text-[10px] text-slate-500 border-t border-slate-800/80 pt-1.5 flex justify-between">
               <span>Avg SLA Duration</span>
-              <span className="text-amber-400 font-semibold">132.3s achieved</span>
+              <span className="text-amber-400 font-semibold">
+                {stats?.remediation_purge_sla_seconds ? `${stats.remediation_purge_sla_seconds}s achieved` : "0s achieved"}
+              </span>
             </div>
           </div>
 
@@ -430,7 +438,9 @@ export default function CisoReview() {
             </p>
             <div className="text-[10px] text-slate-500 border-t border-slate-800/80 pt-1.5 flex justify-between">
               <span>Audit Readiness</span>
-              <span className="text-indigo-400 font-semibold">96.8% Compliant</span>
+              <span className="text-indigo-400 font-semibold">
+                {stats?.rbi_compliance_score ? `${stats.rbi_compliance_score}% Compliant` : "0.0% Compliant"}
+              </span>
             </div>
           </div>
         </div>
@@ -442,7 +452,7 @@ export default function CisoReview() {
           <div className="flex items-center gap-2">
             <Building size={18} className="text-indigo-400" />
             <h3 className="text-sm font-bold text-white">
-              Enterprise Regional Cyber Posture (38,500 Seats across 4 Banking Zones)
+              Enterprise Regional Cyber Posture ({stats?.total_monitored_seats ? stats.total_monitored_seats.toLocaleString() : "0"} Seats across 4 Banking Zones)
             </h3>
           </div>
           <span className="text-xs font-mono text-slate-400">
@@ -590,7 +600,7 @@ export default function CisoReview() {
         </div>
 
         <p className="text-xs text-slate-300 leading-relaxed font-sans">
-          "I hereby attest that Enterprise Organization has executed continuous, multi-vector breach and attack simulation protocols across all 38,500 active employee seats, 500 designated CXO/Treasury VIP targets, and 4 geographical banking regions. All technical safeguards, rapid 180s mailbox purge SLAs, and localized awareness certification standards meet or exceed the requirements set forth in RBI Circular RBI/2015-16/418 and the Digital Personal Data Protection (DPDP) Act 2023."
+          "I hereby attest that Enterprise Organization has executed continuous, multi-vector breach and attack simulation protocols across all active employee seats, designated CXO/Treasury VIP targets, and 4 geographical banking regions. All technical safeguards, rapid 180s mailbox purge SLAs, and localized awareness certification standards meet or exceed the requirements set forth in RBI Circular RBI/2015-16/418 and the Digital Personal Data Protection (DPDP) Act 2023."
         </p>
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-t border-slate-800/80 pt-3 text-xs">
@@ -654,19 +664,27 @@ export default function CisoReview() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#0F141E] p-3 rounded-xl border border-slate-800">
                 <div>
                   <span className="text-slate-400 block text-[10px]">Monitored Scope</span>
-                  <span className="font-bold text-white">38,500 Seats</span>
+                  <span className="font-bold text-white">
+                    {activePackDossier.dossier?.monitored_scope?.seats ? `${activePackDossier.dossier.monitored_scope.seats.toLocaleString()} Seats` : (stats?.total_monitored_seats ? `${stats.total_monitored_seats.toLocaleString()} Seats` : "0 Seats")}
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px]">HVT VIP Cohort</span>
-                  <span className="font-bold text-purple-300">500 Seats</span>
+                  <span className="font-bold text-purple-300">
+                    {activePackDossier.dossier?.monitored_scope?.cxo_vip_seats ? `${activePackDossier.dossier.monitored_scope.cxo_vip_seats.toLocaleString()} Seats` : (stats?.hvt_vip_seats ? `${stats.hvt_vip_seats.toLocaleString()} Seats` : "0 Seats")}
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px]">Purge SLA Achieved</span>
-                  <span className="font-bold text-amber-300">132.3s (Target &lt;180s)</span>
+                  <span className="font-bold text-amber-300">
+                    {stats?.remediation_purge_sla_seconds ? `${stats.remediation_purge_sla_seconds}s` : "0s"} (Target &lt;180s)
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[10px]">LMS Certification</span>
-                  <span className="font-bold text-emerald-400">94.6% Certified</span>
+                  <span className="font-bold text-emerald-400">
+                    {stats?.lms_compliance_rate ? `${stats.lms_compliance_rate}% Certified` : "0.0% Certified"}
+                  </span>
                 </div>
               </div>
 
