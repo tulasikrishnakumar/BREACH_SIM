@@ -123,6 +123,13 @@ def execute_login(email: str, password: str, remember_me: bool, client_ip: Optio
     # Check for active account lockout
     check_and_apply_lockout(org, db)
 
+    # Check if account was registered via Google SSO without a local password
+    if not org.hashed_password and org.auth_provider == "google":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This account was registered using Google SSO. Please click 'Continue with Google' above to sign in.",
+        )
+
     # Verify password hash
     if not org.hashed_password or not verify_password(password, org.hashed_password):
         handle_failed_attempt(org, db)
