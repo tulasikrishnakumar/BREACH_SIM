@@ -342,6 +342,12 @@ class QuizSubmissionRequest(BaseModel):
     user_answers: Optional[List[int]] = None
 
 
+@router.get("")
+@router.get("/")
+def training_root():
+    return {"status": "ok", "service": "LMS Training Engine"}
+
+
 @router.get("/courses")
 def get_courses(
     role_track: Optional[str] = Query(None),
