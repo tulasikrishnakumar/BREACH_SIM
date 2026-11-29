@@ -376,15 +376,23 @@ def report_email_from_addin(
     # Update Gamification Profile
     prof = db.query(ReporterProfile).filter(ReporterProfile.employee_id == emp.id).first()
     if not prof:
-        prof = ReporterProfile(employee_id=emp.id, sentinel_points=100)
+        prof = ReporterProfile(
+            employee_id=emp.id,
+            total_reports=0,
+            simulations_reported=0,
+            live_threats_caught=0,
+            false_positives=0,
+            sentinel_points=100,
+            badge="Novice Observer"
+        )
         db.add(prof)
 
-    prof.total_reports += 1
+    prof.total_reports = (prof.total_reports or 0) + 1
     if is_sim:
-        prof.simulations_reported += 1
+        prof.simulations_reported = (prof.simulations_reported or 0) + 1
     else:
-        prof.live_threats_caught += 1
-    prof.sentinel_points += points
+        prof.live_threats_caught = (prof.live_threats_caught or 0) + 1
+    prof.sentinel_points = (prof.sentinel_points or 100) + points
     prof.last_report_date = datetime.utcnow()
 
     # Check badge promotion
