@@ -57,7 +57,7 @@ SEED_PURGE_JOBS = [
         "sender": "security-alert@office365-verify-portal.net",
         "subject": "Microsoft 365 Security Notice: Re-authenticate to avoid mailbox deactivation",
         "attachment": None,
-        "url": "https://office365-verify-portal.net/yesbank/sso",
+        "url": "https://office365-verify-portal.net/auth/sso",
         "action": "MOVE_TO_QUARANTINE",
         "found": 98, "purged": 98, "prevented": 42, "time": 124.6
     }
@@ -243,7 +243,7 @@ def get_job_recipients(
             "id": rec.id,
             "recipient_email": rec.recipient_email,
             "employee_name": emp.name if emp else "Enterprise User",
-            "employee_code": emp.employee_id if emp else "YB-USER",
+            "employee_code": emp.employee_id if emp else "EMP-USER",
             "branch": rec.branch,
             "region": rec.region,
             "status_prior_to_purge": rec.status_prior_to_purge,

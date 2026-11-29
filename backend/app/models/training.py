@@ -15,7 +15,7 @@ class Course(Base):
     languages = Column(String, default="English, Hindi, Marathi, Gujarati, Telugu, Tamil, Kannada, Bengali")
     description = Column(Text)
     quiz_data = Column(Text)  # JSON-encoded questions, choices, answers, explanations
-    scorm_package = Column(String, default="SCORM_2004_YESBANK.zip")
+    scorm_package = Column(String, default="SCORM_2004_ENTERPRISE.zip")
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

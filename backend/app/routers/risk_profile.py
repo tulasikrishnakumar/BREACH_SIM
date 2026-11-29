@@ -86,8 +86,8 @@ def seed_database_if_empty(db: Session):
     created_records = []
     # 1. Add our explicit high-fidelity personas
     for idx, p in enumerate(SAMPLE_PERSONAS, start=101):
-        emp_id = f"YB-{idx:05d}"
-        email = f"{p['name'].lower().replace(' ', '.')}@yesbank.in"
+        emp_id = f"EMP-{idx:05d}"
+        email = f"{p['name'].lower().replace(' ', '.')}@enterprise.com"
         emp = Employee(
             organization_id=org_id,
             employee_id=emp_id,
@@ -130,8 +130,8 @@ def seed_database_if_empty(db: Session):
                 fname = random.choice(indian_first_names)
                 lname = random.choice(indian_last_names)
                 name = f"{fname} {lname}"
-                email = f"{fname.lower()}.{lname.lower()}{current_idx}@yesbank.in"
-                emp_id = f"YB-{current_idx:05d}"
+                email = f"{fname.lower()}.{lname.lower()}{current_idx}@enterprise.com"
+                emp_id = f"EMP-{current_idx:05d}"
 
                 # Weighted risk generation
                 roll = random.random()
@@ -486,10 +486,36 @@ def assign_remediation_training(
     if not employees:
         raise HTTPException(status_code=404, detail="Selected employees not found.")
 
+    from app.models.training import Course, TrainingEnrollment
+
+    # Find matching course or default to first course
+    target_course = None
+    if payload.training_module:
+        clean_title = payload.training_module.split(":")[0].strip()
+        target_course = db.query(Course).filter(Course.title.ilike(f"%{clean_title}%")).first()
+    if not target_course:
+        target_course = db.query(Course).first()
+
     updated_count = 0
     for emp in employees:
         emp.trainings_assigned += 1
         emp.remediation_status = "TRAINING_IN_PROGRESS"
+        if target_course:
+            existing_enr = db.query(TrainingEnrollment).filter(
+                TrainingEnrollment.employee_id == emp.id,
+                TrainingEnrollment.course_id == target_course.id
+            ).first()
+            if not existing_enr:
+                new_enr = TrainingEnrollment(
+                    employee_id=emp.id,
+                    course_id=target_course.id,
+                    status="IN_PROGRESS",
+                    attempts=1,
+                    created_at=datetime.utcnow()
+                )
+                db.add(new_enr)
+            else:
+                existing_enr.status = "IN_PROGRESS"
         updated_count += 1
 
     db.commit()
@@ -691,7 +717,7 @@ async def upload_candidate_file(file: UploadFile = File(...), db: Session = Depe
         name = get_val(name_idx, clean_email.split("@")[0].replace(".", " ").title())
         emp_id = get_val(emp_id_idx, "")
         if not emp_id:
-            emp_id = f"YB-{random.randint(10000, 99999)}"
+            emp_id = f"EMP-{random.randint(10000, 99999)}"
         dept = get_val(dept_idx, "Retail Branch Operations")
         branch = get_val(branch_idx, "Mumbai BKC Flagship")
         region = get_val(region_idx, "West")
@@ -731,7 +757,7 @@ async def upload_candidate_file(file: UploadFile = File(...), db: Session = Depe
                 final_emp_id = f"{emp_id}-{random.randint(100, 9999)}"
                 attempts += 1
             if final_emp_id in existing_emp_ids:
-                final_emp_id = f"YB-{random.randint(100000, 999999)}"
+                final_emp_id = f"EMP-{random.randint(100000, 999999)}"
 
             new_emp = Employee(
                 organization_id=org_id,

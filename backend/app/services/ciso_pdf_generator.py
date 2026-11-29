@@ -519,7 +519,7 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
         status = emp.get("remediation_status", "PENDING_ASSIGNMENT")
         st_color = ALERT_RED if status in ["OVERDUE", "PENDING_ASSIGNMENT"] else (ALERT_AMBER if status == "TRAINING_IN_PROGRESS" else ALERT_GREEN)
         roster_rows.append([
-            Paragraph(f"<b>{emp.get('employee_id', 'YB-XXXX')}</b>", td_style),
+            Paragraph(f"<b>{emp.get('employee_id', 'EMP-XXXX')}</b>", td_style),
             Paragraph(emp.get("name", "N/A"), td_style),
             Paragraph(emp.get("department", "Retail"), td_style),
             Paragraph(f"{emp.get('branch', 'N/A')} ({emp.get('region', 'West')})", td_style),
@@ -644,7 +644,7 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
             Paragraph(
                 f"<b>CRYPTOGRAPHIC INTEGRITY DIGEST (SHA-256):</b><br/>"
                 f"<font face='Courier' size='7'>{audit_hash[:32]}-{audit_hash[32:]}</font><br/>"
-                f"<b>Ledger Sequence:</b> YBL-BAS-SEC-LEDGER-009412 &nbsp;|&nbsp; "
+                f"<b>Ledger Sequence:</b> ENT-BAS-SEC-LEDGER-009412 &nbsp;|&nbsp; "
                 f"<b>Engine:</b> RoBlockSec Enterprise v2.4.0 (Production Build)",
                 body_muted
             )

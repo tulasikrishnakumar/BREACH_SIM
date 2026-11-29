@@ -204,16 +204,16 @@ def seed_cxo_cohort_if_empty(db: Session):
         base_roles = vip_roles[tier]
         for i in range(target_count):
             current_idx += 1
-            vip_code = f"VIP-YB-{current_idx:04d}"
+            vip_code = f"VIP-ENT-{current_idx:04d}"
 
             if i < len(base_roles):
                 name, role, dept = base_roles[i]
-                email = f"{name.lower().replace(' ', '.')}@yesbank.in"
+                email = f"{name.lower().replace(' ', '.')}@enterprise.com"
             else:
                 fn = random.choice(first_names)
                 ln = random.choice(last_names)
                 name = f"{fn} {ln}"
-                email = f"{fn.lower()}.{ln.lower()}{current_idx}@yesbank.in"
+                email = f"{fn.lower()}.{ln.lower()}{current_idx}@enterprise.com"
                 role, dept = base_roles[i % len(base_roles)][1], base_roles[i % len(base_roles)][2]
 
             # High resilience baseline for VIPs, but low percentage phish-prone

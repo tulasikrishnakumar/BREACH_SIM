@@ -285,7 +285,7 @@ SEED_COURSES = [
                 "question": "An email arrives claiming to be from 'HR Payroll' asking new joiners to verify their bank account details by clicking an external link. What is the first red flag?",
                 "options": [
                     "The email contains HR contact numbers.",
-                    "The sender's domain is not @yesbank.in, and HR onboarding never requests account re-verification via external web forms.",
+                    "The sender's domain is not the official corporate domain, and HR onboarding never requests account re-verification via external web forms.",
                     "The email is polite and professional.",
                     "The email was received during business hours."
                 ],
@@ -535,7 +535,7 @@ def complete_quiz(
         if not enr.certificate_id:
             raw_hash = f"{emp.employee_id}:{course.code}:{datetime.utcnow().isoformat()}"
             v_hash = hashlib.sha256(raw_hash.encode()).hexdigest()[:8].upper()
-            enr.certificate_id = f"CERT-YB-2026-{emp.id:04d}-{course.id:02d}-{v_hash}"
+            enr.certificate_id = f"CERT-SEC-2026-{emp.id:04d}-{course.id:02d}-{v_hash}"
 
         # Update Employee record: Lower risk score, increment completed training, clear remediation
         emp.trainings_completed += 1
@@ -609,7 +609,7 @@ def sync_scorm_lms():
         "status": "ACTIVE_SYNC_ONLINE",
         "protocols": ["SCORM 1.2", "SCORM 2004 4th Edition", "xAPI (Experience API)"],
         "endpoints": [
-            "https://lms.yesbank.in/scorm/api/v2/telemetry",
+            "https://lms.enterprise.internal/scorm/api/v2/telemetry",
             "Microsoft Teams HumanFirewall Bot Gateway"
         ],
         "message": "Telemetry synchronization verified. All 38,500 active seat progress records updated with zero latency."

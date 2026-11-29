@@ -66,7 +66,7 @@ SEED_REPORTED_THREATS = [
         "spf": "SOFTFAIL", "dkim": "NONE", "dmarc": "FAIL",
         "status": "TRIAGED",
         "mttr": 4.1,
-        "iocs": ["https://office365-verify-portal.net/yesbank/sso", "103.208.220.15"]
+        "iocs": ["https://office365-verify-portal.net/auth/sso", "103.208.220.15"]
     },
     # Simulated Phishing Drills
     {
@@ -111,7 +111,7 @@ SEED_REPORTED_THREATS = [
     # Benign / False Positive
     {
         "subject": "Quarterly Internal Banking Operations Newsletter - November Edition",
-        "sender": "internal-comms@yesbank.in",
+        "sender": "internal-comms@enterprise.com",
         "ip": "115.112.80.12",
         "preview": "Welcome to the November edition of our internal newsletter highlighting branch milestones, Q3 retail targets, and employee achievements.",
         "is_sim": False,
@@ -293,7 +293,7 @@ def get_reported_threats(
             "time_to_report_mins": rep.time_to_report_mins,
             "reported_at": rep.reported_at.isoformat() if rep.reported_at else None,
             "reporter_name": emp.name if emp else "Enterprise User",
-            "reporter_code": emp.employee_id if emp else "YB-USER",
+            "reporter_code": emp.employee_id if emp else "EMP-USER",
             "branch": emp.branch if emp else "Branch Banking",
             "region": emp.region if emp else "National",
             "department": emp.department if emp else "Operations"
@@ -480,7 +480,7 @@ def download_addin_manifest():
   xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:type="MailApp">
-  <Id>b29a14c0-7f28-4b72-8f19-91048b2026yb</Id>
+  <Id>b29a14c0-7f28-4b72-8f19-91048b2026ent</Id>
   <Version>2.1.0.0</Version>
   <ProviderName>RoBlockSec &amp; HumanFirewall Alliance</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
