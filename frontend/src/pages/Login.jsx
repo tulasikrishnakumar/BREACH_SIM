@@ -15,6 +15,7 @@ export default function Login() {
   const [googleEmailInput, setGoogleEmailInput] = useState("");
   const [googleNameInput, setGoogleNameInput] = useState("");
 
+  const hasGoogleClientId = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
   const { login, loginWithGoogle, user } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
@@ -186,10 +187,11 @@ export default function Login() {
           </div>
         )}
 
-        {/* Google SSO Button */}
-        <div className="mb-5 flex flex-col items-center">
-          <div ref={googleBtnRef} className={`w-full flex justify-center ${isGoogleBtnRendered ? "block" : "hidden"}`}></div>
-          {!isGoogleBtnRendered && (
+        {/* Google SSO Button - Strictly One Button */}
+        <div className="mb-5 flex justify-center">
+          {hasGoogleClientId ? (
+            <div ref={googleBtnRef} className="w-full flex justify-center min-h-[44px]"></div>
+          ) : (
             <button
               type="button"
               onClick={handleGoogleClick}
