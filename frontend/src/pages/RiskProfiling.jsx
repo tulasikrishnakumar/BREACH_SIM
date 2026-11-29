@@ -591,27 +591,33 @@ export default function RiskProfiling() {
     fetchEmployees();
   }, [page, selectedRegion, selectedDepartment, selectedRiskLevel, repeatOnly, searchQuery]);
 
-  // Live WebSocket Breach Stream & Auto-Sync
+  // Live WebSocket Breach Stream & Auto-Sync (Self-Healing Auto-Reconnect)
   useEffect(() => {
     let ws = null;
     let isCurrent = true;
+    let reconnectTimer = null;
 
-    try {
-      ws = new WebSocket(getWsBaseUrl());
+    const connect = () => {
+      if (!isCurrent) return;
+      try {
+        ws = new WebSocket(getWsBaseUrl());
 
-      ws.onopen = () => {
-        if (isCurrent) setWsConnected(true);
-      };
+        ws.onopen = () => {
+          if (isCurrent) setWsConnected(true);
+        };
 
-      ws.onerror = () => {
-        if (isCurrent) setWsConnected(false);
-      };
+        ws.onerror = () => {
+          if (isCurrent) setWsConnected(false);
+        };
 
-      ws.onclose = () => {
-        if (isCurrent) setWsConnected(false);
-      };
+        ws.onclose = () => {
+          if (isCurrent) {
+            setWsConnected(false);
+            reconnectTimer = setTimeout(connect, 2500);
+          }
+        };
 
-      ws.onmessage = (event) => {
+        ws.onmessage = (event) => {
         if (!isCurrent) return;
         try {
           const message = JSON.parse(event.data);
@@ -741,14 +747,24 @@ export default function RiskProfiling() {
     } catch (e) {
       console.warn("WebSocket init error:", e);
     }
+  };
 
-    return () => {
-      isCurrent = false;
-      if (ws) {
+  connect();
+
+  return () => {
+    isCurrent = false;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    if (ws) {
+      ws.onopen = null;
+      ws.onerror = null;
+      ws.onclose = null;
+      ws.onmessage = null;
+      if (ws.readyState === WebSocket.OPEN) {
         try { ws.close(); } catch (_) {}
       }
-    };
-  }, []);
+    }
+  };
+}, []);
 
   // Background Auto-Poll every 5 seconds (Guarantees zero manual reloads even if WebSocket stalls)
   useEffect(() => {

@@ -3,124 +3,148 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | Relish Tech Global</title>
+    <title>Enterprise Single Sign-On | Verification Portal</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-            background-color: #ffffff;
+            background-color: #f8fafc;
             margin: 0;
             display: flex;
             flex-direction: column;
             min-height: 100vh;
         }
         .header {
-            padding: 10px 50px;
+            padding: 14px 40px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #e5e7eb;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
         }
         .logo-text {
-            font-weight: bold;
-            font-size: 20px;
-            color: #714b67;
-            letter-spacing: 1px;
+            font-weight: 800;
+            font-size: 18px;
+            color: #1e293b;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .shield-icon {
+            width: 20px;
+            height: 20px;
+            background: #2563eb;
+            border-radius: 4px;
+            display: inline-block;
         }
         .nav-links {
-            color: #4b5563;
-            font-size: 14px;
-        }
-        .contact-btn {
-            padding: 8px 15px;
-            background: #714b67;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 500;
         }
         .login-container {
             flex: 1;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 40px 0;
+            padding: 40px 20px;
         }
         .login-card {
             width: 100%;
-            max-width: 350px;
+            max-width: 380px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 32px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .portal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .portal-desc {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 24px;
         }
         .label-group {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 5px;
+            margin-bottom: 6px;
         }
         label {
-            font-size: 14px;
-            color: #111827;
-        }
-        .sub-link {
-            font-size: 12px;
-            color: #6b7280;
-            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
         }
         input {
             width: 100%;
-            padding: 10px;
-            margin-bottom: 20px;
-            border: 1px solid #d1d5db;
-            border-radius: 4px;
+            padding: 10px 12px;
+            margin-bottom: 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
             box-sizing: border-box;
             font-size: 14px;
+            color: #0f172a;
         }
         input:focus {
             outline: none;
-            border-color: #714b67;
-            box-shadow: 0 0 0 1px #714b67;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
         }
         .btn-login {
             width: 100%;
-            padding: 10px;
-            background-color: #714b67;
+            padding: 11px;
+            background-color: #2563eb;
             color: white;
             border: none;
-            border-radius: 4px;
-            font-size: 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
-            margin-bottom: 15px;
+            margin-top: 6px;
+            transition: background-color 0.15s ease;
+        }
+        .btn-login:hover {
+            background-color: #1d4ed8;
         }
         .footer-text {
             text-align: center;
-            font-size: 13px;
-            color: #6b7280;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 20px;
         }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <div class="logo-text">RELISH</div>
-        <div class="nav-links">Home &nbsp;&nbsp; Shop &nbsp;&nbsp; Contact us</div>
-        <button class="contact-btn">Contact Us</button>
+        <div class="logo-text">
+            <span class="shield-icon"></span>
+            ENTERPRISE SINGLE SIGN-ON
+        </div>
+        <div class="nav-links">Identity &amp; Access Gateway</div>
     </div>
 
     <div class="login-container">
         <div class="login-card">
+            <div class="portal-title">Sign in to your account</div>
+            <div class="portal-desc">Enter your organizational credentials to continue</div>
             <form id="loginForm">
                 <div class="label-group">
-                    <label for="email">Email</label>
-                    <a href="#" class="sub-link">Choose a user</a>
+                    <label for="email">Work Email</label>
                 </div>
-                <input type="email" id="email" required placeholder="Email">
+                <input type="email" id="email" required placeholder="name@enterprise.com">
 
                 <div class="label-group">
                     <label for="password">Password</label>
-                    <a href="#" class="sub-link">Reset Password</a>
                 </div>
-                <input type="password" id="password" required placeholder="Password">
+                <input type="password" id="password" required placeholder="Enter password">
 
-                <button type="submit" class="btn-login">Log in</button>
-                <div class="footer-text">Don't have an account?</div>
+                <button type="submit" class="btn-login">Verify Identity</button>
+                <div class="footer-text">Protected by Enterprise Identity Governance</div>
             </form>
         </div>
     </div>

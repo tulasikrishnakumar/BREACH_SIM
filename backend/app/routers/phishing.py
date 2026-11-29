@@ -82,7 +82,7 @@ def sync_employee_phishing_event(db: Session, email: str, event_type: str, org_i
             emp_id_num = random.randint(10000, 99999)
             emp = Employee(
                 organization_id=org_id or 1,
-                employee_id=f"YB-{emp_id_num}",
+                employee_id=f"EMP-{emp_id_num}",
                 name=name_parts,
                 email=clean_email,
                 department="Retail Branch Operations",
@@ -231,19 +231,26 @@ async def background_dispatch_worker(campaign_id: int, org_id: int):
 
                 camp.dispatched_targets = (camp.dispatched_targets or 0) + 1
 
-                # Live per-target telemetry broadcast
-                await manager.broadcast({
-                    "type": "sent",
-                    "email": email,
-                    "tracking_id": tracking_id,
-                    "link": click_link,
-                    "dispatch_progress": {
-                        "sent": camp.dispatched_targets,
-                        "total": total_campaign_targets,
-                        "percent": round((camp.dispatched_targets / max(total_campaign_targets, 1)) * 100, 1),
-                        "mode": mode
-                    }
-                })
+                # Live per-target telemetry broadcast (optimized for high-scale 35k targets)
+                should_broadcast = (
+                    total_campaign_targets <= 100 or
+                    camp.dispatched_targets <= 3 or
+                    camp.dispatched_targets % batch_size == 0 or
+                    camp.dispatched_targets >= total_campaign_targets
+                )
+                if should_broadcast:
+                    await manager.broadcast({
+                        "type": "sent",
+                        "email": email,
+                        "tracking_id": tracking_id,
+                        "link": click_link,
+                        "dispatch_progress": {
+                            "sent": camp.dispatched_targets,
+                            "total": total_campaign_targets,
+                            "percent": round((camp.dispatched_targets / max(total_campaign_targets, 1)) * 100, 1),
+                            "mode": mode
+                        }
+                    })
 
             db.commit()
             if delay_seconds > 0 and (i + batch_size) < total_pending:
@@ -706,27 +713,29 @@ async def login_portal(cid: int, tid: str, email: str):
     <html lang="en">
     <head>
         <meta charset="UTF-8">
-        <title>Login | Relish Tech Global</title>
+        <title>Enterprise Single Sign-On | Verification Portal</title>
         <style>
-            body {{ font-family: sans-serif; background-color: #ffffff; margin: 0; display: flex; flex-direction: column; min-height: 100vh; }}
-            .header {{ padding: 10px 50px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; }}
-            .logo-text {{ font-weight: bold; font-size: 20px; color: #714b67; letter-spacing: 2px; }}
-            .login-container {{ flex: 1; display: flex; justify-content: center; align-items: center; padding: 40px 0; }}
-            .login-card {{ width: 100%; max-width: 350px; }}
-            input {{ width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #d1d5db; border-radius: 4px; box-sizing: border-box; }}
-            .btn-login {{ width: 100%; padding: 12px; background-color: #714b67; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }}
+            body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: #f8fafc; margin: 0; display: flex; flex-direction: column; min-height: 100vh; }}
+            .header {{ padding: 14px 40px; display: flex; justify-content: space-between; align-items: center; background: #ffffff; border-bottom: 1px solid #e2e8f0; }}
+            .logo-text {{ font-weight: 800; font-size: 18px; color: #1e293b; letter-spacing: 0.5px; }}
+            .login-container {{ flex: 1; display: flex; justify-content: center; align-items: center; padding: 40px 20px; }}
+            .login-card {{ width: 100%; max-width: 380px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 32px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }}
+            input {{ width: 100%; padding: 10px 12px; margin-bottom: 18px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 14px; color: #0f172a; }}
+            .btn-login {{ width: 100%; padding: 11px; background-color: #2563eb; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }}
+            .btn-login:hover {{ background-color: #1d4ed8; }}
         </style>
     </head>
     <body>
-        <div class="header"><div class="logo-text">RELISH</div></div>
+        <div class="header"><div class="logo-text">ENTERPRISE SINGLE SIGN-ON</div></div>
         <div class="login-container">
             <div class="login-card">
+                <h3 style="margin-top:0; color:#0f172a;">Sign in to your account</h3>
                 <form id="pForm">
-                    <label style="font-size:14px; color:#111827;">Email</label>
+                    <label style="font-size:13px; font-weight:600; color:#334155;">Work Email</label>
                     <input type="email" id="u" value="{email}" required />
-                    <label style="font-size:14px; color:#111827;">Password</label>
-                    <input type="password" id="p" placeholder="Password" required autofocus />
-                    <button type="submit" class="btn-login">Log in</button>
+                    <label style="font-size:13px; font-weight:600; color:#334155;">Password</label>
+                    <input type="password" id="p" placeholder="Enter password" required autofocus />
+                    <button type="submit" class="btn-login">Verify Identity</button>
                 </form>
             </div>
         </div>
@@ -743,9 +752,9 @@ async def login_portal(cid: int, tid: str, email: str):
                         headers: {{ 'Content-Type': 'application/json' }},
                         body: JSON.stringify(payload)
                     }});
-                    window.location.href = "https://odoo.relishtechglobal.com/web/login";
+                    window.location.href = "/phishing-site/awareness.html";
                 }} catch (err) {{
-                    window.location.href = "https://odoo.relishtechglobal.com/web/login";
+                    window.location.href = "/phishing-site/awareness.html";
                 }}
             }});
         </script>

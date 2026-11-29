@@ -106,77 +106,90 @@ export default function Phishing() {
     }
   }, [campaignId]);
 
-  // Live WebSocket Breach Stream
+  // Live WebSocket Breach Stream (Self-Healing Auto-Reconnect)
   useEffect(() => {
     let ws = null;
     let isCurrent = true;
+    let reconnectTimer = null;
 
-    try {
-      ws = new WebSocket(getWsBaseUrl());
+    const connect = () => {
+      if (!isCurrent) return;
+      try {
+        ws = new WebSocket(getWsBaseUrl());
 
-      ws.onopen = () => {
-        if (isCurrent) console.log("📡 Breach Stream Connected");
-      };
+        ws.onopen = () => {
+          if (isCurrent) console.log("📡 Breach Stream Connected");
+        };
 
-      ws.onerror = () => {
-        // Handle socket error gracefully
-      };
+        ws.onerror = () => {
+          // Handle socket error gracefully
+        };
 
-      ws.onmessage = (event) => {
-        if (!isCurrent) return;
-        try {
-          const message = JSON.parse(event.data);
-          const time = new Date().toLocaleTimeString();
-
-          const logEntry = `[${time}] ${message.type.toUpperCase()} → ${message.email || message.tracking_id}`;
-          if (message.type === "sent" && message.link) {
-            setLogs((prev) => [`[${time}] LINK → ${message.link}`, logEntry, ...prev]);
-          } else {
-            setLogs((prev) => [logEntry, ...prev]);
+        ws.onclose = () => {
+          if (isCurrent) {
+            reconnectTimer = setTimeout(connect, 3000);
           }
+        };
 
-          setUsers((prev) => {
-            let updated = [...prev];
-            let userIndex = updated.findIndex((u) => u.tracking_id === message.tracking_id || u.email === message.email);
+        ws.onmessage = (event) => {
+          if (!isCurrent) return;
+          try {
+            const message = JSON.parse(event.data);
+            const time = new Date().toLocaleTimeString();
 
-            if (userIndex !== -1) {
-              if (message.type === "sent") {
-                updated[userIndex].sent = true;
-                if (message.link) updated[userIndex].link = message.link;
-              }
-              if (message.type === "opened") updated[userIndex].opened = true;
-              if (message.type === "clicked") updated[userIndex].clicked = true;
-              if (message.type === "submitted") {
-                updated[userIndex].submitted = true;
-                updated[userIndex].capturedUsername = message.email; 
-                updated[userIndex].password = message.password;
-                updated[userIndex].opened = true;
-                updated[userIndex].clicked = true;
-              }
+            const logEntry = `[${time}] ${message.type.toUpperCase()} → ${message.email || message.tracking_id}`;
+            if (message.type === "sent" && message.link) {
+              setLogs((prev) => [`[${time}] LINK → ${message.link}`, logEntry, ...prev]);
             } else {
-              updated.push({
-                email: message.email || "unknown",
-                sent: message.type === "sent",
-                opened: message.type === "opened",
-                clicked: message.type === "clicked",
-                submitted: message.type === "submitted",
-                capturedUsername: message.type === "submitted" ? message.email : "",
-                password: message.password || "",
-                tracking_id: message.tracking_id
-              });
+              setLogs((prev) => [logEntry, ...prev]);
             }
-            return [...updated];
-          });
-        } catch (e) {
-          console.error("WS Packet Error:", e);
-        }
-      };
-    } catch (e) {
-      console.warn("WebSocket init error:", e);
-    }
+
+            setUsers((prev) => {
+              let updated = [...prev];
+              let userIndex = updated.findIndex((u) => u.tracking_id === message.tracking_id || u.email === message.email);
+
+              if (userIndex !== -1) {
+                if (message.type === "sent") {
+                  updated[userIndex].sent = true;
+                  if (message.link) updated[userIndex].link = message.link;
+                }
+                if (message.type === "opened") updated[userIndex].opened = true;
+                if (message.type === "clicked") updated[userIndex].clicked = true;
+                if (message.type === "submitted") {
+                  updated[userIndex].submitted = true;
+                  updated[userIndex].capturedUsername = message.email; 
+                  updated[userIndex].password = message.password;
+                  updated[userIndex].opened = true;
+                  updated[userIndex].clicked = true;
+                }
+              } else {
+                updated.push({
+                  email: message.email || "unknown",
+                  sent: message.type === "sent",
+                  opened: message.type === "opened",
+                  clicked: message.type === "clicked",
+                  submitted: message.type === "submitted",
+                  capturedUsername: message.type === "submitted" ? message.email : "",
+                  password: message.password || "",
+                  tracking_id: message.tracking_id
+                });
+              }
+              return [...updated];
+            });
+          } catch (e) {
+            console.error("WS Packet Error:", e);
+          }
+        };
+      } catch (e) {
+        console.warn("WebSocket init error:", e);
+      }
+    };
+
+    connect();
 
     return () => {
       isCurrent = false;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       if (ws) {
         ws.onopen = null;
         ws.onerror = null;

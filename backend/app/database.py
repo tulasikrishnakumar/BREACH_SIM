@@ -15,7 +15,7 @@ engine_kwargs = {
 }
 
 if DATABASE_URL.startswith("sqlite"):
-    engine_kwargs["connect_args"] = {"check_same_thread": False}
+    engine_kwargs["connect_args"] = {"check_same_thread": False, "timeout": 30.0}
 
 engine = create_engine(DATABASE_URL, **engine_kwargs)
 
@@ -27,6 +27,14 @@ Base = declarative_base()
 def init_db():
     # Import models here so SQLAlchemy registers all tables before create_all.
     from app.models import campaign, credential, event, user, organization, risk_profile, training, reporter, remediator, cxo_cohort, ciso_review  # noqa: F401
+
+    if DATABASE_URL.startswith("sqlite"):
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("PRAGMA journal_mode=WAL;"))
+                conn.execute(text("PRAGMA synchronous=NORMAL;"))
+        except Exception as e:
+            print(f"[-] SQLite WAL mode configuration: {e}")
 
     Base.metadata.create_all(bind=engine)
 
