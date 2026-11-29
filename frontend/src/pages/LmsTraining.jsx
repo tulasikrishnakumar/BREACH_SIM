@@ -146,6 +146,27 @@ export default function LmsTraining() {
       setLoading(true);
       await Promise.all([fetchStats(), fetchCourses(), fetchEnrollments(), fetchSampleEmployees()]);
       setLoading(false);
+
+      // Check URL query parameters for direct email link landing
+      const searchParams = new URLSearchParams(window.location.search);
+      const empIdParam = searchParams.get("employee_id");
+      const courseIdParam = searchParams.get("course_id");
+
+      if (empIdParam) {
+        setSelectedEmployeeId(Number(empIdParam));
+      }
+      if (courseIdParam) {
+        try {
+          const cRes = await API.get("/training/courses");
+          const cList = cRes.data?.courses || [];
+          const found = cList.find((c) => String(c.id) === String(courseIdParam));
+          if (found) {
+            setActiveCourseModal(found);
+            setUserAnswers({});
+            setQuizResult(null);
+          }
+        } catch (_) {}
+      }
     };
     init();
   }, []);
@@ -424,9 +445,9 @@ export default function LmsTraining() {
             </span>
           </div>
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
-            <span>Projected Bank-Wide:</span>
-            <span className="text-slate-200 font-semibold">
-              ~{stats?.projected_bankwide_certified?.toLocaleString() || "0"} certified
+            <span>Audit Status:</span>
+            <span className="text-emerald-400 font-semibold">
+              {stats?.certificates_issued_sample > 0 ? "Verified Compliance" : "Pending Completions"}
             </span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
@@ -785,24 +806,30 @@ export default function LmsTraining() {
               </button>
             </div>
 
-            {/* Employee Selector (Allows testing on behalf of any banking staff member) */}
+            {/* Enrolled Learner Profile Banner & Selector */}
             <div className="mb-6 p-4 rounded-xl bg-slate-900/80 border border-slate-800">
-              <label className="block text-xs font-mono text-slate-300 font-bold uppercase tracking-wider mb-2">
-                Simulate Learner Profile (Enterprise Active Staff):
+              <label className="block text-xs font-mono text-cyan-300 font-bold uppercase tracking-wider mb-2">
+                Enrolled Learner Profile:
               </label>
-              <select
-                value={selectedEmployeeId || ""}
-                onChange={(e) => setSelectedEmployeeId(Number(e.target.value))}
-                className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:border-cyan-500 focus:outline-none cursor-pointer"
-              >
-                {sampleEmployees.map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.name} ({emp.employee_id}) — {emp.branch} [{emp.role} | Risk: {emp.risk_score}]
-                  </option>
-                ))}
-              </select>
+              {sampleEmployees.length > 0 ? (
+                <select
+                  value={selectedEmployeeId || ""}
+                  onChange={(e) => setSelectedEmployeeId(Number(e.target.value))}
+                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 font-mono focus:border-cyan-500 focus:outline-none cursor-pointer"
+                >
+                  {sampleEmployees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name} ({emp.employee_id}) — {emp.email} [{emp.department} | Risk Score: {emp.risk_score}]
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="text-xs font-mono text-slate-400 py-1">
+                  No active employees enrolled. Please select and enroll an employee from the Risk Profiling dashboard.
+                </div>
+              )}
               <p className="text-[11px] text-slate-400 font-mono mt-1.5">
-                Note: Passing this assessment (&ge;80%) will immediately clear remediation status and reduce this employee's risk score by 20 points.
+                Passing this assessment (&ge;80%) will immediately clear remediation status, issue an audit certificate, and reduce this employee's risk score.
               </p>
             </div>
 

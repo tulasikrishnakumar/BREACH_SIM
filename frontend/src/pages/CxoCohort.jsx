@@ -315,13 +315,13 @@ export default function CxoCohort() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">
-                  Executive Cohort (500 VIPs)
+                  Executive Cohort ({stats?.total_vips || 0} VIPs)
                 </h1>
                 <span className="px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase bg-purple-500/20 text-purple-300 border border-purple-500/40 rounded-full">
                   VIP TARGETS
                 </span>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded-full">
-                  500 SEATS
+                  {stats?.total_vips || 0} SEATS
                 </span>
               </div>
               <p className="text-xs text-slate-400">

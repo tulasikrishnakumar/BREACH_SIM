@@ -2,9 +2,10 @@ import random
 import io
 import csv
 import re
+import os
 from datetime import datetime, timedelta
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, Body, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, Body, UploadFile, File, BackgroundTasks
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, case
@@ -473,11 +474,12 @@ def get_employees(
 @router.post("/assign-remediation")
 def assign_remediation_training(
     payload: RemediationRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     """
-    Enrolls flagged repeat clickers / vulnerable employees into mandatory HumanFirewall remediation courses.
-    Direct integration point with Block 2 (LMS & Training).
+    Enrolls flagged repeat clickers / vulnerable employees into mandatory LMS remediation courses.
+    Directly dispatches secure course access links to each employee's email address.
     """
     if not payload.employee_ids:
         raise HTTPException(status_code=400, detail="No employee IDs provided.")
@@ -487,6 +489,7 @@ def assign_remediation_training(
         raise HTTPException(status_code=404, detail="Selected employees not found.")
 
     from app.models.training import Course, TrainingEnrollment
+    from app.services.email_service import template_lms_enrollment, send_email_async
 
     # Find matching course or default to first course
     target_course = None
@@ -496,7 +499,12 @@ def assign_remediation_training(
     if not target_course:
         target_course = db.query(Course).first()
 
+    frontend_url = os.getenv("FRONTEND_URL", os.getenv("PUBLIC_FRONTEND_URL", "http://localhost:5173")).rstrip("/")
+
     updated_count = 0
+    sample_direct_link = ""
+    recipient_emails = []
+
     for emp in employees:
         emp.trainings_assigned += 1
         emp.remediation_status = "TRAINING_IN_PROGRESS"
@@ -516,6 +524,30 @@ def assign_remediation_training(
                 db.add(new_enr)
             else:
                 existing_enr.status = "IN_PROGRESS"
+
+            # Construct personalized direct LMS access link
+            direct_course_link = f"{frontend_url}/training?employee_id={emp.id}&course_id={target_course.id}"
+            if not sample_direct_link:
+                sample_direct_link = direct_course_link
+
+            # Generate HTML email notification
+            email_html = template_lms_enrollment(
+                name=emp.name,
+                course_title=target_course.title,
+                course_code=target_course.code,
+                duration_mins=target_course.duration_mins,
+                course_link=direct_course_link
+            )
+
+            # Schedule real-time email delivery via SMTP in background
+            background_tasks.add_task(
+                send_email_async,
+                emp.email,
+                f"Action Required: Security Training Assignment - {target_course.title}",
+                email_html
+            )
+            recipient_emails.append(emp.email)
+
         updated_count += 1
 
     db.commit()
@@ -523,8 +555,11 @@ def assign_remediation_training(
     return {
         "success": True,
         "assigned_count": updated_count,
-        "module": payload.training_module,
-        "message": f"Successfully enrolled {updated_count} employees into mandatory training module: '{payload.training_module}'. Audit log synchronized with HumanFirewall LMS."
+        "course_id": target_course.id if target_course else None,
+        "course_title": target_course.title if target_course else payload.training_module,
+        "direct_link": sample_direct_link,
+        "recipients": recipient_emails,
+        "message": f"Successfully enrolled {updated_count} employee(s) into '{target_course.title if target_course else payload.training_module}'. Direct training links sent to their email addresses."
     }
 
 

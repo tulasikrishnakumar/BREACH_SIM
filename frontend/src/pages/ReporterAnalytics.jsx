@@ -61,8 +61,8 @@ export default function ReporterAnalytics() {
   // Sample Inbox for Outlook Simulator
   const SIMULATOR_EMAILS = [
     {
-      subject: "URGENT: Outstanding Vendor Invoice #INV-98412 - Immediate Settlement Required",
-      sender: "billing-dept@tata-consulting-invoices.com",
+      subject: "URGENT: Outstanding Vendor Invoice - Immediate Settlement Required",
+      sender: "billing-dept@external-vendor-portal.com",
       ip: "185.220.101.44",
       date: "Today, 10:14 AM",
       body: "Dear Accounts Team,\n\nPlease find attached the revised invoice for consulting services rendered in Q3. Bank account details have been updated to our new escrow facility.\n\nKindly acknowledge and process immediately to prevent credit score penalties.",
@@ -431,9 +431,9 @@ export default function ReporterAnalytics() {
             <span className="text-3xl font-black text-slate-100 font-sans tracking-tight">
               {stats?.total_reports_sample ?? 0}
             </span>
-            <span className="text-xs text-slate-400 font-mono">sample</span>
+            <span className="text-xs text-slate-400 font-mono">reports</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
-              ~{stats?.projected_bank_reports?.toLocaleString() || "0"} PROJ.
+              INCIDENT RESPONSE
             </span>
           </div>
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">

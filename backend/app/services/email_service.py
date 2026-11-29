@@ -78,11 +78,68 @@ def template_suspension(name, link):
     </html>
     """
 
+def template_lms_enrollment(name, course_title, course_code, duration_mins, course_link):
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #0b0f19; color: #e2e8f0; margin: 0; padding: 20px; }}
+        .card {{ max-width: 580px; margin: 20px auto; background: #121826; border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }}
+        .header {{ background: linear-gradient(135deg, #0284c7, #2563eb); padding: 24px 30px; text-align: left; }}
+        .header h1 {{ color: #ffffff; font-size: 20px; margin: 0 0 6px 0; font-weight: 700; letter-spacing: 0.5px; }}
+        .header p {{ color: #bae6fd; font-size: 13px; margin: 0; }}
+        .content {{ padding: 30px; line-height: 1.6; font-size: 14px; color: #cbd5e1; }}
+        .badge {{ display: inline-block; background: #0369a1; color: #ffffff; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-bottom: 15px; }}
+        .course-box {{ background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 18px 20px; margin: 20px 0; }}
+        .course-title {{ font-size: 16px; font-weight: 700; color: #38bdf8; margin: 0 0 8px 0; }}
+        .course-meta {{ font-size: 12px; color: #94a3b8; }}
+        .btn-container {{ text-align: center; margin: 30px 0 20px 0; }}
+        .btn {{ display: inline-block; background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #ffffff !important; text-decoration: none; font-weight: 700; font-size: 14px; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4); text-transform: uppercase; letter-spacing: 0.5px; }}
+        .footer {{ background: #0a0f1d; padding: 18px 30px; font-size: 11px; color: #64748b; text-align: center; border-top: 1px solid #1e293b; }}
+      </style>
+    </head>
+    <body>
+      <div class="card">
+        <div class="header">
+          <h1>Security Awareness Training Enrollment</h1>
+          <p>Corporate Cyber Defense & Compliance Academy</p>
+        </div>
+        <div class="content">
+          <div class="badge">Mandatory Training Assignment</div>
+          <p>Hello <strong>{name}</strong>,</p>
+          <p>You have been enrolled into a security awareness training module to reinforce email security and incident defense standards.</p>
+          
+          <div class="course-box">
+            <div class="course-title">{course_title}</div>
+            <div class="course-meta">Code: {course_code} &bull; Duration: {duration_mins} Minutes &bull; Passing Score: 80% &bull; Certificate: SHA-256 Audit Seal</div>
+          </div>
+
+          <p>Please launch the course and complete the brief quiz assessment to satisfy your training requirement.</p>
+
+          <div class="btn-container">
+            <a href="{course_link}" class="btn" target="_blank">Start Course &amp; Assessment &rarr;</a>
+          </div>
+
+          <p style="font-size: 12px; color: #94a3b8; margin-top: 25px;">
+            Direct link: <a href="{course_link}" style="color: #38bdf8; word-break: break-all;">{course_link}</a>
+          </p>
+        </div>
+        <div class="footer">
+          Enterprise Security Operations &bull; In accordance with Enterprise Cyber Security Guidelines
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+
 def get_template(template_id, name, link):
     return {
         "security": template_security,
         "reset": template_reset,
         "suspension": template_suspension,
+        "lms_enrollment": template_lms_enrollment,
     }.get(template_id, template_security)(name, link)
 
 # ---------- SEND (sync + async wrapper) ----------
@@ -97,9 +154,9 @@ def _log_mock_link(to_email, subject, html_content):
     else:
         print("    No links found in HTML content.")
 
-def send_email(to_email, subject, html_content):
+def send_email(to_email, subject, html_content, sender_title="Enterprise Security Gateway"):
     msg = MIMEMultipart()
-    msg["From"] = formataddr(("RoblockSec Security Alert", EMAIL or "security@simulation.local"))
+    msg["From"] = formataddr((sender_title, EMAIL or "security@enterprise.local"))
     msg["To"] = to_email
     msg["Subject"] = subject
     msg.attach(MIMEText(html_content, "html"))

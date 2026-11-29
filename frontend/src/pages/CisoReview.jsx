@@ -231,7 +231,7 @@ export default function CisoReview() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-white tracking-tight">
-              {stats?.overall_resilience_score || 87.2}
+              {stats?.overall_resilience_score ? stats.overall_resilience_score : (stats?.compliance_score || 0)}
             </span>
             <span className="text-xs text-indigo-400 font-medium">/ 100 Grade A+</span>
           </div>

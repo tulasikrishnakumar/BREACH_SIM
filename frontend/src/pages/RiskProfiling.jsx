@@ -109,9 +109,9 @@ export default function RiskProfiling() {
   });
   const [targetEmailsText, setTargetEmailsText] = useState(() => {
     try {
-      return localStorage.getItem("risk_target_emails") || "krishnatulasi.645@gmail.com";
+      return localStorage.getItem("risk_target_emails") || "";
     } catch (_) {
-      return "krishnatulasi.645@gmail.com";
+      return "";
     }
   });
   const [isSending, setIsSending] = useState(false);
@@ -831,29 +831,47 @@ export default function RiskProfiling() {
   const handleSelectCohort = (type) => {
     if (type === "repeat_clickers") {
       const targets = employees.filter((e) => e.is_repeat_clicker).map((e) => e.email);
-      const emailList = targets.length > 0 ? targets.join(", ") : "krishnatulasi.645@gmail.com";
-      setTargetEmailsText(emailList);
-      showToast({
-        type: "info",
-        message: `Loaded ${targets.length || 1} quarantined repeat clickers into target roster.`
-      });
+      if (targets.length > 0) {
+        setTargetEmailsText(targets.join(", "));
+        showToast({
+          type: "info",
+          message: `Loaded ${targets.length} quarantined repeat clickers into target roster.`
+        });
+      } else {
+        showToast({
+          type: "warning",
+          message: "No quarantined repeat clickers currently flagged."
+        });
+      }
     } else if (type === "high_risk") {
       const targets = employees.filter((e) => e.risk_score >= 60).map((e) => e.email);
-      const emailList = targets.length > 0 ? targets.join(", ") : "krishnatulasi.645@gmail.com";
-      setTargetEmailsText(emailList);
-      showToast({
-        type: "info",
-        message: `Loaded ${targets.length || 1} high-risk tier employees into target roster.`
-      });
+      if (targets.length > 0) {
+        setTargetEmailsText(targets.join(", "));
+        showToast({
+          type: "info",
+          message: `Loaded ${targets.length} high-risk tier employees into target roster.`
+        });
+      } else {
+        showToast({
+          type: "warning",
+          message: "No high-risk employees currently flagged."
+        });
+      }
     } else if (type === "treasury") {
-      const targets = employees.filter((e) => e.department.toLowerCase().includes("treasury")).map((e) => e.email);
-      const emailList = targets.length > 0 ? targets.join(", ") : "krishnatulasi.645@gmail.com";
-      setTargetEmailsText(emailList);
-      handleTemplateChange("reset");
-      showToast({
-        type: "info",
-        message: `Loaded ${targets.length || 1} Treasury & Forex operations staff.`
-      });
+      const targets = employees.filter((e) => (e.department || "").toLowerCase().includes("treasury")).map((e) => e.email);
+      if (targets.length > 0) {
+        setTargetEmailsText(targets.join(", "));
+        handleTemplateChange("reset");
+        showToast({
+          type: "info",
+          message: `Loaded ${targets.length} Treasury & Forex operations staff.`
+        });
+      } else {
+        showToast({
+          type: "warning",
+          message: "No Treasury & Forex staff currently found in employee directory."
+        });
+      }
     }
   };
 
@@ -1050,27 +1068,27 @@ export default function RiskProfiling() {
   // Single Assign Remediation
   const handleAssignSingle = (emp) => {
     showConfirm({
-      title: "MANDATORY REMEDIAL ENROLLMENT",
-      message: `Enroll ${emp.name} (${emp.employee_id} - ${emp.branch}) into mandatory course: 'HumanFirewall Core: Phishing Defense & Security Awareness'?\n\nThis will trigger SCORM LMS enrollment and update CISO audit compliance logs.`,
+      title: "ENROLL IN LMS & SEND TRAINING LINK",
+      message: `Enroll ${emp.name} (${emp.employee_id}) into mandatory training: 'Credential Harvesting & Malicious Link Detection'?\n\nA direct, personalized training link will be dispatched immediately to their email address: ${emp.email}.`,
       variant: "warning",
-      confirmText: "Enroll in LMS",
+      confirmText: "Enroll & Email Training Link",
       cancelText: "Cancel",
       onConfirm: async () => {
         try {
           const res = await API.post("/risk-profile/assign-remediation", {
             employee_ids: [emp.id],
-            training_module: "HumanFirewall Core: Phishing Defense & Security Awareness"
+            training_module: "Credential Harvesting & Malicious Link Detection"
           });
           if (res.data && res.data.success) {
             showToast({
               type: "success",
-              message: `Remedial training assigned to ${emp.name}. Status: In Progress.`
+              message: `Enrollment active! Direct training link emailed to ${emp.email}.`
             });
             // Update local state immediately
             setEmployees((prev) =>
               prev.map((e) =>
                 e.id === emp.id
-                  ? { ...e, remediation_status: "TRAINING_IN_PROGRESS", trainings_assigned: e.trainings_assigned + 1 }
+                  ? { ...e, remediation_status: "TRAINING_IN_PROGRESS", trainings_assigned: (e.trainings_assigned || 0) + 1 }
                   : e
               )
             );
@@ -1091,22 +1109,22 @@ export default function RiskProfiling() {
     if (selectedIds.length === 0) return;
 
     showConfirm({
-      title: "BULK REMEDIAL DISPATCH",
-      message: `Dispatch mandatory HumanFirewall remediation courses to ${selectedIds.length} flagged employees?\n\nThis will push LMS enrollment notifications and tag employees as 'TRAINING_IN_PROGRESS'.`,
+      title: "BULK LMS ENROLLMENT & DISPATCH",
+      message: `Dispatch mandatory security remediation training to ${selectedIds.length} flagged employees?\n\nDirect training access links will be emailed directly to each employee's inbox.`,
       variant: "danger",
-      confirmText: `Enroll ${selectedIds.length} Employees`,
+      confirmText: `Enroll & Email ${selectedIds.length} Staff`,
       cancelText: "Cancel",
       onConfirm: async () => {
         try {
           setIsAssigning(true);
           const res = await API.post("/risk-profile/assign-remediation", {
             employee_ids: selectedIds,
-            training_module: "HumanFirewall Core: Phishing Defense & Security Awareness"
+            training_module: "Credential Harvesting & Malicious Link Detection"
           });
           if (res.data && res.data.success) {
             showToast({
               type: "success",
-              message: res.data.message
+              message: res.data.message || `Successfully enrolled ${selectedIds.length} employees and emailed training links.`
             });
             setSelectedIds([]);
             fetchEmployees();
@@ -1115,6 +1133,14 @@ export default function RiskProfiling() {
         } catch (err) {
           showToast({
             type: "error",
+            message: "Failed to process bulk remediation enrollment."
+          });
+        } finally {
+          setIsAssigning(false);
+        }
+      }
+    });
+  };
             message: "Failed to process bulk remediation enrollment."
           });
         } finally {
@@ -1716,7 +1742,7 @@ export default function RiskProfiling() {
                   <div className="flex justify-between">
                     <span>Repeat Clickers:</span>
                     <span className="text-rose-400 font-semibold">
-                      {reg.repeat_clickers_sample} ({reg.projected_repeat_clickers?.toLocaleString()} proj.)
+                      {reg.repeat_clickers_sample || 0}
                     </span>
                   </div>
                   <div className="flex justify-between pt-1 border-t border-slate-800/40">
@@ -2376,7 +2402,7 @@ export default function RiskProfiling() {
                         <span>Repeat Clickers</span>
                       </div>
                       <div className="text-[10px] text-slate-400 mt-0.5">
-                        Quarantine list ({summary?.repeat_clickers_quarantine ?? 30} staff)
+                        Quarantine list ({summary?.repeat_clickers_quarantine || 0} staff)
                       </div>
                     </button>
 
@@ -2404,7 +2430,7 @@ export default function RiskProfiling() {
                         <span>Critical Risk Tiers</span>
                       </div>
                       <div className="text-[10px] text-slate-400 mt-0.5">
-                        Score &gt; 60 ({summary?.high_risk_headcount ?? 18} staff)
+                        Score &gt; 60 ({summary?.high_risk_headcount || 0} staff)
                       </div>
                     </button>
                   </div>
@@ -2416,20 +2442,13 @@ export default function RiskProfiling() {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
                     <span>Enter target email addresses (comma, space, or newline separated):</span>
-                    <button
-                      type="button"
-                      onClick={() => setTargetEmailsText("krishnatulasi.645@gmail.com")}
-                      className="text-cyan-400 hover:underline cursor-pointer"
-                    >
-                      Set Tester Email
-                    </button>
                   </div>
                   <textarea
                     rows={2}
                     value={targetEmailsText}
                     onChange={(e) => setTargetEmailsText(e.target.value)}
                     className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-                    placeholder="e.g. krishnatulasi.645@gmail.com, employee@enterprise.com"
+                    placeholder="e.g. user@enterprise.com, employee@company.com"
                   />
                 </div>
               )}
