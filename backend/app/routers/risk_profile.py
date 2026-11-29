@@ -76,10 +76,8 @@ SAMPLE_PERSONAS = [
 
 
 def seed_database_if_empty(db: Session):
-    """Populates realistic YES BANK 35k-scale representative employee profiles if empty."""
-    count = db.query(Employee).count()
-    if count >= 20:
-        return
+    """No-op: Test data seeding disabled to maintain pure real-time data."""
+    return
 
     # First get or find organization ID
     org = db.query(Organization).first()
@@ -211,7 +209,7 @@ def get_risk_summary(force_refresh: bool = False, db: Session = Depends(get_db))
         cached["cache_hit"] = True
         return cached
 
-    seed_database_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     # 1. Total & Bank-wide metrics (1 SQL aggregation query)
     overall = db.query(
@@ -225,15 +223,13 @@ def get_risk_summary(force_refresh: bool = False, db: Session = Depends(get_db))
     ).first()
 
     sample_count = overall.total or 0
-    avg_score_db = float(overall.avg_score or 34.2)
-    tot_sent = int(overall.tot_sent or 1)
+    avg_score_db = float(overall.avg_score or 0.0) if sample_count > 0 else 0.0
+    tot_sent = int(overall.tot_sent or 0)
     tot_clicked = int(overall.tot_clicked or 0)
     tot_submitted = int(overall.tot_submitted or 0)
     tot_reported = int(overall.tot_reported or 0)
     repeat_clickers_db = int(overall.repeat_clickers or 0)
-
-    enterprise_scale_ratio = 38500 / max(sample_count, 1)
-    projected_repeat_clickers = int(repeat_clickers_db * enterprise_scale_ratio)
+    projected_repeat_clickers = repeat_clickers_db
 
     # 2. Regional Breakdown (1 SQL aggregation query with GROUP BY)
     region_rows = db.query(
@@ -268,47 +264,40 @@ def get_risk_summary(force_refresh: bool = False, db: Session = Depends(get_db))
             regional_top_branches[reg] = {"branch": b.branch, "score": b_risk}
 
     regions_order = ["West", "North", "South", "East"]
-    region_headcounts = {
-        "West": 14200,
-        "North": 11500,
-        "South": 8600,
-        "East": 4200
-    }
-
     regional_breakdown = []
     for reg in regions_order:
         r = reg_map.get(reg)
-        if r:
-            reg_avg_risk = round(float(r.avg_risk or 35.0), 1)
+        if r and (r.emp_count or 0) > 0:
+            reg_avg_risk = round(float(r.avg_risk or 0.0), 1)
             reg_clicks = int(r.clicks or 0)
-            reg_sents = int(r.sents or 1)
+            reg_sents = int(r.sents or 0)
             reg_reports = int(r.reports or 0)
             reg_repeats = int(r.repeats or 0)
-            emp_cnt = int(r.emp_count or 1)
-            click_rate = round((reg_clicks / max(reg_sents, 1)) * 100, 1)
-            report_rate = round((reg_reports / max(reg_sents, 1)) * 100, 1)
-            top_b = regional_top_branches.get(reg, {}).get("branch", "N/A")
+            emp_cnt = int(r.emp_count or 0)
+            click_rate = round((reg_clicks / max(reg_sents, 1)) * 100, 1) if reg_sents > 0 else 0.0
+            report_rate = round((reg_reports / max(reg_sents, 1)) * 100, 1) if reg_sents > 0 else 0.0
+            top_b = regional_top_branches.get(reg, {}).get("branch", "None")
+            reg_level = "CRITICAL" if reg_avg_risk >= 65 else ("HIGH" if reg_avg_risk >= 45 else ("MEDIUM" if reg_avg_risk >= 25 else "LOW"))
         else:
-            reg_avg_risk = 35.0
-            click_rate = 12.0
-            report_rate = 45.0
-            reg_repeats = 10
-            emp_cnt = 1
-            top_b = "N/A"
-
-        reg_level = "CRITICAL" if reg_avg_risk >= 65 else ("HIGH" if reg_avg_risk >= 45 else ("MEDIUM" if reg_avg_risk >= 25 else "LOW"))
+            reg_avg_risk = 0.0
+            click_rate = 0.0
+            report_rate = 0.0
+            reg_repeats = 0
+            emp_cnt = 0
+            top_b = "None"
+            reg_level = "LOW"
 
         regional_breakdown.append({
             "region": reg,
-            "headcount": region_headcounts.get(reg, 8000),
+            "headcount": emp_cnt,
             "risk_score": reg_avg_risk,
             "risk_level": reg_level,
             "click_rate": click_rate,
             "report_rate": report_rate,
             "repeat_clickers_sample": reg_repeats,
-            "projected_repeat_clickers": int(reg_repeats * (region_headcounts.get(reg, 8000) / max(emp_cnt, 1))),
+            "projected_repeat_clickers": reg_repeats,
             "top_vulnerable_branch": top_b,
-            "branch_count": len(SEED_BRANCHES.get(reg, []))
+            "branch_count": sum(1 for b in branch_rows if b.region == reg)
         })
 
     # 4. Department Breakdown (1 SQL aggregation query with GROUP BY)
@@ -370,8 +359,8 @@ def get_risk_summary(force_refresh: bool = False, db: Session = Depends(get_db))
 
     result = {
         "enterprise_name": "ENTERPRISE ORGANIZATION",
-        "contract_scope": "35,000 Employees + 10% Buffer (38,500 Monitored Seats across 4 Regions)",
-        "monitored_headcount": 38500,
+        "contract_scope": f"{sample_count} Monitored Employees" if sample_count > 0 else "0 Monitored Employees",
+        "monitored_headcount": sample_count,
         "sample_profiles_loaded": sample_count,
         "bank_wide_risk_score": bank_wide_score,
         "bank_risk_rating": bank_risk_rating,
@@ -385,9 +374,9 @@ def get_risk_summary(force_refresh: bool = False, db: Session = Depends(get_db))
             "total_clicked": tot_clicked,
             "total_submitted": tot_submitted,
             "total_reported": tot_reported,
-            "click_rate": round((tot_clicked / max(tot_sent, 1)) * 100, 1),
-            "compromise_rate": round((tot_submitted / max(tot_sent, 1)) * 100, 1),
-            "report_rate": round((tot_reported / max(tot_sent, 1)) * 100, 1),
+            "click_rate": round((tot_clicked / max(tot_sent, 1)) * 100, 1) if tot_sent > 0 else 0.0,
+            "compromise_rate": round((tot_submitted / max(tot_sent, 1)) * 100, 1) if tot_sent > 0 else 0.0,
+            "report_rate": round((tot_reported / max(tot_sent, 1)) * 100, 1) if tot_sent > 0 else 0.0,
         },
         "regional_breakdown": regional_breakdown,
         "department_breakdown": department_breakdown,
@@ -414,7 +403,7 @@ def get_employees(
     """
     Search and filter employees with risk metrics, repeat clicker status, and remediation tracking.
     """
-    seed_database_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     query = db.query(Employee)
 
@@ -554,7 +543,7 @@ def import_employees(payload: EmployeeBulkImportRequest, db: Session = Depends(g
             if item.employee_id: emp.employee_id = item.employee_id.strip()
             updated += 1
         else:
-            emp_id = item.employee_id.strip() if item.employee_id else f"YB-{random.randint(10000, 99999)}"
+            emp_id = item.employee_id.strip() if item.employee_id else f"EMP-{random.randint(10000, 99999)}"
             name = item.name.strip() if item.name else clean_email.split("@")[0].replace(".", " ").title()
             emp = Employee(
                 organization_id=org_id,
@@ -810,7 +799,7 @@ def force_seed_data(db: Session = Depends(get_db)):
     """Forces re-seeding of representative enterprise data."""
     db.query(Employee).delete()
     db.commit()
-    seed_database_if_empty(db)
+    # real-time mode: no synthetic seeding
     return {"status": "success", "message": "Enterprise risk profiling data successfully reseeded."}
 
 

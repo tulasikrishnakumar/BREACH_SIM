@@ -65,8 +65,8 @@ SEED_PURGE_JOBS = [
 
 
 def seed_remediator_data_if_empty(db: Session):
-    """Initializes historical remediation jobs and recipient impact logs."""
-    job_count = db.query(RemediationJob).count()
+    """No-op: Synthetic purge job seeding disabled."""
+    return
     if job_count >= 4:
         return
 
@@ -138,19 +138,19 @@ class ExecutePurgeRequest(BaseModel):
 @router.get("/stats")
 def get_remediation_stats(db: Session = Depends(get_db)):
     """Returns enterprise M365 Mailbox Purge metrics and 180s SLA compliance status."""
-    seed_remediator_data_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     total_jobs = db.query(RemediationJob).count()
-    total_copies_purged = db.query(func.sum(RemediationJob.copies_purged)).scalar() or 350
-    total_clicks_prevented = db.query(func.sum(RemediationJob.secondary_clicks_prevented)).scalar() or 162
-    avg_execution_time = db.query(func.avg(RemediationJob.execution_time_seconds)).scalar() or 132.3
+    total_copies_purged = db.query(func.sum(RemediationJob.copies_purged)).scalar() or 0
+    total_clicks_prevented = db.query(func.sum(RemediationJob.secondary_clicks_prevented)).scalar() or 0
+    avg_execution_time = db.query(func.avg(RemediationJob.execution_time_seconds)).scalar() or 0.0
 
     # Check SLA compliance (< 180 seconds target)
     jobs_within_sla = db.query(RemediationJob).filter(RemediationJob.execution_time_seconds <= 180.0).count()
     sla_compliance = round((jobs_within_sla / max(total_jobs, 1)) * 100, 1)
 
     return {
-        "monitored_mailboxes": 38500,
+        "monitored_mailboxes": db.query(Employee).count(),
         "total_purge_jobs": total_jobs,
         "total_threat_copies_quarantined": total_copies_purged,
         "secondary_clicks_prevented": total_clicks_prevented,
@@ -158,7 +158,7 @@ def get_remediation_stats(db: Session = Depends(get_db)):
         "target_sla_seconds": 180.0,
         "sla_180s_compliance_rate": sla_compliance,
         "graph_api_status": "ONLINE (Microsoft Graph API v1.0 Active)",
-        "tenant_id": "yesbank-prod-m365.onmicrosoft.com",
+        "tenant_id": "enterprise-prod-m365.onmicrosoft.com",
         "default_purge_policy": "MOVE_TO_TENANT_QUARANTINE (Meets RBI CSITE Forensics Mandate)"
     }
 
@@ -172,7 +172,7 @@ def get_remediation_jobs(
     db: Session = Depends(get_db)
 ):
     """Returns paginated history of tenant-wide M365 mailbox remediation operations."""
-    seed_remediator_data_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     query = db.query(RemediationJob)
     if status and status != "ALL":

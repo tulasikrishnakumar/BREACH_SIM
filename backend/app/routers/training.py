@@ -331,55 +331,8 @@ def seed_courses_and_enrollments_if_empty(db: Session):
                 db.add(course_obj)
         db.commit()
 
-    # Now verify if enrollments exist
-    enrollment_count = db.query(TrainingEnrollment).count()
-    if enrollment_count >= 30:
-        return
-
-    courses = db.query(Course).all()
-    employees = db.query(Employee).all()
-
-    if not courses or not employees:
-        return
-
-    created_enrollments = []
-    for emp in employees:
-        # Give each employee 1-2 assigned or completed courses
-        assigned_courses = random.sample(courses, min(2, len(courses)))
-        for c in assigned_courses:
-            if emp.remediation_status == "CLEARED" or not emp.is_repeat_clicker:
-                # Completed course with certificate
-                score = round(random.uniform(82.0, 100.0), 1)
-                cert_id = f"CERT-YB-2026-{emp.id:04d}-{c.id:02d}-{uuid.uuid4().hex[:6].upper()}"
-                comp_date = datetime.utcnow() - timedelta(days=random.randint(2, 60))
-                status = "COMPLETED"
-            elif emp.remediation_status == "TRAINING_IN_PROGRESS":
-                score = round(random.uniform(50.0, 75.0), 1)
-                cert_id = None
-                comp_date = None
-                status = "IN_PROGRESS"
-            else:
-                # PENDING_ASSIGNMENT or repeat clicker
-                score = None
-                cert_id = None
-                comp_date = None
-                status = "ASSIGNED"
-
-            enr = TrainingEnrollment(
-                employee_id=emp.id,
-                course_id=c.id,
-                status=status,
-                score=score,
-                attempts=1 if status != "ASSIGNED" else 0,
-                certificate_id=cert_id,
-                completion_date=comp_date,
-                created_at=datetime.utcnow() - timedelta(days=random.randint(10, 90))
-            )
-            created_enrollments.append(enr)
-
-    db.bulk_save_objects(created_enrollments)
-    db.commit()
-    print(f"[+] Initialized {len(created_enrollments)} training enrollments for YES BANK staff.")
+    # Keep courses in catalog, but do NOT seed fake employee enrollments
+    return
 
 
 class QuizSubmissionRequest(BaseModel):
@@ -445,21 +398,20 @@ def get_training_stats(db: Session = Depends(get_db)):
     in_progress = db.query(TrainingEnrollment).filter(TrainingEnrollment.status == "IN_PROGRESS").count()
     assigned = db.query(TrainingEnrollment).filter(TrainingEnrollment.status == "ASSIGNED").count()
 
-    avg_score = db.query(func.avg(TrainingEnrollment.score)).filter(TrainingEnrollment.status == "COMPLETED").scalar() or 88.5
+    avg_score = db.query(func.avg(TrainingEnrollment.score)).filter(TrainingEnrollment.status == "COMPLETED").scalar() or 0.0
     certificates_issued = db.query(TrainingEnrollment).filter(TrainingEnrollment.certificate_id != None).count()
 
-    # Enterprise projection for 38,500 seats
-    scale = 38500 / max(db.query(Employee).count(), 1)
-    projected_certified = int(certificates_issued * scale)
+    emp_count = db.query(Employee).count()
+    projected_certified = certificates_issued
 
     return {
-        "monitored_scope": 38500,
+        "monitored_scope": emp_count,
         "active_curricula_count": db.query(Course).count(),
         "total_enrollments_sample": tot_enrollments,
         "completed_count": completed_enrollments,
         "in_progress_count": in_progress,
         "pending_count": assigned,
-        "completion_rate": round((completed_enrollments / max(tot_enrollments, 1)) * 100, 1),
+        "completion_rate": round((completed_enrollments / max(tot_enrollments, 1)) * 100, 1) if tot_enrollments > 0 else 0.0,
         "avg_quiz_score": round(avg_score, 1),
         "certificates_issued_sample": certificates_issued,
         "projected_bankwide_certified": projected_certified,

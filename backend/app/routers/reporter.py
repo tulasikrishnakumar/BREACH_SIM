@@ -126,8 +126,8 @@ SEED_REPORTED_THREATS = [
 
 
 def seed_reporter_data_if_empty(db: Session):
-    """Populates realistic triage queue and employee gamification profiles if empty."""
-    report_count = db.query(ReportedEmail).count()
+    """No-op: Synthetic reporter seeding disabled."""
+    return
     if report_count >= 8:
         return
 
@@ -204,7 +204,7 @@ class ForwardRemediatorRequest(BaseModel):
 @router.get("/stats")
 def get_reporter_stats(db: Session = Depends(get_db)):
     """Returns enterprise Outlook Reporter telemetry and triage statistics."""
-    seed_reporter_data_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     total_reports = db.query(ReportedEmail).count()
     sim_reports = db.query(ReportedEmail).filter(ReportedEmail.is_simulation == True).count()
@@ -212,15 +212,13 @@ def get_reporter_stats(db: Session = Depends(get_db)):
     suspicious = db.query(ReportedEmail).filter(ReportedEmail.classification == "SUSPICIOUS").count()
     benign = db.query(ReportedEmail).filter(ReportedEmail.classification == "BENIGN").count()
 
-    avg_mttr = db.query(func.avg(ReportedEmail.time_to_report_mins)).scalar() or 6.4
+    avg_mttr = db.query(func.avg(ReportedEmail.time_to_report_mins)).scalar() or 0.0
 
-    # Scale projected bank-wide reports (38,500 total seats)
-    scale = 38500 / max(db.query(Employee).count(), 1)
-    projected_total = int(total_reports * scale)
-    projected_live = int(live_threats * scale)
+    projected_total = total_reports
+    projected_live = live_threats
 
     return {
-        "monitored_headcount": 38500,
+        "monitored_headcount": db.query(Employee).count(),
         "total_reports_sample": total_reports,
         "projected_bank_reports": projected_total,
         "simulations_reported": sim_reports,
@@ -247,7 +245,7 @@ def get_reported_threats(
     db: Session = Depends(get_db)
 ):
     """Returns the SOC triage queue of reported emails with RFC-822 authentication status."""
-    seed_reporter_data_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     query = db.query(ReportedEmail, Employee).outerjoin(
         Employee, ReportedEmail.employee_id == Employee.id
@@ -448,7 +446,7 @@ def forward_to_remediator(
 @router.get("/leaderboard")
 def get_reporter_leaderboard(db: Session = Depends(get_db)):
     """Returns top employee cyber sentinels for branch gamification."""
-    seed_reporter_data_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     query = db.query(ReporterProfile, Employee).join(
         Employee, ReporterProfile.employee_id == Employee.id

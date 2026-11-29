@@ -1379,7 +1379,7 @@ export default function RiskProfiling() {
               Risk Profiling &amp; Heatmap
             </h1>
             <p className="text-xs text-slate-400 font-mono mt-1">
-              38,500 Monitored Seats across 4 Regions
+              {summary?.monitored_headcount ? `${summary.monitored_headcount.toLocaleString()} Monitored Seats across 4 Regions` : "0 Monitored Seats • Import candidates or simulate to start tracking"}
             </p>
           </div>
 
@@ -1510,7 +1510,7 @@ export default function RiskProfiling() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-100 font-sans tracking-tight">
-              {summary?.bank_wide_risk_score ?? "38.1"}
+              {summary?.bank_wide_risk_score ?? 0}
             </span>
             <span className="text-xs text-slate-400 font-mono">/ 100</span>
             <span
@@ -1524,7 +1524,7 @@ export default function RiskProfiling() {
           <div className="mt-3 w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500"
-              style={{ width: `${summary?.bank_wide_risk_score || 38.1}%` }}
+              style={{ width: `${summary?.bank_wide_risk_score || 0}%` }}
             ></div>
           </div>
           <div className="mt-2 text-[10px] text-slate-500 font-mono flex justify-between">
@@ -1541,19 +1541,19 @@ export default function RiskProfiling() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-100 font-sans tracking-tight">
-              {summary?.monitored_headcount?.toLocaleString() || "38,500"}
+              {summary?.monitored_headcount?.toLocaleString() || "0"}
             </span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
               100% COVERAGE
             </span>
           </div>
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
-            <span>Base Contract:</span>
-            <span className="text-slate-200 font-semibold">35,000 Employees</span>
+            <span>Scope:</span>
+            <span className="text-slate-200 font-semibold">{summary?.monitored_headcount ? `${summary.monitored_headcount.toLocaleString()} Seats` : "0 Seats"}</span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
-            <span>Surge Buffer (+10%):</span>
-            <span className="text-emerald-400 font-semibold">+3,500 Seats</span>
+            <span>Status:</span>
+            <span className="text-emerald-400 font-semibold">{summary?.monitored_headcount ? "100% Monitored" : "Awaiting Import"}</span>
           </div>
         </div>
 
@@ -1569,7 +1569,7 @@ export default function RiskProfiling() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-rose-400 font-sans tracking-tight">
-              {summary?.repeat_clickers_quarantine ?? "30"}
+              {summary?.repeat_clickers_quarantine ?? 0}
             </span>
             <span className="text-xs text-slate-400 font-mono">active</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-rose-500/15 border border-rose-500/30 text-rose-300">
@@ -1579,12 +1579,12 @@ export default function RiskProfiling() {
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Projected Total:</span>
             <span className="text-rose-300 font-semibold">
-              ~{summary?.projected_bank_repeat_clickers?.toLocaleString() || "8,750"}
+              {summary?.projected_bank_repeat_clickers ?? 0}
             </span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Remediation Rate:</span>
-            <span className="text-cyan-400 font-semibold">43.3% Enrolled</span>
+            <span className="text-cyan-400 font-semibold">{summary?.repeat_clickers_quarantine ? "Action Needed" : "Clean"}</span>
           </div>
         </div>
 
@@ -1596,7 +1596,7 @@ export default function RiskProfiling() {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-amber-400 font-sans tracking-tight">
-              {summary?.high_risk_branches_count ?? "2"}
+              {summary?.high_risk_branches_count ?? 0}
             </span>
             <span className="text-xs text-slate-400 font-mono">branches</span>
             <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-amber-500/15 border border-amber-500/30 text-amber-300">
@@ -1606,13 +1606,13 @@ export default function RiskProfiling() {
           <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Top Vulnerable:</span>
             <span className="text-rose-400 font-semibold truncate max-w-[150px]">
-              {summary?.top_vulnerable_branches?.[0]?.branch || "Mumbai Fort"}
+              {summary?.top_vulnerable_branches?.[0]?.branch || "None"}
             </span>
           </div>
           <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
             <span>Location Simulation Rate:</span>
             <span className="text-slate-200 font-semibold">
-              {summary?.simulations?.click_rate ?? "19.0"}% Clicks
+              {summary?.simulations?.click_rate ?? 0}% Clicks
             </span>
           </div>
         </div>
@@ -1738,7 +1738,12 @@ export default function RiskProfiling() {
           </div>
 
           <div className="space-y-3 flex-1 overflow-y-auto">
-            {summary?.top_vulnerable_branches?.map((b, idx) => (
+            {(!summary?.top_vulnerable_branches || summary.top_vulnerable_branches.length === 0) ? (
+              <div className="p-8 text-center text-slate-500 font-mono text-xs">
+                No high-risk locations identified yet. Real-time data will populate as simulations run.
+              </div>
+            ) : (
+              summary.top_vulnerable_branches.map((b, idx) => (
               <div
                 key={idx}
                 className="p-3 rounded-lg bg-[#0b0f19] border border-slate-800/80 hover:border-slate-700 transition-all flex items-center justify-between gap-4"
@@ -1775,7 +1780,7 @@ export default function RiskProfiling() {
                   </div>
                 </div>
               </div>
-            ))}
+            )))}
           </div>
         </div>
 
@@ -1794,7 +1799,12 @@ export default function RiskProfiling() {
           </div>
 
           <div className="space-y-3 flex-1 overflow-y-auto">
-            {summary?.department_breakdown?.map((dept, idx) => (
+            {(!summary?.department_breakdown || summary.department_breakdown.length === 0) ? (
+              <div className="p-8 text-center text-slate-500 font-mono text-xs">
+                No departmental risk logged yet.
+              </div>
+            ) : (
+              summary.department_breakdown.map((dept, idx) => (
               <div
                 key={idx}
                 className="p-3 rounded-lg bg-[#0b0f19] border border-slate-800/80 hover:border-slate-700 transition-all"
@@ -1831,7 +1841,7 @@ export default function RiskProfiling() {
                   ></div>
                 </div>
               </div>
-            ))}
+            )))}
           </div>
         </div>
       </div>
@@ -2847,7 +2857,9 @@ export default function RiskProfiling() {
               {employees.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-slate-500 font-mono text-xs">
-                    No employees matching the selected criteria.
+                    {totalEmployees === 0
+                      ? "No employee records found. Click 'Import Excel' to upload candidates, or launch a simulation above to start tracking real-time events."
+                      : "No employees matching the selected criteria."}
                   </td>
                 </tr>
               ) : (
@@ -2990,8 +3002,9 @@ export default function RiskProfiling() {
         {/* Pagination Bar */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800 text-xs font-mono text-slate-400">
           <div>
-            Showing {(page - 1) * pageSize + 1} -{" "}
-            {Math.min(page * pageSize, totalEmployees)} of {totalEmployees} employee profiles
+            {totalEmployees === 0
+              ? "0 employee profiles"
+              : `Showing ${(page - 1) * pageSize + 1} - ${Math.min(page * pageSize, totalEmployees)} of ${totalEmployees} employee profiles`}
           </div>
 
           <div className="flex items-center gap-2">

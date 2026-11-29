@@ -134,10 +134,8 @@ SEED_AI_CAMPAIGNS = [
 
 
 def seed_cxo_cohort_if_empty(db: Session):
-    """Populates exactly 500 High-Value Targets (HVT) and AI Spear-Phishing campaigns if empty."""
-    member_count = db.query(VipCohortMember).count()
-    if member_count >= 500:
-        return
+    """No-op: Synthetic VIP seeding disabled for pure real-time mode."""
+    return
 
     # 1. Seed AI Campaigns
     for c in SEED_AI_CAMPAIGNS:
@@ -271,10 +269,10 @@ class ScheduleDebriefRequest(BaseModel):
 @router.get("/stats")
 def get_cxo_stats(db: Session = Depends(get_db)):
     """Returns executive defense metrics for the 500 VIP CXO / Treasury cohort."""
-    seed_cxo_cohort_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     total_vips = db.query(VipCohortMember).count()
-    avg_resilience = db.query(func.avg(VipCohortMember.resilience_score)).scalar() or 86.4
+    avg_resilience = db.query(func.avg(VipCohortMember.resilience_score)).scalar() or 0.0
 
     # Calculate phish-prone percentage in VIP cohort
     clicked_vips = db.query(VipCohortMember).filter(VipCohortMember.simulations_clicked > 0).count()
@@ -291,7 +289,7 @@ def get_cxo_stats(db: Session = Depends(get_db)):
 
     return {
         "monitored_vip_seats": total_vips,
-        "target_scope": "500 High-Value Targets (HVT) Dedicated Quota",
+        "target_scope": f"{total_vips} Monitored Executive Targets",
         "cohort_resilience_score": round(avg_resilience, 1),
         "cohort_phish_prone_percent": phish_prone_pct,
         "tier_distribution": tier_counts,
@@ -313,7 +311,7 @@ def get_vip_targets(
     db: Session = Depends(get_db)
 ):
     """Returns paginated directory of the 500 VIP cohort members."""
-    seed_cxo_cohort_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     query = db.query(VipCohortMember)
     if tier and tier != "ALL":
@@ -371,7 +369,7 @@ def get_vip_targets(
 @router.get("/campaigns")
 def get_ai_campaigns(db: Session = Depends(get_db)):
     """Returns active Generative AI spear-phishing campaigns with multi-stage dialogue trees."""
-    seed_cxo_cohort_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     camps = db.query(AiSpearCampaign).all()
     results = []

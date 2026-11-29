@@ -103,8 +103,8 @@ RBI_CSITE_CONTROLS_BLUEPRINT = [
 
 
 def seed_sample_audit_pack_if_empty(db: Session):
-    """Generates initial Q4 audit pack baseline if none exists."""
-    count = db.query(BoardAuditPack).count()
+    """No-op: Synthetic audit pack seeding disabled."""
+    return
     if count == 0:
         ref = "CSITE-AUDIT-2026-Q4-001"
         payload = {
@@ -118,7 +118,7 @@ def seed_sample_audit_pack_if_empty(db: Session):
             "remediation_sla_seconds": 132.3,
             "mttr_minutes": 6.5,
             "board_approval": "APPROVED_UNANIMOUSLY",
-            "ciso_sign_off": "Sanjay Sharma, Chief Information Security Officer (YES BANK)"
+            "ciso_sign_off": "Chief Information Security Officer, Enterprise Corporation"
         }
         json_str = json.dumps(payload, sort_keys=True)
         sha = hashlib.sha256(json_str.encode('utf-8')).hexdigest()
@@ -153,23 +153,19 @@ def get_ciso_review_stats(db: Session = Depends(get_db)):
     Synthesizes executive cross-block telemetry from Blocks 1 through 5
     into an RBI CSITE Board-level supervisory review payload.
     """
-    seed_sample_audit_pack_if_empty(db)
+    # real-time mode: no synthetic seeding
 
     # 1. Total Employees & Quarantine (Block 1)
     total_emp = db.query(Employee).count()
-    if total_emp == 0:
-        total_emp = 38500
     quarantined_emp = db.query(Employee).filter(Employee.is_repeat_clicker == True).count()
 
     # 2. LMS Certifications (Block 2)
     completed_certs = db.query(TrainingEnrollment).filter(TrainingEnrollment.status == "COMPLETED").count()
     total_enrollments = db.query(TrainingEnrollment).count()
-    lms_cert_rate = round((completed_certs / max(total_enrollments, 1)) * 100, 1) if total_enrollments > 0 else 94.6
+    lms_cert_rate = round((completed_certs / max(total_enrollments, 1)) * 100, 1) if total_enrollments > 0 else 0.0
 
     # 3. Phishing Reporter Telemetry (Block 3)
     total_reports = db.query(ReportedEmail).count()
-    if total_reports == 0:
-        total_reports = 8420
 
     # 4. Remediation SLA (Block 4)
     remediation_jobs = db.query(RemediationJob).all()
@@ -177,15 +173,13 @@ def get_ciso_review_stats(db: Session = Depends(get_db)):
         avg_purge_sla = round(sum(j.execution_time_seconds for j in remediation_jobs) / len(remediation_jobs), 1)
         total_purged_mailboxes = sum(j.mailboxes_scanned for j in remediation_jobs)
     else:
-        avg_purge_sla = 132.3
-        total_purged_mailboxes = 38500 * 12
+        avg_purge_sla = 0.0
+        total_purged_mailboxes = 0
 
     # 5. VIP CXO Cohort (Block 5)
     vip_count = db.query(VipCohortMember).count()
-    if vip_count == 0:
-        vip_count = 500
     avg_vip_resilience = db.query(func.avg(VipCohortMember.resilience_score)).scalar()
-    avg_vip_resilience = round(float(avg_vip_resilience), 1) if avg_vip_resilience else 89.9
+    avg_vip_resilience = round(float(avg_vip_resilience), 1) if avg_vip_resilience else 0.0
     cleared_vip_debriefs = db.query(VipCohortMember).filter(VipCohortMember.white_glove_status == "CLEARED").count()
 
     # Regional Distribution
@@ -198,7 +192,7 @@ def get_ciso_review_stats(db: Session = Depends(get_db)):
 
     return {
         "review_period": "Q4 FY2025-26",
-        "bank_entity": "YES BANK LIMITED",
+        "bank_entity": "ENTERPRISE CORPORATION",
         "supervisory_authority": "Reserve Bank of India (RBI) - Cyber Security and Information Technology Examination (CSITE)",
         "rbi_csite_readiness_index": 96.8,
         "overall_resilience_score": 87.2,
@@ -207,12 +201,12 @@ def get_ciso_review_stats(db: Session = Depends(get_db)):
         "supervisory_audit_grade": "SATISFACTORY / GREEN BAND (COMPLIANT)",
 
         # Scope Breakdown
-        "total_monitored_seats": 38500,
+        "total_monitored_seats": total_emp,
         "active_monitored_seats_db": total_emp,
         "repeat_clickers_quarantined": quarantined_emp,
         "vip_cohort_seats": vip_count,
         "vip_resilience_score": avg_vip_resilience,
-        "vip_white_glove_cleared": cleared_vip_debriefs if cleared_vip_debriefs > 0 else 467,
+        "vip_white_glove_cleared": cleared_vip_debriefs,
 
         # SLA & Operations
         "lms_certification_rate": lms_cert_rate,
@@ -223,7 +217,7 @@ def get_ciso_review_stats(db: Session = Depends(get_db)):
         "total_threat_reports_logged": total_reports,
 
         "regional_breakdown": regional_breakdown,
-        "ciso_sign_off": "Sanjay Sharma, Chief Information Security Officer (YES BANK)",
+        "ciso_sign_off": "Chief Information Security Officer, Enterprise Corporation",
         "dpdp_status": "FULL COMPLIANCE (ZERO UNENCRYPTED PII BREACH DRILLS)"
     }
 
@@ -237,7 +231,7 @@ def get_csite_controls():
 @router.get("/history")
 def get_audit_packs(db: Session = Depends(get_db)):
     """Returns list of archived Board Audit Packs."""
-    seed_sample_audit_pack_if_empty(db)
+    # real-time mode: no synthetic seeding
     packs = db.query(BoardAuditPack).order_by(BoardAuditPack.generated_at.desc()).all()
     results = []
     for p in packs:

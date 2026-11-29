@@ -717,7 +717,7 @@ export default function Home() {
                   <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Monitored Seats</span>
                   <div>
                     <span className="text-xs font-bold text-orange-500 font-mono block mt-1 truncate">
-                      38,500 Seats
+                      {summaryData?.monitored_headcount ? `${summaryData.monitored_headcount.toLocaleString()} Seats` : "0 Seats"}
                     </span>
                     <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Active Scope</span>
                   </div>
@@ -824,7 +824,7 @@ export default function Home() {
               <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
                 <div className="flex justify-between">
                   <span className="text-[var(--text-muted)]">M365 Scope</span>
-                  <span className="font-bold text-[var(--text-primary)]">38,500 Seats</span>
+                  <span className="font-bold text-[var(--text-primary)]">{summaryData?.monitored_headcount ? `${summaryData.monitored_headcount.toLocaleString()} Seats` : "0 Seats"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--text-muted)]">Avg SLA</span>
@@ -874,7 +874,7 @@ export default function Home() {
 
                   <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
                       <span className="font-bold block mb-1">⚡ [M365 TENANT PURGE SLA]</span>
-                      Autonomous search-and-destroy sequence active under 180s target SLA across 38,500 mailboxes.
+                      Autonomous search-and-destroy sequence active under 180s target SLA.
                   </div>
               </div>
           </div>
