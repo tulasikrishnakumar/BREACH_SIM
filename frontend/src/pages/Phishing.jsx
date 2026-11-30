@@ -115,6 +115,7 @@ export default function Phishing() {
   const [notification, setNotification] = useState(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [summaryStats, setSummaryStats] = useState(null);
+  const [dispatchModal, setDispatchModal] = useState(null);
 
   // 🟢 Parse targets into structured list with real-time validation status
   const parsedTargetItems = (Array.isArray(emails) ? emails : [])
@@ -361,6 +362,18 @@ export default function Phishing() {
       // Refresh campaign list
       const campsRes = await API.get("/dashboard/campaigns");
       setCampaigns(campsRes.data);
+
+      if (res.data) {
+        setDispatchModal({
+          campaignId: res.data.campaign_id,
+          count: validEmails.length,
+          targets: validEmails,
+          testLink: res.data.test_link,
+          mode: res.data.dispatch_mode || "sprint",
+          campaignName: campaignName.trim(),
+          subject: subject.trim() || "Urgent: Security Notice"
+        });
+      }
 
       setNotification({
         type: "success",
@@ -1316,6 +1329,100 @@ export default function Phishing() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* 🟢 SIMULATION DISPATCH SUCCESS & ATTACK LINK MODAL */}
+      {dispatchModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-[#121824] border border-blue-500/40 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl">
+                  <Send size={22} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Simulation Campaign Deployed</h3>
+                  <p className="text-xs text-slate-400">Campaign #{dispatchModal.campaignId}: {dispatchModal.campaignName}</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setDispatchModal(null)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg bg-slate-800/60 hover:bg-slate-800 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-2 bg-[#0a0f1d] p-3.5 rounded-xl border border-white/5 text-xs">
+              <div className="flex justify-between text-slate-400">
+                <span>Targets Enrolled:</span>
+                <span className="font-semibold text-white">{dispatchModal.count} Recipient(s)</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Subject:</span>
+                <span className="text-slate-200">{dispatchModal.subject}</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Mode:</span>
+                <span className="uppercase font-mono text-cyan-400">{dispatchModal.mode}</span>
+              </div>
+            </div>
+
+            {/* Direct Phishing Link */}
+            {dispatchModal.testLink && (
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider flex items-center justify-between">
+                  <span>Direct Simulation Attack Link</span>
+                  <span className="text-emerald-400 font-normal normal-case">Ready to Test</span>
+                </label>
+                <div className="flex items-center gap-2 p-2.5 bg-[#0a0f1d] rounded-xl border border-white/10 font-mono text-[11px] text-blue-300 break-all select-all">
+                  <span className="flex-1 truncate">{dispatchModal.testLink}</span>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(dispatchModal.testLink);
+                      setNotification({ type: "info", title: "Copied!", message: "Simulation attack link copied to clipboard." });
+                    }}
+                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-sans text-xs font-semibold shrink-0 transition-all flex items-center gap-1 active:scale-95"
+                  >
+                    <Copy size={12} />
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <a
+                    href={dispatchModal.testLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl text-center transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20 active:scale-95"
+                  >
+                    <ExternalLink size={14} />
+                    <span>Open Attack Link in New Tab</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Render Cloud SMTP Notice */}
+            <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[11px] text-amber-200/90 leading-relaxed space-y-1">
+              <div className="font-bold flex items-center gap-1.5 text-amber-300">
+                <AlertCircle size={13} />
+                <span>Cloud SMTP Delivery Note</span>
+              </div>
+              <p>
+                Render Free Tier blocks raw outbound SMTP ports (587 &amp; 465). To deliver emails directly to real inboxes from Render, set a free <strong className="text-white">BREVO_API_KEY</strong> or <strong className="text-white">RESEND_API_KEY</strong> in your Render Environment, or click <em>Open Attack Link</em> above to test the simulation immediately.
+              </p>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => setDispatchModal(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-all"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

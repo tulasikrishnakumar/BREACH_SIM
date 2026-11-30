@@ -7,10 +7,16 @@ from email.utils import formataddr
 
 
 
+import os
+import requests
 from app.settings import EMAIL_USER, EMAIL_PASS, SMTP_SERVER, SMTP_PORT
 
 EMAIL = EMAIL_USER
 PASSWORD = EMAIL_PASS
+
+# Optional HTTPS REST mailers (bypasses cloud host SMTP port blocks on port 443)
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
 
 # ---------- TEMPLATES (professional, generic) ----------
 
@@ -154,7 +160,75 @@ def _log_mock_link(to_email, subject, html_content):
     else:
         print("    No links found in HTML content.")
 
+def send_via_resend(to_email, subject, html_content, sender_title="Enterprise Security Gateway"):
+    api_key = os.getenv("RESEND_API_KEY", RESEND_API_KEY)
+    if not api_key:
+        return False
+    try:
+        from_address = os.getenv("RESEND_FROM", f"{sender_title} <onboarding@resend.dev>")
+        resp = requests.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "from": from_address,
+                "to": [to_email],
+                "subject": subject,
+                "html": html_content
+            },
+            timeout=10
+        )
+        if resp.status_code in (200, 201):
+            print(f"[+] Phishing email successfully sent to {to_email} via Resend HTTPS API (Port 443).")
+            return True
+        else:
+            print(f"[-] Resend API returned status {resp.status_code}: {resp.text}")
+            return False
+    except Exception as e:
+        print(f"[-] Resend HTTPS API error: {e}")
+        return False
+
+def send_via_brevo(to_email, subject, html_content, sender_title="Enterprise Security Gateway"):
+    api_key = os.getenv("BREVO_API_KEY", BREVO_API_KEY)
+    if not api_key:
+        return False
+    try:
+        sender_email = EMAIL or os.getenv("BREVO_SENDER_EMAIL", "security@enterprise.local")
+        resp = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "api-key": api_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            json={
+                "sender": {"name": sender_title, "email": sender_email},
+                "to": [{"email": to_email}],
+                "subject": subject,
+                "htmlContent": html_content
+            },
+            timeout=10
+        )
+        if resp.status_code in (200, 201):
+            print(f"[+] Phishing email successfully sent to {to_email} via Brevo HTTPS API (Port 443).")
+            return True
+        else:
+            print(f"[-] Brevo API returned status {resp.status_code}: {resp.text}")
+            return False
+    except Exception as e:
+        print(f"[-] Brevo HTTPS API error: {e}")
+        return False
+
 def send_email(to_email, subject, html_content, sender_title="Enterprise Security Gateway"):
+    # 1. Attempt HTTPS REST APIs (Port 443) - Guaranteed to bypass cloud firewall restrictions
+    if send_via_resend(to_email, subject, html_content, sender_title):
+        return
+    if send_via_brevo(to_email, subject, html_content, sender_title):
+        return
+
+    # 2. Standard SMTP (Port 587 STARTTLS & Port 465 SSL)
     msg = MIMEMultipart()
     msg["From"] = formataddr((sender_title, EMAIL or "security@enterprise.local"))
     msg["To"] = to_email
@@ -177,17 +251,20 @@ def send_email(to_email, subject, html_content, sender_title="Enterprise Securit
         delivered = True
         print(f"[+] Phishing email successfully sent to {to_email} via SMTP (Port 587).")
     except Exception as e1:
-        print(f"[!] SMTP Port 587 failed ({e1}). Attempting automatic fallback to Port 465 SSL...")
-        # Attempt 2: Port 465 (SSL fallback)
-        try:
-            server_ssl = smtplib.SMTP_SSL(SMTP_SERVER, 465, timeout=12)
-            server_ssl.login(EMAIL, PASSWORD)
-            server_ssl.send_message(msg)
-            server_ssl.quit()
-            delivered = True
-            print(f"[+] Phishing email successfully sent to {to_email} via SMTP SSL (Port 465).")
-        except Exception as e2:
-            print(f"[!] SMTP Port 465 fallback also failed: {e2}")
+        if "Network is unreachable" in str(e1) or "[Errno 101]" in str(e1):
+            print(f"[!] Outbound SMTP Port 587 blocked by cloud host firewall ({e1}). Render Free blocks raw SMTP ports 25, 465, and 587.")
+        else:
+            print(f"[!] SMTP Port 587 failed ({e1}). Attempting automatic fallback to Port 465 SSL...")
+            # Attempt 2: Port 465 (SSL fallback)
+            try:
+                server_ssl = smtplib.SMTP_SSL(SMTP_SERVER, 465, timeout=12)
+                server_ssl.login(EMAIL, PASSWORD)
+                server_ssl.send_message(msg)
+                server_ssl.quit()
+                delivered = True
+                print(f"[+] Phishing email successfully sent to {to_email} via SMTP SSL (Port 465).")
+            except Exception as e2:
+                print(f"[!] SMTP Port 465 fallback also failed: {e2}")
 
     if not delivered:
         print(f"[-] FALLBACK: Mock-delivering email. See details below:")
