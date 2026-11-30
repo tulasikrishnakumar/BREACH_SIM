@@ -60,7 +60,7 @@ const ProtectedRoute = ({ children }) => {
         </div>
 
         {/* Mobile Header - Height set to h-14 to match desktop */}
-        <div className="md:hidden flex items-center justify-between h-14 px-6 bg-[#1A2332] border-b border-slate-800 shadow-md">
+        <div className="md:hidden flex items-center justify-between h-14 px-6 bg-white dark:bg-[#1A2332] border-b border-slate-200 dark:border-slate-800 shadow-xs">
           <img src="/logo.png" alt="RoBlockSec" className="h-8 object-contain" />
           <div className="flex items-center gap-3">
             <button 
@@ -80,26 +80,26 @@ const ProtectedRoute = ({ children }) => {
               href={`${getApiBaseUrl()}/docs-pdf`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center w-8 h-8 rounded-lg border border-cyan-500/40 bg-cyan-950/40 text-cyan-400 hover:text-cyan-300 hover:border-cyan-400 cursor-pointer transition-all duration-300 active:scale-90"
+              className="flex items-center justify-center w-8 h-8 rounded-lg border border-cyan-400/40 dark:border-cyan-500/40 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-400 hover:text-cyan-800 dark:hover:text-cyan-300 hover:border-cyan-500 cursor-pointer transition-all duration-300 active:scale-90"
               title="Audit Documentation (PDF)"
             >
               <FileText size={14} />
             </a>
             <Link 
               to="/profile"
-              className="flex items-center justify-center w-8 h-8 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-[#2563EB] hover:border-[#2563EB] cursor-pointer transition-all duration-300 active:scale-90"
+              className="flex items-center justify-center w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-[#2563EB] hover:border-blue-500 cursor-pointer transition-all duration-300 active:scale-90"
               title="Organization Profile"
             >
               <User size={14} />
             </Link>
-            <button onClick={() => setIsSidebarOpen(true)} className="text-slate-300 hover:text-white transition-colors p-1">
+            <button onClick={() => setIsSidebarOpen(true)} className="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors p-1 cursor-pointer">
               <Menu size={22} />
             </button>
           </div>
         </div>
 
         {/* Global Dashboard Header - Profile at Left Top */}
-        <div className="hidden md:flex bg-white dark:bg-[#111827] dark:text-slate-200 border-b border-slate-200 dark:border-slate-800 h-14 px-6 justify-between items-center shadow-none select-none">
+        <div className="hidden md:flex bg-white dark:bg-[#111827] text-slate-800 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800 h-14 px-6 justify-between items-center shadow-none select-none">
           <div className="flex items-center gap-4">
             <img src="/logo.png" alt="RoBlockSec" className="h-8 object-contain mr-2" />
             <div className="flex items-center gap-2 border-l border-slate-200 dark:border-slate-800 pl-4 h-4">
@@ -113,7 +113,7 @@ const ProtectedRoute = ({ children }) => {
           </div>
 
           <div className="flex items-center gap-4">
-            <span className="text-[10px] text-slate-400 font-medium tracking-wider hidden xl:block">NODE-84 &nbsp;|&nbsp; Secure Channel Active</span>
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium tracking-wider hidden xl:block">NODE-84 &nbsp;|&nbsp; Secure Channel Active</span>
             
             {/* Theme toggle slider */}
             <button 
@@ -139,17 +139,17 @@ const ProtectedRoute = ({ children }) => {
               href={`${getApiBaseUrl()}/docs-pdf`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-2.5 h-8 rounded-sm border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 hover:border-cyan-400 cursor-pointer transition-all duration-200 text-xs font-semibold"
+              className="flex items-center gap-1.5 px-2.5 h-8 rounded-sm border border-cyan-400/50 dark:border-cyan-500/30 bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 hover:bg-cyan-100 dark:hover:bg-cyan-500/20 hover:border-cyan-500 cursor-pointer transition-all duration-200 text-xs font-semibold"
               title="Download Platform Documentation (PDF)"
             >
-              <FileText size={13} />
+              <FileText size={13} className="text-cyan-600 dark:text-cyan-400" />
               <span>Docs PDF</span>
             </a>
 
             {/* Profile settings shortcut */}
             <Link 
               to="/profile"
-              className="flex items-center justify-center w-8 h-8 rounded-sm border border-slate-200 dark:border-slate-800 text-[var(--text-secondary)] hover:text-[var(--accent-blue)] hover:border-[var(--accent-blue)] cursor-pointer transition-all duration-200"
+              className="flex items-center justify-center w-8 h-8 rounded-sm border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-[var(--accent-blue)] hover:border-blue-500 cursor-pointer transition-all duration-200"
               title="Organization Profile"
             >
               <User size={15} />
@@ -158,7 +158,7 @@ const ProtectedRoute = ({ children }) => {
             {/* Menu fly-out button positioned on the right */}
             <button 
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="flex items-center justify-center w-8 h-8 rounded-sm border border-slate-200 dark:border-slate-800 text-[var(--text-secondary)] hover:text-[var(--accent-blue)] hover:border-[var(--accent-blue)] cursor-pointer transition-all duration-200"
+              className="flex items-center justify-center w-8 h-8 rounded-sm border border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-[var(--accent-blue)] hover:border-blue-500 cursor-pointer transition-all duration-200"
               title="Toggle Menu"
             >
               <Menu size={16} />
@@ -170,7 +170,7 @@ const ProtectedRoute = ({ children }) => {
       {/* Main Content Layout offset by the fixed header height (36px identity bar + 56px header = 92px) */}
       <div className="flex flex-1 relative overflow-hidden" style={{ paddingTop: '92px' }}>
         <div className="flex-1 w-full flex flex-col transition-all duration-300 relative z-10" style={{ minHeight: 'calc(100vh - 92px)' }}>
-          <div className="w-full flex-1 relative">
+          <div className="w-full flex-1 relative p-4 sm:p-6 lg:p-7">
             {children}
           </div>
         </div>

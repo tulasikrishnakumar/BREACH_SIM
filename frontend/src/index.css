@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ─── ROBLOCKSEC OFFICIAL LIGHT-THEME TOKENS ─── */
 :root {
@@ -16,7 +17,7 @@
   --text-muted:    #64748B;   /* muted labels */
   --green:         #10B981;   /* success green */
   --red:           #D94040;   /* danger/error red */
-  --mono:          'Fira Code', 'Courier New', monospace;
+  --mono:          Arial, Helvetica, sans-serif;
   
   /* Sidebar Light Theme variables */
   --bg-sidebar:     #FFFFFF;
@@ -63,11 +64,23 @@ html.dark, .dark {
 body {
   background-color: var(--bg-base);
   color: var(--text-primary);
-  font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: Arial, Helvetica, sans-serif !important;
   font-size: 14px;
   line-height: 1.6;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+.font-sans, .font-mono, input, textarea, select, button, code, pre {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+h1, h2, h3, h4,
+h1.font-sans, h2.font-sans, h3.font-sans, h4.font-sans,
+.font-serif,
+.text-2xl, .text-3xl, .text-4xl, .text-5xl,
+.font-black {
+  font-family: "Times New Roman", Times, serif !important;
 }
 
 /* ─── SCROLLBAR ─── */
@@ -183,6 +196,13 @@ button[disabled],
 }
 
 /* ─── INPUTS ─── */
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+  select,
+  textarea {
+    padding: 8px 12px;
+  }
+}
 input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
 select,
 textarea {
@@ -190,7 +210,6 @@ textarea {
   color: var(--text-primary) !important;
   border: 1px solid var(--border) !important;
   border-radius: 3px !important;
-  padding: 8px 12px;
   font-size: 13px;
   transition: border-color 0.15s;
   outline: none !important;

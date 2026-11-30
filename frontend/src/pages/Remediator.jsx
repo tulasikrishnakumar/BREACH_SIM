@@ -246,7 +246,7 @@ export default function Remediator() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] gap-4">
         <div className="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin"></div>
-        <div className="text-slate-400 font-mono text-sm tracking-wider animate-pulse">
+        <div className="text-slate-600 dark:text-slate-400 font-mono text-sm tracking-wider animate-pulse">
           CONNECTING TO MICROSOFT 365 GRAPH API &amp; TENANT REMEDIATOR...
         </div>
       </div>
@@ -256,22 +256,22 @@ export default function Remediator() {
   return (
     <div className="w-full pb-16 space-y-6">
       {/* 🟢 TOP IDENTITY & ACTION BANNER */}
-      <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl relative overflow-hidden">
+      <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm dark:shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-full bg-gradient-to-l from-amber-500/10 via-transparent to-transparent pointer-events-none"></div>
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-sm bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+              <span className="px-2.5 py-0.5 rounded-sm bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-500/40 text-amber-700 dark:text-amber-300 font-mono text-[11px] font-bold tracking-wider flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
                 CONNECTED
               </span>
             </div>
 
-            <h1 className="text-xl md:text-2xl font-black text-slate-100 font-sans tracking-tight">
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 font-sans tracking-tight">
               Mailbox Cleanup &amp; Quarantine
             </h1>
-            <p className="text-xs text-slate-400 font-mono mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-1">
               Search and remove suspicious emails across all employee mailboxes.
             </p>
           </div>
@@ -292,17 +292,17 @@ export default function Remediator() {
             <button
               onClick={handleRefresh}
               disabled={refreshing}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
             >
-              <RefreshCw size={14} className={refreshing ? "animate-spin text-cyan-400" : ""} />
+              <RefreshCw size={14} className={refreshing ? "animate-spin text-cyan-500" : ""} />
               <span>{refreshing ? "Updating..." : "Refresh"}</span>
             </button>
 
             <button
               onClick={handleExportCSV}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
             >
-              <Download size={14} className="text-cyan-400" />
+              <Download size={14} className="text-cyan-600 dark:text-cyan-400" />
               <span>Export CSV</span>
             </button>
           </div>
@@ -312,22 +312,22 @@ export default function Remediator() {
       {/* 🟢 TOP EXECUTIVE METRICS (4 CARDS) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Average Containment Time */}
-        <div className="bg-[#121826] border border-slate-800 rounded-xl p-4 shadow-lg relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
+        <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm dark:shadow-lg relative overflow-hidden">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
             <span>Avg Containment Speed</span>
-            <Clock size={16} className="text-emerald-400" />
+            <Clock size={16} className="text-emerald-500 dark:text-emerald-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-emerald-400 font-sans tracking-tight">
+            <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 font-sans tracking-tight">
               {stats?.average_containment_time_seconds ? `${stats.average_containment_time_seconds}s` : "0.0s"}
             </span>
-            <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+            <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
               &lt; 180s SLA PASS
             </span>
           </div>
-          <div className="mt-3 w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+          <div className="mt-3 w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
             <div
-              className="h-full bg-emerald-400"
+              className="h-full bg-emerald-500"
               style={{ width: `${Math.min(100, ((stats?.average_containment_time_seconds || 0) / 180) * 100)}%` }}
             ></div>
           </div>
@@ -338,97 +338,97 @@ export default function Remediator() {
         </div>
 
         {/* Monitored Mailbox Scope */}
-        <div className="bg-[#121826] border border-slate-800 rounded-xl p-4 shadow-lg relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
+        <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm dark:shadow-lg relative overflow-hidden">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
             <span>Tenant Scope (M365)</span>
-            <Server size={16} className="text-cyan-400" />
+            <Server size={16} className="text-cyan-600 dark:text-cyan-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-slate-100 font-sans tracking-tight">
+            <span className="text-3xl font-black text-slate-900 dark:text-slate-100 font-sans tracking-tight">
               {stats?.monitored_mailboxes?.toLocaleString() || "0"}
             </span>
-            <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
+            <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/30 text-cyan-700 dark:text-cyan-300">
               100% COVERAGE
             </span>
           </div>
-          <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
+          <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center justify-between">
             <span>Active Tenant:</span>
-            <span className="text-slate-200 font-semibold truncate max-w-[150px]">enterprise-prod-m365</span>
+            <span className="text-slate-800 dark:text-slate-200 font-semibold truncate max-w-[150px]">enterprise-prod-m365</span>
           </div>
-          <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
+          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center justify-between">
             <span>Graph API Scopes:</span>
-            <span className="text-cyan-400 font-semibold">Mail.ReadWrite</span>
+            <span className="text-cyan-600 dark:text-cyan-400 font-semibold">Mail.ReadWrite</span>
           </div>
         </div>
 
         {/* Threat Copies Quarantined */}
-        <div className="bg-[#121826] border border-slate-800 rounded-xl p-4 shadow-lg relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
+        <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm dark:shadow-lg relative overflow-hidden">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
             <span>Threat Copies Quarantined</span>
-            <Trash2 size={16} className="text-amber-400" />
+            <Trash2 size={16} className="text-amber-600 dark:text-amber-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-amber-400 font-sans tracking-tight">
+            <span className="text-3xl font-black text-amber-600 dark:text-amber-400 font-sans tracking-tight">
               {stats?.total_threat_copies_quarantined ?? 0}
             </span>
-            <span className="text-xs text-slate-400 font-mono">copies</span>
-            <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-amber-500/15 border border-amber-500/30 text-amber-300">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">copies</span>
+            <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300">
               ISOLATED
             </span>
           </div>
-          <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
+          <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center justify-between">
             <span>Quarantine Policy:</span>
-            <span className="text-slate-200 font-semibold">Tenant Quarantine</span>
+            <span className="text-slate-800 dark:text-slate-200 font-semibold">Tenant Quarantine</span>
           </div>
-          <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
+          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center justify-between">
             <span>Forensics Artifacts:</span>
-            <span className="text-emerald-400 font-semibold">100% Preserved</span>
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">100% Preserved</span>
           </div>
         </div>
 
         {/* Secondary Clicks Prevented */}
-        <div className="bg-[#121826] border border-slate-800 rounded-xl p-4 shadow-lg relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
+        <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm dark:shadow-lg relative overflow-hidden">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-mono uppercase tracking-wider mb-2">
             <span>Secondary Clicks Prevented</span>
-            <ShieldCheck size={16} className="text-rose-400 animate-pulse" />
+            <ShieldCheck size={16} className="text-rose-500 dark:text-rose-400 animate-pulse" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-rose-400 font-sans tracking-tight">
+            <span className="text-3xl font-black text-rose-600 dark:text-rose-400 font-sans tracking-tight">
               {stats?.secondary_clicks_prevented ?? 0}
             </span>
-            <span className="text-xs text-slate-400 font-mono">breaches averted</span>
-            <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-rose-500/15 border border-rose-500/30 text-rose-300">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">breaches averted</span>
+            <span className="ml-auto text-[10px] font-bold font-mono px-2 py-0.5 rounded-sm bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300">
               ROI PROVED
             </span>
           </div>
-          <div className="mt-3 text-xs text-slate-400 font-mono flex items-center justify-between">
+          <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center justify-between">
             <span>Staff Saved Before Click:</span>
-            <span className="text-emerald-400 font-semibold">89.2% Unread</span>
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">89.2% Unread</span>
           </div>
-          <div className="mt-1 text-xs text-slate-400 font-mono flex items-center justify-between">
+          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono flex items-center justify-between">
             <span>Read (Unclicked):</span>
-            <span className="text-cyan-400 font-semibold">10.8% Neutralized</span>
+            <span className="text-cyan-600 dark:text-cyan-400 font-semibold">10.8% Neutralized</span>
           </div>
         </div>
       </div>
 
       {/* 🟢 REMEDIATION JOBS & AUDIT LOG TABLE */}
-      <div className="bg-[#121826] border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-800">
+      <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm dark:shadow-xl space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-200 dark:border-slate-800">
           <div>
-            <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-              <Activity size={18} className="text-amber-400" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Activity size={18} className="text-amber-500 dark:text-amber-400" />
               Tenant-Wide Purge Operations &amp; Containment History ({totalJobs} Jobs)
             </h2>
-            <p className="text-xs text-slate-400 font-mono">
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
               Audit log of all M365 tenant-wide search and purge executions. Inspect recipient mailbox impact and signed forensics.
             </p>
           </div>
 
-          {/* Search bar */}
+          {/* Search bar - Clean Icon clearance */}
           <div className="flex items-center gap-3">
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search incident code, threat, sender..."
@@ -437,17 +437,17 @@ export default function Remediator() {
                   setSearchQuery(e.target.value);
                   setPage(1);
                 }}
-                className="bg-[#0b0f19] border border-slate-700 rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 font-mono focus:border-cyan-500 focus:outline-none"
+                className="bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg pl-10 pr-3 py-1.5 text-xs text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 font-mono focus:border-cyan-500 focus:outline-none"
               />
             </div>
           </div>
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto rounded-lg border border-slate-800">
+        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#0b0f19] border-b border-slate-800 text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+              <tr className="bg-slate-50 dark:bg-[#0b0f19] border-b border-slate-200 dark:border-slate-800 text-[10px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                 <th className="p-3">Incident Code &amp; Threat</th>
                 <th className="p-3">Trigger Source</th>
                 <th className="p-3">Filter Criteria</th>
@@ -458,7 +458,7 @@ export default function Remediator() {
                 <th className="p-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-xs">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
               {jobs.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-slate-500 font-mono">
@@ -467,35 +467,35 @@ export default function Remediator() {
                 </tr>
               ) : (
                 jobs.map((job) => (
-                  <tr key={job.id} className="hover:bg-slate-900/40 transition-colors">
+                  <tr key={job.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
                     {/* Incident Code & Threat */}
                     <td className="p-3">
-                      <div className="font-mono text-cyan-400 font-bold">{job.incident_code}</div>
-                      <div className="font-sans font-bold text-slate-200 text-xs line-clamp-1 mt-0.5">
+                      <div className="font-mono text-cyan-600 dark:text-cyan-400 font-bold">{job.incident_code}</div>
+                      <div className="font-sans font-bold text-slate-900 dark:text-slate-200 text-xs line-clamp-1 mt-0.5">
                         {job.threat_name}
                       </div>
                     </td>
 
                     {/* Trigger */}
                     <td className="p-3 font-mono text-[11px]">
-                      <span className="px-2 py-0.5 rounded-sm bg-slate-800 text-slate-300 border border-slate-700">
+                      <span className="px-2 py-0.5 rounded-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
                         {job.trigger_source}
                       </span>
                     </td>
 
                     {/* Filter Criteria */}
                     <td className="p-3 font-mono text-[10px] max-w-xs">
-                      <div className="text-slate-300 truncate" title={job.sender_filter}>
+                      <div className="text-slate-800 dark:text-slate-300 truncate" title={job.sender_filter}>
                         Sender: {job.sender_filter}
                       </div>
-                      <div className="text-slate-500 truncate" title={job.subject_filter}>
+                      <div className="text-slate-500 dark:text-slate-400 truncate" title={job.subject_filter}>
                         Subject: {job.subject_filter}
                       </div>
                     </td>
 
                     {/* Copies Quarantined */}
                     <td className="p-3 font-mono">
-                      <div className="text-amber-400 font-bold">
+                      <div className="text-amber-600 dark:text-amber-400 font-bold">
                         {job.copies_purged} / {job.mailboxes_scanned}
                       </div>
                       <div className="text-[10px] text-slate-500">100% Neutralized</div>
@@ -503,19 +503,19 @@ export default function Remediator() {
 
                     {/* Containment Speed */}
                     <td className="p-3 font-mono">
-                      <div className="text-emerald-400 font-bold">{job.execution_time_seconds}s</div>
-                      <div className="text-[9px] text-emerald-300/80">&lt; 180s SLA Met</div>
+                      <div className="text-emerald-600 dark:text-emerald-400 font-bold">{job.execution_time_seconds}s</div>
+                      <div className="text-[9px] text-emerald-600/80 dark:text-emerald-300/80">&lt; 180s SLA Met</div>
                     </td>
 
                     {/* Clicks Saved */}
                     <td className="p-3 font-mono">
-                      <span className="font-bold text-rose-400">+{job.secondary_clicks_prevented}</span>
+                      <span className="font-bold text-rose-600 dark:text-rose-400">+{job.secondary_clicks_prevented}</span>
                       <span className="text-[10px] text-slate-500 ml-1">saved</span>
                     </td>
 
                     {/* Status */}
                     <td className="p-3 font-mono">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-sm bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-sm bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400">
                         {job.status}
                       </span>
                     </td>
@@ -525,14 +525,14 @@ export default function Remediator() {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => handleViewRecipients(job)}
-                          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 hover:text-white font-mono text-[10px] font-semibold transition-all cursor-pointer border border-cyan-500/30"
+                          className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-cyan-700 dark:text-cyan-300 hover:text-cyan-900 dark:hover:text-white font-mono text-[10px] font-semibold transition-all cursor-pointer border border-cyan-300 dark:border-cyan-500/30"
                         >
                           Recipients ({job.copies_found})
                         </button>
 
                         <button
                           onClick={() => handleViewAuditManifest(job.id)}
-                          className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-mono text-[10px] font-semibold transition-all cursor-pointer border border-slate-700"
+                          className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-mono text-[10px] font-semibold transition-all cursor-pointer border border-slate-300 dark:border-slate-700"
                           title="View Signed Forensics Manifest"
                         >
                           Manifest
@@ -547,7 +547,7 @@ export default function Remediator() {
         </div>
 
         {/* Pagination */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs font-mono text-slate-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs font-mono text-slate-500 dark:text-slate-400">
           <div>
             Showing {(page - 1) * pageSize + 1} -{" "}
             {Math.min(page * pageSize, totalJobs)} of {totalJobs} purge jobs
@@ -556,18 +556,18 @@ export default function Remediator() {
             <button
               onClick={() => setPage((p) => Math.max(p - 1, 1))}
               disabled={page === 1}
-              className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700 text-slate-300 transition-all cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer flex items-center gap-1"
             >
               <ChevronLeft size={14} />
               Previous
             </button>
-            <span className="px-3 py-1 bg-[#0b0f19] border border-slate-800 rounded text-slate-200">
+            <span className="px-3 py-1 bg-slate-50 dark:bg-[#0b0f19] border border-slate-200 dark:border-slate-800 rounded text-slate-700 dark:text-slate-200">
               Page {page} of {totalPages}
             </span>
             <button
               onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
               disabled={page >= totalPages}
-              className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-700 text-slate-300 transition-all cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer flex items-center gap-1"
             >
               Next
               <ChevronRight size={14} />
@@ -578,77 +578,77 @@ export default function Remediator() {
 
       {/* 🟢 RECIPIENT FORENSICS DRAWER / MODAL */}
       {selectedJobRecipients && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#0f172a] border border-slate-700 w-full max-w-3xl rounded-2xl p-6 shadow-2xl relative text-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 dark:bg-black/85 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 w-full max-w-3xl rounded-2xl p-6 shadow-2xl relative text-slate-800 dark:text-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
-                <div className="font-mono text-xs text-amber-400 font-bold uppercase tracking-wider">
+                <div className="font-mono text-xs text-amber-600 dark:text-amber-400 font-bold uppercase tracking-wider">
                   {selectedJobRecipients.incident_code} // RECIPIENT FORENSICS TRACE
                 </div>
-                <h3 className="text-base font-bold text-slate-100 font-sans mt-0.5">
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 font-sans mt-0.5">
                   {selectedJobRecipients.threat_name}
                 </h3>
               </div>
               <button
                 onClick={() => setSelectedJobRecipients(null)}
-                className="text-slate-500 hover:text-white p-1 rounded-md transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-md transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 p-3 bg-slate-900 rounded-lg text-xs font-mono">
+            <div className="grid grid-cols-3 gap-3 p-3 bg-slate-50 dark:bg-slate-900 rounded-lg text-xs font-mono">
               <div>
                 <span className="text-slate-500">Action:</span>{" "}
-                <span className="text-slate-200 font-bold">{selectedJobRecipients.action_taken}</span>
+                <span className="text-slate-800 dark:text-slate-200 font-bold">{selectedJobRecipients.action_taken}</span>
               </div>
               <div>
                 <span className="text-slate-500">Containment Speed:</span>{" "}
-                <span className="text-emerald-400 font-bold">{selectedJobRecipients.execution_time_seconds}s</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold">{selectedJobRecipients.execution_time_seconds}s</span>
               </div>
               <div>
                 <span className="text-slate-500">Mailboxes Quarantined:</span>{" "}
-                <span className="text-amber-400 font-bold">{selectedJobRecipients.total_recipients}</span>
+                <span className="text-amber-600 dark:text-amber-400 font-bold">{selectedJobRecipients.total_recipients}</span>
               </div>
             </div>
 
             {/* Recipient Table */}
-            <div className="overflow-x-auto rounded-lg border border-slate-800 max-h-72">
+            <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 max-h-72">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#0b0f19] border-b border-slate-800 text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                  <tr className="bg-slate-50 dark:bg-[#0b0f19] border-b border-slate-200 dark:border-slate-800 text-[10px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                     <th className="p-2.5">Employee Name &amp; Mailbox</th>
                     <th className="p-2.5">Branch</th>
                     <th className="p-2.5">Status Prior to Purge</th>
                     <th className="p-2.5 text-right">Quarantined At</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
                   {selectedJobRecipients.recipients?.map((rec) => (
-                    <tr key={rec.id} className="hover:bg-slate-900/30">
+                    <tr key={rec.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/30">
                       <td className="p-2.5">
-                        <div className="font-sans font-bold text-slate-200">{rec.employee_name}</div>
-                        <div className="text-[10px] text-slate-400">{rec.recipient_email}</div>
+                        <div className="font-sans font-bold text-slate-900 dark:text-slate-200">{rec.employee_name}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">{rec.recipient_email}</div>
                       </td>
-                      <td className="p-2.5 text-[11px] text-slate-300">
+                      <td className="p-2.5 text-[11px] text-slate-700 dark:text-slate-300">
                         {rec.branch} ({rec.region})
                       </td>
                       <td className="p-2.5">
                         {rec.status_prior_to_purge === "UNREAD_SAVED" ? (
-                          <span className="px-2 py-0.5 rounded-sm bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-sm bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold">
                             UNREAD (SAVED)
                           </span>
                         ) : rec.status_prior_to_purge === "READ_NO_CLICK" ? (
-                          <span className="px-2 py-0.5 rounded-sm bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-sm bg-cyan-50 dark:bg-cyan-500/15 border border-cyan-200 dark:border-cyan-500/30 text-cyan-700 dark:text-cyan-300 text-[10px] font-bold">
                             READ (NO CLICK)
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-sm bg-rose-500/15 border border-rose-500/30 text-rose-400 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-sm bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-400 text-[10px] font-bold">
                             CLICKED PRE-PURGE
                           </span>
                         )}
                       </td>
-                      <td className="p-2.5 text-right text-[10px] text-slate-400">
+                      <td className="p-2.5 text-right text-[10px] text-slate-500 dark:text-slate-400">
                         {rec.purged_at ? new Date(rec.purged_at).toLocaleTimeString() : "--"}
                       </td>
                     </tr>
@@ -657,10 +657,10 @@ export default function Remediator() {
               </table>
             </div>
 
-            <div className="pt-3 border-t border-slate-800 flex justify-end">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
               <button
                 onClick={() => setSelectedJobRecipients(null)}
-                className="px-5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono font-semibold cursor-pointer"
+                className="px-5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-mono font-semibold cursor-pointer"
               >
                 Close Forensics Trace
               </button>
@@ -671,16 +671,16 @@ export default function Remediator() {
 
       {/* 🟢 INTERACTIVE TRIGGER TENANT PURGE MODAL */}
       {isPurgeModalOpen && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="bg-[#0f172a] border border-amber-500/40 w-full max-w-2xl rounded-2xl p-6 shadow-2xl relative text-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-2 font-mono text-xs font-bold text-amber-400 uppercase tracking-wider">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 dark:bg-black/85 backdrop-blur-md animate-fade-in">
+          <div className="bg-white dark:bg-[#0f172a] border border-amber-300 dark:border-amber-500/40 w-full max-w-2xl rounded-2xl p-6 shadow-2xl relative text-slate-800 dark:text-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2 font-mono text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
                 <Zap size={16} />
                 <span>Execute Mailbox Cleanup</span>
               </div>
               <button
                 onClick={() => setIsPurgeModalOpen(false)}
-                className="text-slate-500 hover:text-white p-1 rounded-md transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-md transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -689,49 +689,49 @@ export default function Remediator() {
             {/* Inputs Form */}
             <div className="space-y-3 font-mono text-xs">
               <div>
-                <label className="block text-slate-400 font-bold uppercase tracking-wider mb-1">
+                <label className="block text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">
                   Threat Campaign Name:
                 </label>
                 <input
                   type="text"
                   value={formThreatName}
                   onChange={(e) => setFormThreatName(e.target.value)}
-                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:border-amber-500 focus:outline-none"
+                  className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 font-bold uppercase tracking-wider mb-1">
+                <label className="block text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">
                   Sender Email / Domain Filter:
                 </label>
                 <input
                   type="text"
                   value={formSenderFilter}
                   onChange={(e) => setFormSenderFilter(e.target.value)}
-                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:border-amber-500 focus:outline-none"
+                  className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 font-bold uppercase tracking-wider mb-1">
+                <label className="block text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">
                   Subject Line Filter (Exact or Wildcard):
                 </label>
                 <input
                   type="text"
                   value={formSubjectFilter}
                   onChange={(e) => setFormSubjectFilter(e.target.value)}
-                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:border-amber-500 focus:outline-none"
+                  className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-200 focus:border-amber-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 font-bold uppercase tracking-wider mb-1">
+                <label className="block text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider mb-1">
                   Remediation Enforcement Action:
                 </label>
                 <select
                   value={formAction}
                   onChange={(e) => setFormAction(e.target.value)}
-                  className="w-full bg-[#0b0f19] border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:border-amber-500 focus:outline-none cursor-pointer"
+                  className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-slate-200 focus:border-amber-500 focus:outline-none cursor-pointer"
                 >
                   <option value="MOVE_TO_QUARANTINE">Move to Tenant Quarantine (Recommended for Forensics)</option>
                   <option value="SOFT_DELETE">Soft Delete (Move to User Recoverable Items)</option>
@@ -743,10 +743,10 @@ export default function Remediator() {
             {/* Live Terminal Output */}
             {purgeLogs.length > 0 && (
               <div className="space-y-1">
-                <div className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                <div className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   M365 Graph API Execution Console:
                 </div>
-                <div className="p-3 rounded-lg bg-black/80 border border-slate-800 text-xs font-mono space-y-1 text-emerald-400 max-h-40 overflow-y-auto">
+                <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 text-xs font-mono space-y-1 text-emerald-400 max-h-40 overflow-y-auto">
                   {purgeLogs.map((log, idx) => (
                     <div key={idx} className="leading-relaxed">
                       {log}
@@ -762,10 +762,10 @@ export default function Remediator() {
             )}
 
             {/* Actions */}
-            <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <button
                 onClick={() => setIsPurgeModalOpen(false)}
-                className="px-4 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono font-semibold transition-all cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-mono font-semibold transition-all cursor-pointer"
               >
                 Close
               </button>
@@ -783,70 +783,70 @@ export default function Remediator() {
 
       {/* 🟢 CISO SIGNED AUDIT MANIFEST MODAL */}
       {activeAuditManifest && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in font-mono">
-          <div className="bg-[#0b132b] border-2 border-emerald-500/40 w-full max-w-2xl rounded-2xl p-6 shadow-2xl relative text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 dark:bg-black/85 backdrop-blur-md animate-fade-in font-mono">
+          <div className="bg-white dark:bg-[#0b132b] border-2 border-emerald-400 dark:border-emerald-500/40 w-full max-w-2xl rounded-2xl p-6 shadow-2xl relative text-slate-800 dark:text-slate-100 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div>
-                <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
+                <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
                   RBI CSITE FORENSICS MANIFEST // ZERO-DAY CONTAINMENT
                 </div>
-                <h3 className="text-base font-bold text-slate-100 font-sans mt-0.5">
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 font-sans mt-0.5">
                   {activeAuditManifest.report_title}
                 </h3>
               </div>
               <button
                 onClick={() => setActiveAuditManifest(null)}
-                className="text-slate-500 hover:text-white p-1 rounded-md transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-md transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="text-xs space-y-2 bg-[#080d1e] p-4 rounded-xl border border-slate-800/80 leading-relaxed">
+            <div className="text-xs space-y-2 bg-slate-50 dark:bg-[#080d1e] p-4 rounded-xl border border-slate-200 dark:border-slate-800/80 leading-relaxed text-slate-700 dark:text-slate-200">
               <div>
                 <span className="text-slate-500">Incident Code:</span>{" "}
-                <span className="text-cyan-400 font-bold">{activeAuditManifest.incident_code}</span>
+                <span className="text-cyan-600 dark:text-cyan-400 font-bold">{activeAuditManifest.incident_code}</span>
               </div>
               <div>
                 <span className="text-slate-500">Threat Identified:</span>{" "}
-                <span className="text-slate-200 font-bold">{activeAuditManifest.threat_name}</span>
+                <span className="text-slate-900 dark:text-slate-200 font-bold">{activeAuditManifest.threat_name}</span>
               </div>
               <div>
                 <span className="text-slate-500">Execution Timestamp:</span>{" "}
-                <span className="text-slate-300">{activeAuditManifest.execution_timestamp}</span>
+                <span className="text-slate-600 dark:text-slate-300">{activeAuditManifest.execution_timestamp}</span>
               </div>
               <div>
                 <span className="text-slate-500">Tenant Scope:</span>{" "}
-                <span className="text-slate-200">{activeAuditManifest.tenant_scope}</span>
+                <span className="text-slate-900 dark:text-slate-200">{activeAuditManifest.tenant_scope}</span>
               </div>
               <div>
                 <span className="text-slate-500">Containment Speed:</span>{" "}
-                <span className="text-emerald-400 font-bold">{activeAuditManifest.containment_metrics?.containment_time_seconds} Seconds (Target: &lt; 180s)</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold">{activeAuditManifest.containment_metrics?.containment_time_seconds} Seconds (Target: &lt; 180s)</span>
               </div>
               <div>
                 <span className="text-slate-500">SLA Status:</span>{" "}
-                <span className="text-emerald-400 font-bold">{activeAuditManifest.containment_metrics?.sla_compliance_status}</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-bold">{activeAuditManifest.containment_metrics?.sla_compliance_status}</span>
               </div>
               <div>
                 <span className="text-slate-500">Copies Neutralized:</span>{" "}
-                <span className="text-amber-400 font-bold">{activeAuditManifest.containment_metrics?.copies_neutralized} Mailbox Artifacts</span>
+                <span className="text-amber-600 dark:text-amber-400 font-bold">{activeAuditManifest.containment_metrics?.copies_neutralized} Mailbox Artifacts</span>
               </div>
               <div>
                 <span className="text-slate-500">Secondary Clicks Averted:</span>{" "}
-                <span className="text-rose-400 font-bold">{activeAuditManifest.containment_metrics?.secondary_clicks_prevented} Averted</span>
+                <span className="text-rose-600 dark:text-rose-400 font-bold">{activeAuditManifest.containment_metrics?.secondary_clicks_prevented} Averted</span>
               </div>
-              <div className="pt-2 border-t border-slate-800">
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
                 <span className="text-slate-500">Verification Hash:</span>
-                <div className="text-[10px] text-cyan-300 break-all">
+                <div className="text-[10px] text-cyan-600 dark:text-cyan-300 break-all font-mono">
                   {activeAuditManifest.cryptographic_verification_hash}
                 </div>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
               <button
                 onClick={() => window.print()}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold cursor-pointer border border-slate-700"
+                className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer border border-slate-300 dark:border-slate-700"
               >
                 Print / Save PDF
               </button>

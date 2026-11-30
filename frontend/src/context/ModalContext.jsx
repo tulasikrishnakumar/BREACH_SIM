@@ -60,7 +60,7 @@ export const ModalProvider = ({ children }) => {
       {alertConfig &&
         createPortal(
           <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-            <div className="bg-[#0f172a] border border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl relative overflow-hidden text-slate-200">
+            <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl relative overflow-hidden text-slate-800 dark:text-slate-200">
               <div
                 className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${
                   alertConfig.type === "error"
@@ -73,21 +73,21 @@ export const ModalProvider = ({ children }) => {
                 }`}
               />
 
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 mb-4">
                 <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
-                  {alertConfig.type === "error" && <ShieldAlert size={16} className="text-red-400 animate-pulse" />}
-                  {alertConfig.type === "warning" && <AlertTriangle size={16} className="text-amber-400 animate-pulse" />}
-                  {alertConfig.type === "success" && <CheckCircle2 size={16} className="text-emerald-400" />}
-                  {alertConfig.type === "info" && <Info size={16} className="text-blue-400" />}
+                  {alertConfig.type === "error" && <ShieldAlert size={16} className="text-red-500 dark:text-red-400 animate-pulse" />}
+                  {alertConfig.type === "warning" && <AlertTriangle size={16} className="text-amber-500 dark:text-amber-400 animate-pulse" />}
+                  {alertConfig.type === "success" && <CheckCircle2 size={16} className="text-emerald-500 dark:text-emerald-400" />}
+                  {alertConfig.type === "info" && <Info size={16} className="text-blue-500 dark:text-blue-400" />}
                   <span
                     className={
                       alertConfig.type === "error"
-                        ? "text-red-400"
+                        ? "text-red-600 dark:text-red-400"
                         : alertConfig.type === "warning"
-                        ? "text-amber-400"
+                        ? "text-amber-600 dark:text-amber-400"
                         : alertConfig.type === "success"
-                        ? "text-emerald-400"
-                        : "text-blue-400"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-blue-600 dark:text-blue-400"
                     }
                   >
                     {alertConfig.title || "SYSTEM NOTIFICATION"}
@@ -95,13 +95,13 @@ export const ModalProvider = ({ children }) => {
                 </div>
                 <button
                   onClick={closeAlert}
-                  className="text-slate-500 hover:text-white p-1 rounded-md transition-colors cursor-pointer"
+                  className="text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-white p-1 rounded-md transition-colors cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              <div className="py-2 text-sm text-slate-300 font-sans leading-relaxed break-words whitespace-pre-wrap">
+              <div className="py-2 text-sm text-slate-700 dark:text-slate-300 font-sans leading-relaxed break-words whitespace-pre-wrap">
                 {alertConfig.message}
               </div>
 
@@ -122,7 +122,7 @@ export const ModalProvider = ({ children }) => {
       {confirmConfig &&
         createPortal(
           <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-            <div className="bg-[#0f172a] border border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl relative overflow-hidden text-slate-200">
+            <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 w-full max-w-md rounded-2xl p-6 shadow-2xl relative overflow-hidden text-slate-800 dark:text-slate-200">
               <div
                 className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${
                   confirmConfig.variant === "danger"
@@ -133,27 +133,27 @@ export const ModalProvider = ({ children }) => {
                 }`}
               />
 
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-                <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-amber-400">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800 mb-4">
+                <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
                   <ShieldAlert size={16} />
                   <span>{confirmConfig.title}</span>
                 </div>
                 <button
                   onClick={() => closeConfirm(false)}
-                  className="text-slate-500 hover:text-white p-1 rounded-md transition-colors cursor-pointer"
+                  className="text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-white p-1 rounded-md transition-colors cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
 
-              <div className="py-2 text-sm text-slate-300 font-sans leading-relaxed">
+              <div className="py-2 text-sm text-slate-700 dark:text-slate-300 font-sans leading-relaxed whitespace-pre-wrap">
                 {confirmConfig.message}
               </div>
 
               <div className="mt-6 flex justify-end gap-3 font-mono">
                 <button
                   onClick={() => closeConfirm(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer"
                 >
                   {confirmConfig.cancelText}
                 </button>

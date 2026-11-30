@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useContext } from "react";
 import { Link } from "react-router-dom";
-import { Shield, Target, Box, AlertCircle, Building, Crosshair, Radar, TerminalSquare, ServerCrash, Play, FileText, Activity, ShieldAlert, GraduationCap, Zap, Award } from "lucide-react";
+import { Shield, Target, Building, Crosshair, FileText, Activity, GraduationCap, Zap, Award, Mail, ArrowUpRight, Cpu, HardDrive, Wifi, Users } from "lucide-react";
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Cell } from "recharts";
 import { AuthContext } from "../context/AuthContext";
 import { useSecurity } from "../context/SecurityContext";
 import API from "../services/api";
@@ -532,400 +533,575 @@ export default function Home() {
     );
   }
 
+  const sentCount = summaryData.phishing_stats?.sent || 0;
+  const clickedCount = summaryData.phishing_stats?.clicked || 0;
+  const submittedCount = summaryData.phishing_stats?.submitted || 0;
+  const funnelChartData = [
+    { name: "Dispatched", value: sentCount, fill: "#2563eb" },
+    { name: "Clicked", value: clickedCount, fill: "#d97706" },
+    { name: "Harvested", value: submittedCount, fill: "#dc2626" },
+  ];
+
+  const postureRadius = 34;
+  const postureCircumference = 2 * Math.PI * postureRadius;
+  const postureOffset = postureCircumference - (securityScore / 100) * postureCircumference;
+  const postureStroke = securityScore >= 75 ? "#10b981" : securityScore >= 50 ? "#f59e0b" : "#ef4444";
+
   return (
-    <div className="p-6 md:p-8 bg-[var(--bg-base)] min-h-screen text-[var(--text-secondary)] relative">
-      
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 pb-6 border-b border-[var(--border)] gap-6 select-none">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <div className="p-1 bg-[var(--accent-dim)] rounded border border-[var(--accent-blue)]/20">
-              <Building size={12} className="text-[var(--accent-blue)]" />
+    <div className="w-full pb-16 space-y-6 text-[var(--text-secondary)] relative">
+      {/* 🟢 TOP EXECUTIVE COMMAND MASTHEAD */}
+      <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 md:p-6 shadow-sm dark:shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600"></div>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pt-1">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 uppercase tracking-widest text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-500/15 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-500/30">
+                <Building size={11} />
+                {user?.name || "ENTERPRISE"} SEC OPS
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                MONITOR ACTIVE
+              </span>
             </div>
-            <span className="uppercase tracking-widest text-[10px] font-black text-[var(--accent-blue)] bg-[var(--accent-dim)] px-2.5 py-1 rounded border border-[var(--accent-blue)]/20">{user?.name} SEC OPS</span>
+            <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-3">
+              <Shield className="text-blue-600 dark:text-blue-400 shrink-0" size={28} />
+              Operations Command Center
+            </h1>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Unified security posture, multi-vector telemetry, and executive orchestration across all 6 security dashboards.
+            </p>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[var(--text-primary)] flex items-center gap-3">
-            <Shield className="text-[var(--accent-blue)]" size={32} />
-            Operations Command Center
-          </h1>
-          <p className="text-[var(--text-secondary)] mt-1.5 text-xs font-mono">Unified monitoring and real-time cybersecurity simulation orchestrator.</p>
-        </div>
-        
-        <div className="flex items-center gap-3">
-          <button
-            onClick={async () => {
-              try {
-                const res = await API.get("/dashboard/campaigns");
-                const list = res.data || [];
-                setCampaigns(list);
-                setReportSelectModal({
-                  isOpen: true,
-                  actionType: "preview",
-                  selectionType: compiledCampaignIds === "all" ? "all" : "selected",
-                  tempSelectedIds: compiledCampaignIds !== "all" && compiledCampaignIds ? compiledCampaignIds.split(",") : [],
-                });
-              } catch (err) {
-                console.error("Fetch Campaigns Error:", err);
-              }
-            }}
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-2 rounded transition-all cursor-pointer shadow-md active:scale-95 border border-transparent font-mono uppercase tracking-wider"
-          >
-            <FileText size={14} /> Generate Report
-          </button>
-          
-          <div className="flex items-center gap-2 bg-[var(--bg-surface)] border border-[var(--border)] px-4 py-2.5 rounded-lg shadow-sm">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-            </span>
-            <span className="text-[var(--text-primary)] text-xs font-bold font-mono tracking-wide">SEC_OPS // MONITOR_ACTIVE</span>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            <Link
+              to="/profile-risk"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-all"
+            >
+              <Crosshair size={14} className="text-cyan-600 dark:text-cyan-400" />
+              <span>Launch Simulation</span>
+            </Link>
+            <button
+              onClick={async () => {
+                try {
+                  const res = await API.get("/dashboard/campaigns");
+                  const list = res.data || [];
+                  setCampaigns(list);
+                  setReportSelectModal({
+                    isOpen: true,
+                    actionType: "preview",
+                    selectionType: compiledCampaignIds === "all" ? "all" : "selected",
+                    tempSelectedIds: compiledCampaignIds !== "all" && compiledCampaignIds ? compiledCampaignIds.split(",") : [],
+                  });
+                } catch (err) {
+                  console.error("Fetch Campaigns Error:", err);
+                }
+              }}
+              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer shadow-md active:scale-95 uppercase tracking-wider"
+            >
+              <FileText size={14} /> Generate Report
+            </button>
           </div>
         </div>
       </div>
 
-      {/* 🔹 BALANCED OPERATIONS DASHBOARD GRID */}
-      <div className="space-y-6">
-        
-        {/* ROW 1: SYSTEM MONITOR HUD & TIMELINE GRAPH */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          
-          {/* Status HUD Control Board (col-span-4) */}
-          <div className="lg:col-span-4 bg-[var(--bg-surface)] border border-[var(--border)] border-l-4 border-l-blue-600 rounded-xl p-6 shadow-sm flex flex-col justify-between min-h-[300px]">
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5 select-none">
-              <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider font-mono">SYSTEM INSTANCE STATE</span>
-              <span className="flex items-center gap-1.5 text-[10px] text-emerald-500 font-bold font-mono tracking-wide">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                ACTIVE
-              </span>
-            </div>
-
-            <div className="flex items-center gap-5 my-3">
-              <div className="relative flex items-center justify-center p-3.5 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-2xl shrink-0">
-                <Shield className={`${scoreColor} animate-pulse`} size={42} />
-              </div>
-              <div>
-                <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block font-mono">Security Posture</span>
-                <span className={`text-4xl font-black ${scoreColor} tracking-tight block mt-0.5`}>{securityScore}%</span>
-                <span className="text-xs text-[var(--text-secondary)] font-mono">
-                  {securityScore >= 75 ? "Stable margins." : securityScore >= 50 ? "Advisory warnings." : "High threats flagged."}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 border-t border-b border-[var(--border)] py-4 font-mono text-xs">
-              <div>
-                <span className="text-[var(--text-muted)] block uppercase font-bold text-[10px]">SIMULATION LOAD</span>
-                <span className="text-emerald-500 font-bold uppercase tracking-wider block mt-1">NORMAL</span>
-              </div>
-              <div>
-                <span className="text-[var(--text-muted)] block uppercase font-bold text-[10px]">TOTAL EVENTS</span>
-                <span className="text-[var(--text-primary)] font-bold block mt-1">{summaryData.total_events}</span>
-              </div>
-            </div>
-
-            <div className="flex justify-between text-xs items-center pt-2 gap-4">
-              <span className="text-[var(--text-secondary)] font-mono truncate">Active Campaign:</span>
-              <span className="font-bold text-[var(--text-primary)] bg-[var(--bg-elevated)] px-2.5 py-1 rounded border border-[var(--border)] font-mono truncate max-w-[150px]" title={summaryData.active_campaign || "None"}>
-                {summaryData.active_campaign ? `🟢 ${summaryData.active_campaign}` : "None"}
-              </span>
+      {/* 🟢 ROW 1: EXECUTIVE KPI TELEMETRY STRIP (4 CARDS) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {/* KPI 1: Security Posture Ring */}
+        <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Security Posture
+            </span>
+            <div className={`text-3xl font-black ${scoreColor}`}>{securityScore}%</div>
+            <div className="text-xs text-slate-600 dark:text-slate-400">
+              {securityScore >= 75 ? "Stable margins" : securityScore >= 50 ? "Advisory warnings" : "High threats flagged"}
             </div>
           </div>
-
-          {/* Real-time System Monitor HUD Card (col-span-8) */}
-          <div className="lg:col-span-8 p-6 rounded-xl border border-[var(--border)] border-l-4 border-l-blue-600 bg-[var(--bg-surface)] shadow-sm flex flex-col justify-between min-h-[300px]">
-            <div className="flex items-center justify-between mb-4 border-b border-[var(--border)] pb-2.5 select-none">
-               <div className="flex items-center gap-2">
-                  <Activity size={16} className="text-blue-500 animate-pulse" />
-                  <span className="text-xs font-black uppercase text-[var(--text-primary)] tracking-wider font-mono">System Status</span>
-               </div>
-               <span className="text-[10px] text-emerald-500 font-mono font-bold animate-pulse">● LIVE PROBE FEED</span>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
-              {/* Left Column: Resource Health Gauges */}
-              <div className="space-y-4 flex flex-col justify-center">
-                {/* CPU Thread */}
-                <div>
-                  <div className="flex justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[var(--text-secondary)] font-bold">CPU Usage</span>
-                    <span className="text-blue-500 font-bold">{cpuStress}%</span>
-                  </div>
-                  <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
-                    <div 
-                      className="bg-blue-500 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${cpuStress}%` }}
-                    ></div>
-                  </div>
-                </div>
-
-                {/* Memory Buffer */}
-                <div>
-                  <div className="flex justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[var(--text-secondary)] font-bold">Memory Usage</span>
-                    <span className="text-purple-500 font-bold">{memoryBuffer}%</span>
-                  </div>
-                  <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
-                    <div 
-                      className="bg-purple-500 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${memoryBuffer}%` }}
-                    ></div>
-                  </div>
-                </div>
-
-                {/* Attack Node Probe */}
-                <div>
-                  <div className="flex justify-between text-xs font-mono mb-1.5">
-                    <span className="text-[var(--text-secondary)] font-bold">Active Connections</span>
-                    <span className="text-orange-500 font-bold">{activeThreads > 0 ? `${activeThreads} Sinks` : "Active"}</span>
-                  </div>
-                  <div className="w-full bg-[var(--bg-elevated)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
-                    <div 
-                      className="bg-orange-500 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(Math.max(activeThreads * 3, 10), 100)}%` }}
-                    ></div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column: Live Network Telemetry Cards */}
-              <div className="grid grid-cols-2 gap-3.5 select-none">
-                <div className="bg-[var(--bg-elevated)] border border-[var(--border)] p-3.5 rounded-lg flex flex-col justify-between">
-                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">CISO Sentinel</span>
-                  <div>
-                    <span className="text-xs font-bold text-emerald-500 font-mono block mt-1">ONLINE</span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">ID: CISO-SENTINEL</span>
-                  </div>
-                </div>
-
-                <div className="bg-[var(--bg-elevated)] border border-[var(--border)] p-3.5 rounded-lg flex flex-col justify-between">
-                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Bandwidth</span>
-                  <div>
-                    <span className="text-xs font-bold text-blue-500 font-mono block mt-1">{networkThru} MB/s</span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Telemetry Rate</span>
-                  </div>
-                </div>
-
-                <div className="bg-[var(--bg-elevated)] border border-[var(--border)] p-3.5 rounded-lg flex flex-col justify-between">
-                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Scope Subnet</span>
-                  <div>
-                    <span className="text-xs font-bold text-[var(--text-primary)] font-mono block mt-1 truncate" title="192.168.29.0/24">192.168.29.0/24</span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Enterprise Core Network</span>
-                  </div>
-                </div>
-
-                <div className="bg-[var(--bg-elevated)] border border-[var(--border)] p-3.5 rounded-lg flex flex-col justify-between">
-                  <span className="text-[9px] font-bold font-mono text-[var(--text-muted)] uppercase tracking-wider">Monitored Seats</span>
-                  <div>
-                    <span className="text-xs font-bold text-orange-500 font-mono block mt-1 truncate">
-                      {summaryData?.monitored_headcount ? `${summaryData.monitored_headcount.toLocaleString()} Seats` : "0 Seats"}
-                    </span>
-                    <span className="text-[9.5px] text-[var(--text-muted)] font-mono block mt-0.5">Active Scope</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+            <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r={postureRadius} stroke="currentColor" strokeWidth="7" fill="transparent" className="text-slate-100 dark:text-slate-800" />
+              <circle
+                cx="40"
+                cy="40"
+                r={postureRadius}
+                stroke={postureStroke}
+                strokeWidth="7"
+                strokeLinecap="round"
+                fill="transparent"
+                strokeDasharray={postureCircumference}
+                strokeDashoffset={postureOffset}
+              />
+            </svg>
+            <Shield size={20} className={`absolute ${scoreColor}`} />
           </div>
-
         </div>
 
-        {/* ROW 2: SHUTTLE CARD CONTROLS, TERMINAL LOGS & MOVEMENT RADAR */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          
-          {/* Module Links List (col-span-4) */}
-          <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Risk Profiling Profiling */}
-            <Link to="/profile-risk" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-blue-600 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
-                <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <Crosshair size={12} className="text-blue-500"/> Phishing &amp; Risk
-                </span>
-                <span className={`text-[9px] px-2 py-0.5 rounded font-bold uppercase tracking-wider font-mono ${summaryData.active_campaign ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 animate-pulse" : "bg-slate-500/10 text-[var(--text-secondary)] border border-slate-500/20"}`}>
-                  {summaryData.active_campaign ? "Live" : "Stopped"}
-                </span>
-              </div>
-              <div className="space-y-0.5 font-mono text-[11px] flex-1 mt-1.5">
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Sent</span>
-                  <span className="font-bold text-[var(--text-primary)]">{summaryData.phishing_stats.sent || 0}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Clicked</span>
-                  <span className="font-bold text-amber-500">{summaryData.phishing_stats.clicked || 0}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Captured</span>
-                  <span className="font-bold text-red-500">{summaryData.phishing_stats.submitted}</span>
-                </div>
-                <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
-                  <span className="truncate max-w-[60px]">Campaign</span>
-                  <span className="font-bold text-[var(--text-primary)] truncate max-w-[90px]" title={summaryData.active_campaign || summaryData.latest_campaign}>
-                    {summaryData.active_campaign ? `🟢 ${summaryData.active_campaign}` : `⚪ ${summaryData.latest_campaign}`}
-                  </span>
-                </div>
-              </div>
-            </Link>
-
-            {/* Block 1: 500 CXO AI Cohort */}
-            <Link to="/cxo-cohort" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-purple-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
-                <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <Award size={12} className="text-purple-400"/> Executive Cohort
-                </span>
-                <span className="text-[9px] bg-purple-500/10 text-purple-300 px-2 py-0.5 rounded border border-purple-500/20 font-bold uppercase font-mono">VIP</span>
-              </div>
-              <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Scope</span>
-                  <span className="font-bold text-[var(--text-primary)]">Executive Tier</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Vectors</span>
-                  <span className="font-bold text-purple-400">Deepfake Voice</span>
-                </div>
-                <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
-                  <span className="truncate max-w-[60px]">Status</span>
-                  <span className="font-bold text-emerald-400 truncate max-w-[90px]">Active Defense</span>
-                </div>
-              </div>
-            </Link>
-
-            {/* Block 2: Security Security Training */}
-            <Link to="/lms-training" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-emerald-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
-                <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <GraduationCap size={12} className="text-emerald-500"/> Security Training
-                </span>
-                <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20 font-bold uppercase font-mono">6 Tracks</span>
-              </div>
-              <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Languages</span>
-                  <span className="font-bold text-[var(--text-primary)]">8 Languages</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Status</span>
-                  <span className="font-bold text-emerald-400">Curriculum Active</span>
-                </div>
-                <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
-                  <span className="truncate max-w-[60px]">Seals</span>
-                  <span className="font-bold text-emerald-400 truncate max-w-[90px]">SHA-256 Valid</span>
-                </div>
-              </div>
-            </Link>
-
-            {/* Block 4: Autonomous Threat Remediator */}
-            <Link to="/remediator" className="p-3.5 rounded-lg border border-[var(--border)] border-l-4 border-l-amber-500 bg-[var(--bg-surface)] hover:border-[var(--border-bright)] transition-all cursor-pointer hover:shadow-md flex flex-col justify-between h-[132px]">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
-                <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase font-mono">
-                  <Zap size={12} className="text-amber-500"/> Mailbox Purge
-                </span>
-                <span className="text-[9px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20 font-bold uppercase font-mono">&lt; 180s SLA</span>
-              </div>
-              <div className="space-y-1 font-mono text-[11px] flex-1 mt-2">
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">M365 Scope</span>
-                  <span className="font-bold text-[var(--text-primary)]">{summaryData?.monitored_headcount ? `${summaryData.monitored_headcount.toLocaleString()} Seats` : "0 Seats"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-muted)]">Target SLA</span>
-                  <span className="font-bold text-amber-400">&lt; 180s SLA</span>
-                </div>
-                <div className="flex justify-between text-[10px] text-[var(--text-muted)] border-t border-[var(--border)]/50 pt-1 mt-1">
-                  <span className="truncate max-w-[60px]">Remediation</span>
-                  <span className="font-bold text-amber-400 truncate max-w-[90px]">Graph API Scan</span>
-                </div>
-              </div>
-            </Link>
+        {/* KPI 2: Monitored Workforce */}
+        <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Monitored Workforce
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/30 flex items-center justify-center">
+              <Users size={15} className="text-cyan-600 dark:text-cyan-400" />
+            </div>
           </div>
-
-          {/* Security Hardening Recommendations (col-span-4) */}
-          <div className="lg:col-span-4 bg-[var(--bg-surface)] border border-[var(--border)] border-l-4 border-l-orange-500 shadow-sm p-6 rounded-xl flex flex-col justify-between h-[280px] font-mono">
-              <div className="flex items-center gap-3 mb-3 pb-2 border-b border-[var(--border)] select-none">
-                  <span className="text-xs font-black uppercase text-[var(--text-primary)] tracking-widest flex items-center gap-2">
-                      <Shield className="text-orange-500" size={16}/> Mitigation Advisories
-                  </span>
-                  <span className="ml-auto text-[9px] text-orange-500 uppercase font-bold tracking-widest bg-orange-500/10 px-2 py-0.5 rounded border border-orange-500/20">
-                      ENTERPRISE CISO
-                  </span>
-              </div>
-              
-              <div className="flex-1 overflow-y-auto space-y-2.5 text-xs pr-1.5 scrollbar-thin scrollbar-thumb-[var(--border)]">
-                  {summaryData.phishing_stats.submitted > 0 ? (
-                      <div className="p-2.5 rounded bg-red-500/10 border border-red-500/20 text-red-500">
-                          <span className="font-bold block mb-1">⚠️ [PHISHING DEFEAT]</span>
-                          Enforce WebAuthn (FIDO2) key authentication and quarantine repeat clickers.
-                      </div>
-                  ) : (
-                      <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
-                          <span className="font-bold block mb-1">✅ [PHISHING RESILIENCE]</span>
-                          Bank-wide human risk score maintained within safe thresholds (&lt; 25.0).
-                      </div>
-                  )}
-
-                  <div className="p-2.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400">
-                      <span className="font-bold block mb-1">🛡️ [DPDP ACT 2023 SAFEGUARDS]</span>
-                      Mandatory customer PII privacy modules active across 8 regional languages.
-                  </div>
-
-                  <div className="p-2.5 rounded bg-purple-500/10 border border-purple-500/20 text-purple-400">
-                      <span className="font-bold block mb-1">💼 [500 CXO & TREASURY HVT]</span>
-                      Level 4/5 generative AI multi-stage spear simulations deployed with white-glove debriefs.
-                  </div>
-
-                  <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
-                      <span className="font-bold block mb-1">⚡ [M365 TENANT PURGE SLA]</span>
-                      Autonomous search-and-destroy sequence active under 180s target SLA.
-                  </div>
-              </div>
+          <div className="text-3xl font-black text-slate-900 dark:text-slate-100 my-1">
+            {summaryData?.monitored_headcount ? summaryData.monitored_headcount.toLocaleString() : "0"}
           </div>
-
-          {/* Threat Vector Distribution & Engine status (col-span-4) */}
-          <div className="lg:col-span-4 p-6 rounded-xl border border-[var(--border)] border-l-4 border-l-blue-600 bg-[var(--bg-surface)] shadow-sm flex flex-col justify-between h-[280px]">
-             <div className="flex items-center justify-between mb-3 border-b border-[var(--border)] pb-2.5 select-none">
-                <h2 className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5 uppercase tracking-wider font-mono">
-                  <Target className="text-blue-500" size={14} /> Threat Vector Analysis
-                </h2>
-             </div>
-             
-             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                {/* Radar Chart */}
-                <div className="h-[200px] w-full flex items-center justify-center">
-                   <VectorRadar darkTheme={isDark} data={[
-                     { subject: 'Human Phishing', A: (summaryData.phishing_stats.submitted * 2) + 25, fullMark: 100 },
-                     { subject: 'Executive BEC', A: 35, fullMark: 100 },
-                     { subject: 'SWIFT Nostro', A: 28, fullMark: 100 },
-                     { subject: 'Wire Escrow', A: 30, fullMark: 100 },
-                     { subject: 'PII DPDP Risk', A: 20, fullMark: 100 }
-                   ]} />
-                </div>
-                
-                {/* Engine status Checklist */}
-                <div className="space-y-2 border-l border-[var(--border)] pl-4 h-[180px] flex flex-col justify-center font-mono">
-                  <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] tracking-wider block mb-1">Checklist</span>
-                  <div className="space-y-2 text-xs text-[var(--text-secondary)]">
-                    <div className="flex items-center justify-between">
-                      <span className="truncate max-w-[80px]">38.5K Risk</span>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Active"></span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="truncate max-w-[80px]">LMS Engine</span>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Active"></span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="truncate max-w-[80px]">Reporter</span>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Active"></span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="truncate max-w-[80px]">M365 Purge</span>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Active"></span>
-                    </div>
-                  </div>
-                </div>
-             </div>
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <span>Active Campaign:</span>
+            <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[130px]" title={summaryData.active_campaign || "None"}>
+              {summaryData.active_campaign || "None"}
+            </span>
           </div>
-
         </div>
 
+        {/* KPI 3: Phishing Funnel Summary */}
+        <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Simulation Funnel
+            </span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30">
+              {summaryData.total_events || 0} Events
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 my-2 text-center">
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+              <div className="text-[10px] text-slate-500">Sent</div>
+              <div className="text-base font-black text-blue-600 dark:text-blue-400">{sentCount}</div>
+            </div>
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+              <div className="text-[10px] text-slate-500">Clicked</div>
+              <div className="text-base font-black text-amber-600 dark:text-amber-400">{clickedCount}</div>
+            </div>
+            <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+              <div className="text-[10px] text-slate-500">Harvested</div>
+              <div className="text-base font-black text-rose-600 dark:text-rose-400">{submittedCount}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* KPI 4: Infrastructure & Telemetry */}
+        <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Node Telemetry
+            </span>
+            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">ONLINE</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 my-2 text-xs">
+            <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+              <Cpu size={13} className="text-blue-500" />
+              <span>CPU: <strong>{cpuStress}%</strong></span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+              <HardDrive size={13} className="text-purple-500" />
+              <span>MEM: <strong>{memoryBuffer}%</strong></span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+              <Wifi size={13} className="text-cyan-500" />
+              <span>NET: <strong>{networkThru} MB/s</strong></span>
+            </div>
+            <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+              <Activity size={13} className="text-amber-500" />
+              <span>Threads: <strong>{activeThreads}</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 🟢 ROW 2: MULTI-VISUAL ANALYTICS (TIMELINE AREA + FUNNEL BAR + THREAT RADAR) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Visual 1: Event Timeline Area Chart (5 cols) */}
+        <div className="lg:col-span-5 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[300px]">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Activity size={15} className="text-blue-600 dark:text-blue-400" />
+                Simulation Activity Timeline
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Daily recorded security events</p>
+            </div>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              {timeline.length} Days
+            </span>
+          </div>
+          <div className="flex-1 h-[210px] w-full">
+            {timeline.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                No timeline events recorded yet. Run a simulation to populate telemetry.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={timeline} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="cmdTimelineGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#e2e8f0"} />
+                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }} />
+                  <YAxis tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }} allowDecimals={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: isDark ? "#0f172a" : "#ffffff",
+                      borderColor: isDark ? "#334155" : "#cbd5e1",
+                      fontSize: "11px",
+                      borderRadius: "6px"
+                    }}
+                  />
+                  <Area type="monotone" dataKey="count" stroke="#2563eb" strokeWidth={2.5} fill="url(#cmdTimelineGrad)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        {/* Visual 2: Phishing Conversion Bar Chart (4 cols) */}
+        <div className="lg:col-span-4 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[300px]">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Crosshair size={15} className="text-amber-600 dark:text-amber-400" />
+                Phishing Funnel Breakdown
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Dispatch vs Click vs Credential Harvest</p>
+            </div>
+          </div>
+          <div className="flex-1 h-[210px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={funnelChartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#e2e8f0"} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: isDark ? "#94a3b8" : "#475569" }} />
+                <YAxis tick={{ fontSize: 10, fill: isDark ? "#94a3b8" : "#64748b" }} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: isDark ? "#0f172a" : "#ffffff",
+                    borderColor: isDark ? "#334155" : "#cbd5e1",
+                    fontSize: "11px",
+                    borderRadius: "6px"
+                  }}
+                />
+                <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                  {funnelChartData.map((entry, idx) => (
+                    <Cell key={idx} fill={entry.fill} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Visual 3: Threat Vector Radar (3 cols) */}
+        <div className="lg:col-span-3 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between min-h-[300px]">
+          <div className="border-b border-slate-100 dark:border-slate-800 pb-3 mb-2">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Target size={15} className="text-indigo-600 dark:text-indigo-400" />
+              Threat Vector Radar
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Multi-domain exposure profile</p>
+          </div>
+          <div className="flex-1 h-[210px] w-full flex items-center justify-center">
+            <VectorRadar
+              darkTheme={isDark}
+              data={[
+                { subject: "Human Phishing", A: submittedCount * 2 + 25, fullMark: 100 },
+                { subject: "Executive BEC", A: 35, fullMark: 100 },
+                { subject: "SWIFT Nostro", A: 28, fullMark: 100 },
+                { subject: "Wire Escrow", A: 30, fullMark: 100 },
+                { subject: "PII DPDP Risk", A: 20, fullMark: 100 }
+              ]}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 🟢 ROW 3: ALL 6 SECURITY DASHBOARDS COMMAND HUB */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Enterprise Security Dashboards
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Direct operational launchpad across all 6 live security modules.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {/* 1. Risk Profiling */}
+          <Link to="/profile-risk" className="group bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 hover:border-cyan-400 dark:hover:border-cyan-500/60 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/30 flex items-center justify-center">
+                  <Crosshair size={17} className="text-cyan-600 dark:text-cyan-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">Risk Profiling</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Regional Heatmap &amp; Simulation</div>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-500/30">
+                LIVE
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div><span className="text-slate-500 block text-[10px]">Sent</span><strong>{sentCount}</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Clicked</span><strong className="text-amber-600 dark:text-amber-400">{clickedCount}</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Captured</span><strong className="text-rose-600 dark:text-rose-400">{submittedCount}</strong></div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-semibold text-cyan-700 dark:text-cyan-400">
+              <span>Open Risk Profiling</span>
+              <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* 2. Security Training */}
+          <Link to="/lms-training" className="group bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500/60 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center">
+                  <GraduationCap size={17} className="text-emerald-600 dark:text-emerald-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">Security Training</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">LMS &amp; A4 Audit Certificates</div>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                LMS
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div><span className="text-slate-500 block text-[10px]">Tracks</span><strong>6 Courses</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Languages</span><strong>8 Regional</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Evidence</span><strong className="text-emerald-600 dark:text-emerald-400">SHA-256</strong></div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <span>Open Security Training</span>
+              <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* 3. Email Reporter */}
+          <Link to="/reporter-analytics" className="group bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 hover:border-rose-400 dark:hover:border-rose-500/60 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center">
+                  <Mail size={17} className="text-rose-600 dark:text-rose-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">Email Reporter</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">SOC Triage &amp; Outlook Add-in</div>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30">
+                ADD-IN
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div><span className="text-slate-500 block text-[10px]">Queue</span><strong>SOC Triage</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Headers</span><strong>RFC-822</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Status</span><strong className="text-emerald-600 dark:text-emerald-400">Active</strong></div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-semibold text-rose-700 dark:text-rose-400">
+              <span>Open Email Reporter</span>
+              <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* 4. Mailbox Cleanup */}
+          <Link to="/remediator" className="group bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500/60 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center">
+                  <Zap size={17} className="text-amber-600 dark:text-amber-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">Mailbox Cleanup</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Autonomous M365 Purge</div>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                FAST
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div><span className="text-slate-500 block text-[10px]">Scope</span><strong>{summaryData?.monitored_headcount ? summaryData.monitored_headcount.toLocaleString() : "0"} Seats</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Target SLA</span><strong className="text-amber-600 dark:text-amber-400">&lt; 180s</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Engine</span><strong>Graph API</strong></div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-semibold text-amber-700 dark:text-amber-400">
+              <span>Open Mailbox Cleanup</span>
+              <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* 5. Executive Cohort */}
+          <Link to="/cxo-cohort" className="group bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 hover:border-purple-400 dark:hover:border-purple-500/60 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 flex items-center justify-center">
+                  <Award size={17} className="text-purple-600 dark:text-purple-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">Executive Cohort</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">CXO &amp; VIP Spear Defense</div>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30">
+                VIP
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div><span className="text-slate-500 block text-[10px]">Tier</span><strong>Executive</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Vector</span><strong className="text-purple-600 dark:text-purple-400">AI Spear</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Defense</span><strong className="text-emerald-600 dark:text-emerald-400">Active</strong></div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-semibold text-purple-700 dark:text-purple-400">
+              <span>Open Executive Cohort</span>
+              <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+
+          {/* 6. Compliance Review */}
+          <Link to="/ciso-review" className="group bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center">
+                  <Building size={17} className="text-indigo-600 dark:text-indigo-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">Compliance Review</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">RBI CSITE &amp; CISO Attestation</div>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
+                AUDIT
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div><span className="text-slate-500 block text-[10px]">Mandate</span><strong>RBI CSITE</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Privacy</span><strong>DPDP 2023</strong></div>
+              <div><span className="text-slate-500 block text-[10px]">Pack</span><strong className="text-indigo-600 dark:text-indigo-400">Signed</strong></div>
+            </div>
+            <div className="flex items-center justify-between text-xs font-semibold text-indigo-700 dark:text-indigo-400">
+              <span>Open Compliance Review</span>
+              <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </div>
+          </Link>
+        </div>
+      </div>
+
+      {/* 🟢 ROW 4: SYSTEM RESOURCE TELEMETRY & MITIGATION ADVISORIES */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Left: Live System Status & Gauges (6 cols) */}
+        <div className="lg:col-span-6 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-2">
+              <Activity size={16} className="text-blue-600 dark:text-blue-400" />
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">System Status &amp; Network Probe</span>
+            </div>
+            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">LIVE PROBE FEED</span>
+          </div>
+
+          <div className="space-y-3.5">
+            <div>
+              <div className="flex justify-between text-xs mb-1">
+                <span className="text-slate-600 dark:text-slate-400 font-semibold">CPU Usage</span>
+                <span className="text-blue-600 dark:text-blue-400 font-bold">{cpuStress}%</span>
+              </div>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-blue-500 h-full rounded-full transition-all duration-500" style={{ width: `${cpuStress}%` }}></div>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs mb-1">
+                <span className="text-slate-600 dark:text-slate-400 font-semibold">Memory Usage</span>
+                <span className="text-purple-600 dark:text-purple-400 font-bold">{memoryBuffer}%</span>
+              </div>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-purple-500 h-full rounded-full transition-all duration-500" style={{ width: `${memoryBuffer}%` }}></div>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs mb-1">
+                <span className="text-slate-600 dark:text-slate-400 font-semibold">Active Connections</span>
+                <span className="text-amber-600 dark:text-amber-400 font-bold">{activeThreads > 0 ? `${activeThreads} Sinks` : "Active"}</span>
+              </div>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-amber-500 h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(Math.max(activeThreads * 3, 10), 100)}%` }}></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0b0f19] border border-slate-200 dark:border-slate-800">
+              <div className="text-[10px] text-slate-500">CISO Sentinel</div>
+              <div className="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">ONLINE</div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0b0f19] border border-slate-200 dark:border-slate-800">
+              <div className="text-[10px] text-slate-500">Bandwidth</div>
+              <div className="font-bold text-blue-600 dark:text-blue-400 mt-0.5">{networkThru} MB/s</div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0b0f19] border border-slate-200 dark:border-slate-800">
+              <div className="text-[10px] text-slate-500">Scope Subnet</div>
+              <div className="font-bold text-slate-900 dark:text-slate-200 mt-0.5 truncate">192.168.29.0/24</div>
+            </div>
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0b0f19] border border-slate-200 dark:border-slate-800">
+              <div className="text-[10px] text-slate-500">Total Events</div>
+              <div className="font-bold text-slate-900 dark:text-slate-200 mt-0.5">{summaryData.total_events || 0}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Mitigation Advisories (6 cols — no icons in Mitigation Advisories) */}
+        <div className="lg:col-span-6 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Mitigation Advisories
+            </span>
+            <span className="text-[10px] text-amber-700 dark:text-amber-300 uppercase font-bold tracking-wider bg-amber-50 dark:bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/30">
+              ENTERPRISE CISO
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+            {summaryData.phishing_stats.submitted > 0 ? (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs">
+                <span className="font-bold block mb-1">[PHISHING DEFEAT]</span>
+                Enforce WebAuthn (FIDO2) key authentication and quarantine repeat clickers.
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs">
+                <span className="font-bold block mb-1">[PHISHING RESILIENCE]</span>
+                Bank-wide human risk score maintained within safe thresholds (&lt; 25.0).
+              </div>
+            )}
+
+            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 text-blue-700 dark:text-blue-300 text-xs">
+              <span className="font-bold block mb-1">[DPDP ACT 2023 SAFEGUARDS]</span>
+              Mandatory customer PII privacy modules active across 8 regional languages.
+            </div>
+
+            <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/20 text-purple-700 dark:text-purple-300 text-xs">
+              <span className="font-bold block mb-1">[500 CXO &amp; TREASURY HVT]</span>
+              Level 4/5 generative AI multi-stage spear simulations deployed with white-glove debriefs.
+            </div>
+
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs">
+              <span className="font-bold block mb-1">[M365 TENANT PURGE SLA]</span>
+              Autonomous search-and-destroy sequence active under 180s target SLA.
+            </div>
+          </div>
+        </div>
       </div>
       
       {notification && (

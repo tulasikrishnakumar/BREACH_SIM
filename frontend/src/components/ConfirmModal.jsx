@@ -30,25 +30,25 @@ export default function ConfirmModal({
 
   const variantStyles = {
     danger: {
-      accentText: "text-red-400",
-      accentBg: "bg-red-500/5",
+      accentText: "text-rose-600 dark:text-red-400",
+      accentBg: "bg-rose-50 dark:bg-red-500/10 border-rose-200 dark:border-red-500/20",
+      confirmBtn: "bg-rose-600 hover:bg-rose-500 border-rose-600 text-white shadow-sm",
       headerText: "SYSTEM WARNING // REVOCATION",
-      themeColor: "#f87171",
-      glowColor: "rgba(239, 68, 68, 0.1)",
+      cornerBorder: "border-rose-500",
     },
     warning: {
-      accentText: "text-amber-400",
-      accentBg: "bg-amber-500/5",
+      accentText: "text-amber-600 dark:text-amber-400",
+      accentBg: "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20",
+      confirmBtn: "bg-amber-600 hover:bg-amber-500 border-amber-600 text-white shadow-sm",
       headerText: "SYSTEM ALERT // CONFIRMATION",
-      themeColor: "#fbbf24",
-      glowColor: "rgba(245, 158, 11, 0.1)",
+      cornerBorder: "border-amber-500",
     },
     info: {
-      accentText: "text-blue-400",
-      accentBg: "bg-blue-500/5",
+      accentText: "text-blue-600 dark:text-blue-400",
+      accentBg: "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/20",
+      confirmBtn: "bg-blue-600 hover:bg-blue-500 border-blue-600 text-white shadow-sm",
       headerText: "SYSTEM INFO // INQUIRY",
-      themeColor: "#60a5fa",
-      glowColor: "rgba(59, 130, 246, 0.1)",
+      cornerBorder: "border-blue-500",
     },
   };
 
@@ -57,84 +57,66 @@ export default function ConfirmModal({
   return createPortal(
     /* Backdrop */
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4"
+      style={{ backgroundColor: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(6px)" }}
       onClick={onCancel}
-      style={{ backgroundColor: "rgba(3, 7, 18, 0.75)", backdropFilter: "blur(8px)" }}
     >
       {/* Modal Card */}
       <div
-        className="relative w-full max-w-md rounded-lg border overflow-hidden shadow-2xl"
+        className="relative w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080C14] overflow-hidden shadow-2xl"
         style={{
-          background: "#080C14",
-          borderColor: "rgba(255, 255, 255, 0.08)",
-          boxShadow: `0 0 30px ${s.glowColor}, 0 10px 40px rgba(0,0,0,0.6)`,
           animation: "confirmModalIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both",
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Futuristic Grid background */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.005)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.005)_1px,transparent_1px)] bg-[size:12px_12px] pointer-events-none"></div>
-
-        {/* Scan line effect */}
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-white/20 animate-[scanline_3s_linear_infinite] pointer-events-none opacity-40"></div>
-
-        {/* Modal Top Cyber Header */}
-        <div 
-          className="flex items-center justify-between px-4 py-3 border-b select-none"
-          style={{ backgroundColor: "#0c1220", borderBottomColor: "rgba(255, 255, 255, 0.06)" }}
-        >
+        {/* Modal Top Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0c1220] select-none">
           <div className="flex items-center gap-2">
-            <Terminal size={12} style={{ color: s.themeColor }} />
-            <span className="text-[9px] font-bold font-mono tracking-widest uppercase" style={{ color: "#64748b" }}>
+            <Terminal size={13} className={s.accentText} />
+            <span className="text-[10px] font-bold font-mono tracking-widest uppercase text-slate-600 dark:text-slate-400">
               {s.headerText}
             </span>
           </div>
           <button
             onClick={onCancel}
-            className="transition-colors cursor-pointer p-0.5"
-            style={{ color: "#64748b" }}
-            onMouseEnter={(e) => e.currentTarget.style.color = "#ffffff"}
-            onMouseLeave={(e) => e.currentTarget.style.color = "#64748b"}
+            className="text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-white transition-colors cursor-pointer p-0.5 rounded"
             title="Cancel"
           >
-            <X size={14} />
+            <X size={15} />
           </button>
         </div>
 
         {/* Body content */}
         <div className="p-6 relative z-10">
           <div className="flex items-start gap-4">
-            {/* Animated Cyber Shield Warning Indicator */}
-            <div className={`p-3 rounded-lg border border-white/5 ${s.accentBg} shrink-0`}>
-              <ShieldAlert style={{ color: s.themeColor }} className="animate-pulse" size={24} />
+            {/* Shield Warning Indicator */}
+            <div className={`p-3 rounded-xl border ${s.accentBg} shrink-0`}>
+              <ShieldAlert className={`${s.accentText} animate-pulse`} size={24} />
             </div>
 
             <div className="space-y-1.5 flex-1">
-              <h3 className="text-sm font-bold font-mono tracking-wide uppercase" style={{ color: "#ffffff" }}>
+              <h3 className="text-base font-bold tracking-wide uppercase text-slate-900 dark:text-white">
                 {title}
               </h3>
-              <p className="text-xs font-mono leading-relaxed" style={{ color: "#94a3b8" }}>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                 {message}
               </p>
             </div>
           </div>
 
           {/* Tactical Metadata Display */}
-          <div 
-            className="mt-5 p-3 rounded border font-mono text-[9px] space-y-1.5 select-none" 
-            style={{ backgroundColor: "rgba(0, 0, 0, 0.4)", borderColor: "rgba(255, 255, 255, 0.05)" }}
-          >
-            <div className="flex justify-between" style={{ color: "#64748b" }}>
+          <div className="mt-5 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-black/40 font-mono text-[10px] space-y-1.5 select-none">
+            <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>NODE DETECTED:</span>
-              <span style={{ color: "#cbd5e1" }}>NODE-84</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200">NODE-84</span>
             </div>
-            <div className="flex justify-between" style={{ color: "#64748b" }}>
+            <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>ACTION ROUTE:</span>
-              <span style={{ color: "#cbd5e1" }}>AUTHENTICATOR_SIGN_OUT</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200">AUTHENTICATOR_SIGN_OUT</span>
             </div>
-            <div className="flex justify-between" style={{ color: "#64748b" }}>
+            <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>SESSION STATE:</span>
-              <span style={{ color: "#ef4444" }} className="font-bold">TERMINATING</span>
+              <span className="font-bold text-rose-600 dark:text-red-400">TERMINATING</span>
             </div>
           </div>
 
@@ -144,20 +126,7 @@ export default function ConfirmModal({
             <button
               ref={cancelRef}
               onClick={onCancel}
-              className="px-4 py-2.5 rounded border text-xs font-bold transition-all cursor-pointer"
-              style={{
-                backgroundColor: "rgba(15, 23, 42, 0.6)",
-                borderColor: "#334155",
-                color: "#cbd5e1",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = "rgba(30, 41, 59, 0.8)";
-                e.currentTarget.style.color = "#ffffff";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "rgba(15, 23, 42, 0.6)";
-                e.currentTarget.style.color = "#cbd5e1";
-              }}
+              className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer"
             >
               [ {cancelText} ]
             </button>
@@ -165,23 +134,7 @@ export default function ConfirmModal({
             {/* Confirm */}
             <button
               onClick={onConfirm}
-              className="px-5 py-2.5 rounded text-xs font-bold transition-all cursor-pointer"
-              style={{
-                backgroundColor: variant === "danger" ? "rgba(239, 68, 68, 0.15)" : variant === "warning" ? "rgba(245, 158, 11, 0.15)" : "rgba(59, 130, 246, 0.15)",
-                borderColor: variant === "danger" ? "rgba(239, 68, 68, 0.4)" : variant === "warning" ? "rgba(245, 158, 11, 0.4)" : "rgba(59, 130, 246, 0.4)",
-                color: s.themeColor,
-                boxShadow: `0 0 10px ${s.glowColor}`,
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = variant === "danger" ? "#ef4444" : variant === "warning" ? "#f59e0b" : "#3b82f6";
-                e.currentTarget.style.color = "#ffffff";
-                e.currentTarget.style.borderColor = variant === "danger" ? "#ef4444" : variant === "warning" ? "#f59e0b" : "#3b82f6";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = variant === "danger" ? "rgba(239, 68, 68, 0.15)" : variant === "warning" ? "rgba(245, 158, 11, 0.15)" : "rgba(59, 130, 246, 0.15)";
-                e.currentTarget.style.color = s.themeColor;
-                e.currentTarget.style.borderColor = variant === "danger" ? "rgba(239, 68, 68, 0.4)" : variant === "warning" ? "rgba(245, 158, 11, 0.4)" : "rgba(59, 130, 246, 0.4)";
-              }}
+              className={`px-5 py-2 rounded-lg border text-xs font-bold transition-all cursor-pointer ${s.confirmBtn}`}
             >
               {confirmText}
             </button>
@@ -189,14 +142,8 @@ export default function ConfirmModal({
         </div>
 
         {/* Accent indicator corner lines */}
-        <div 
-          className="absolute bottom-0 left-0 w-2 h-2 border-l border-b"
-          style={{ borderColor: s.themeColor }}
-        ></div>
-        <div 
-          className="absolute bottom-0 right-0 w-2 h-2 border-r border-b"
-          style={{ borderColor: s.themeColor }}
-        ></div>
+        <div className={`absolute bottom-0 left-0 w-2 h-2 border-l-2 border-b-2 ${s.cornerBorder}`}></div>
+        <div className={`absolute bottom-0 right-0 w-2 h-2 border-r-2 border-b-2 ${s.cornerBorder}`}></div>
       </div>
 
       {/* Style sheets */}
