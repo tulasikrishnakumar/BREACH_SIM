@@ -130,6 +130,86 @@ def validate_target_email(addr: str) -> tuple[bool, str]:
     return True, ""
 
 
+# 🟢 LIVE EMAIL & SMTP DIAGNOSTICS ENDPOINT
+@router.get("/diagnostics/email")
+def check_email_diagnostics():
+    from app.settings import EMAIL_USER, EMAIL_PASS, SMTP_SERVER, SMTP_PORT
+    import socket
+    import smtplib
+
+    has_user = bool(EMAIL_USER and EMAIL_USER.strip())
+    has_pass = bool(EMAIL_PASS and EMAIL_PASS.strip())
+
+    # 1. Test basic TCP connectivity to SMTP port 587
+    port_587_open = False
+    port_587_error = None
+    try:
+        s = socket.create_connection((SMTP_SERVER, 587), timeout=5)
+        s.close()
+        port_587_open = True
+    except Exception as e:
+        port_587_error = str(e)
+
+    # 2. Test basic TCP connectivity to SMTP port 465
+    port_465_open = False
+    port_465_error = None
+    try:
+        s = socket.create_connection((SMTP_SERVER, 465), timeout=5)
+        s.close()
+        port_465_open = True
+    except Exception as e:
+        port_465_error = str(e)
+
+    # 3. Test SMTP authentication if ports open and credentials provided
+    auth_success = False
+    auth_error = None
+    if has_user and has_pass:
+        if port_587_open:
+            try:
+                server = smtplib.SMTP(SMTP_SERVER, 587, timeout=6)
+                server.starttls()
+                server.login(EMAIL_USER, EMAIL_PASS)
+                server.quit()
+                auth_success = True
+            except Exception as e:
+                auth_error = str(e)
+        elif port_465_open:
+            try:
+                server_ssl = smtplib.SMTP_SSL(SMTP_SERVER, 465, timeout=6)
+                server_ssl.login(EMAIL_USER, EMAIL_PASS)
+                server_ssl.quit()
+                auth_success = True
+            except Exception as e:
+                auth_error = str(e)
+
+    # Detect if host is Render
+    is_render = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL"))
+    cloud_firewall_blocked = is_render and not port_587_open and not port_465_open
+
+    return {
+        "is_render": is_render,
+        "smtp_server": SMTP_SERVER,
+        "credentials_configured": has_user and has_pass,
+        "email_user": EMAIL_USER[:3] + "***@" + EMAIL_USER.split("@")[-1] if has_user and "@" in EMAIL_USER else ("Configured" if has_user else "NOT_CONFIGURED"),
+        "port_587_open": port_587_open,
+        "port_587_error": port_587_error,
+        "port_465_open": port_465_open,
+        "port_465_error": port_465_error,
+        "auth_success": auth_success,
+        "auth_error": auth_error,
+        "cloud_firewall_blocked": cloud_firewall_blocked,
+        "recommendation": (
+            "Render Free Tier blocks outbound SMTP ports (25, 465, 587). To send live emails from Render, use an HTTPS REST API (Resend / Brevo) or test on your local development environment where ports are unblocked."
+            if cloud_firewall_blocked else (
+                "Configure EMAIL_USER and EMAIL_PASS environment variables in Render Dashboard."
+                if not (has_user and has_pass) else (
+                    "SMTP is fully operational!" if auth_success else f"SMTP connection/auth issue: {auth_error}"
+                )
+            )
+        )
+    }
+
+
 # 🟢 SYNC SIMULATION EVENT TO RISK PROFILING (BLOCK 1)
 def sync_employee_phishing_event(db: Session, email: str, event_type: str, org_id: int = None):
     try:
