@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from app.models.organization import Organization
+from app.models.organization import Organization, RoleEscalationRequest
 from app.schemas.auth import (
     OrganizationCreate,
     OrganizationResponse,
@@ -19,6 +19,8 @@ from app.schemas.auth import (
     OrganizationUpdate,
     LoginJsonRequest,
     GoogleAuthRequest,
+    RoleEscalationCreate,
+    RoleEscalationReview,
 )
 from app.core.security import (
     get_password_hash,
@@ -26,7 +28,8 @@ from app.core.security import (
     create_access_token,
     ACCESS_TOKEN_EXPIRE_MINUTES,
 )
-from app.core.dependencies import get_db, get_current_organization
+from app.core.dependencies import get_db, get_current_organization, require_admin
+from sqlalchemy import func
 from app.services.otp_service import send_email_otp, send_phone_otp, verify_otp
 
 limiter = Limiter(key_func=get_remote_address)
@@ -111,27 +114,28 @@ def handle_failed_attempt(org: Organization, db: Session):
 
 
 def execute_login(email: str, password: str, remember_me: bool, client_ip: Optional[str], db: Session) -> dict:
-    clean_email = email.strip().lower()
-    org = db.query(Organization).filter(Organization.email == clean_email).first()
+    clean_identifier = email.strip().lower()
+    org = db.query(Organization).filter(
+        (Organization.email == clean_identifier) | (func.lower(Organization.username) == clean_identifier)
+    ).first()
     if not org:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
+            detail="Invalid username/email or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
     # Check for active account lockout
     check_and_apply_lockout(org, db)
 
-    # Check if account was registered via Google SSO without a local password
-    if not org.hashed_password and org.auth_provider == "google":
+    if not org.username or not org.hashed_password:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This account was registered using Google SSO. Please click 'Continue with Google' above to sign in.",
+            detail="Account is missing username or password configuration. Please register with valid credentials.",
         )
 
     # Verify password hash
-    if not org.hashed_password or not verify_password(password, org.hashed_password):
+    if not verify_password(password, org.hashed_password):
         handle_failed_attempt(org, db)
 
     # Authentication Successful: reset security counters and track session
@@ -145,7 +149,13 @@ def execute_login(email: str, password: str, remember_me: bool, client_ip: Optio
     # Extended expiry for remember_me (30 days vs 7 days)
     expiry_minutes = ACCESS_TOKEN_EXPIRE_MINUTES * 4 if remember_me else ACCESS_TOKEN_EXPIRE_MINUTES
     access_token = create_access_token(
-        data={"sub": org.email, "org_id": org.id, "provider": org.auth_provider or "local"},
+        data={
+            "sub": org.email,
+            "org_id": org.id,
+            "username": org.username,
+            "role": org.role or "viewer",
+            "provider": org.auth_provider or "local"
+        },
         expires_delta=timedelta(minutes=expiry_minutes),
     )
 
@@ -156,7 +166,10 @@ def execute_login(email: str, password: str, remember_me: bool, client_ip: Optio
     }
 
 
-# 🟢 REGISTER ENDPOINT
+ALLOWED_ROLES = {"admin", "analyst", "viewer", "learner"}
+
+
+# 🟢 REGISTER ENDPOINT (Mandatory Username, Password & RBAC Role)
 @router.post("/register", response_model=Token)
 @limiter.limit("10/minute")
 def register_organization(
@@ -164,6 +177,17 @@ def register_organization(
     org_in: OrganizationCreate,
     db: Session = Depends(get_db)
 ):
+    clean_username = (org_in.username or "").strip()
+    if len(clean_username) < 3 or not re.match(r"^[a-zA-Z0-9_.-]+$", clean_username):
+        raise HTTPException(
+            status_code=400,
+            detail="Username is required (minimum 3 characters; letters, numbers, '.', '_', '-' only).",
+        )
+
+    existing_username = db.query(Organization).filter(func.lower(Organization.username) == clean_username.lower()).first()
+    if existing_username:
+        raise HTTPException(status_code=400, detail="This username is already taken. Please choose another.")
+
     clean_email = org_in.email.strip().lower()
     validate_email_format(clean_email)
 
@@ -172,10 +196,18 @@ def register_organization(
     if existing_email:
         raise HTTPException(status_code=400, detail="This email address is already registered. Please sign in.")
 
-    org_name = (org_in.name or "").strip() or clean_email.split("@")[0].replace(".", " ").title()
+    org_name = (org_in.name or "").strip()
+    if not org_name:
+        raise HTTPException(status_code=400, detail="Organization or display name is required.")
+
     existing_name = db.query(Organization).filter(Organization.name == org_name).first()
     if existing_name:
         org_name = f"{org_name} ({db.query(Organization).count() + 1})"
+
+    # Validate Role Selection
+    requested_role = (org_in.role or "viewer").strip().lower()
+    if requested_role not in ALLOWED_ROLES:
+        raise HTTPException(status_code=400, detail=f"Invalid role '{requested_role}'. Choose from: admin, analyst, viewer, learner.")
 
     # OTP Verifications (if supplied)
     if org_in.email_otp and not verify_otp(clean_email, org_in.email_otp):
@@ -187,14 +219,28 @@ def register_organization(
     # Validate Password Strength
     validate_password_strength(org_in.password)
 
-    # Hash Password and Create Organization
+    # Enforce Single-Admin Rule
+    existing_admin = db.query(Organization).filter(Organization.role == "admin").first()
+    escalation_requested = False
+    if requested_role == "admin":
+        if existing_admin is None:
+            assigned_role = "admin"
+        else:
+            assigned_role = "viewer"
+            escalation_requested = True
+    else:
+        assigned_role = requested_role
+
+    # Hash Password and Create Organization User
     hashed_password = get_password_hash(org_in.password)
     client_ip = request.client.host if request.client else None
 
     new_org = Organization(
         name=org_name,
+        username=clean_username,
         email=clean_email,
         hashed_password=hashed_password,
+        role=assigned_role,
         first_name=org_in.first_name,
         last_name=org_in.last_name,
         phone_number=org_in.phone_number,
@@ -202,23 +248,36 @@ def register_organization(
         is_phone_verified=bool(org_in.phone_otp),
         auth_provider="local",
         failed_login_attempts=0,
-        last_login_at=datetime.utcnow(),
+        last_login_at=None,
         last_login_ip=client_ip,
     )
     db.add(new_org)
     db.commit()
     db.refresh(new_org)
 
-    # Automatically issue access token upon successful registration
-    access_token = create_access_token(
-        data={"sub": new_org.email, "org_id": new_org.id, "provider": "local"},
-        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    if escalation_requested:
+        esc = RoleEscalationRequest(
+            requester_id=new_org.id,
+            requested_role="admin",
+            reason="Requested Admin role during registration while an Admin already existed.",
+            status="pending",
+        )
+        db.add(esc)
+        db.commit()
+
+    msg = (
+        f"Account registered as Viewer. An Admin already exists, so an Admin escalation request has been sent to the current Admin. Please sign in with your username/email and password."
+        if escalation_requested
+        else f"Account registered successfully with role '{assigned_role.upper()}'. Please sign in with your username and password."
     )
 
+    # Do NOT auto-login on registration; user must sign in with configured username & password
     return {
-        "access_token": access_token,
+        "access_token": "",
         "token_type": "bearer",
         "user": OrganizationResponse.from_orm(new_org),
+        "message": msg,
+        "escalation_requested": escalation_requested,
     }
 
 
@@ -327,49 +386,33 @@ def google_sso(
     validate_email_format(clean_email)
     client_ip = request.client.host if request.client else None
 
-    # Find existing organization or provision new one
+    # Find existing registered organization (do not auto-provision without username/password/role)
     org = db.query(Organization).filter(Organization.email == clean_email).first()
-    if org:
-        org.google_id = google_id or org.google_id
-        org.profile_picture = picture or org.profile_picture
-        org.auth_provider = "google"
-        org.is_email_verified = True
-        org.failed_login_attempts = 0
-        org.locked_until = None
-        org.last_login_at = datetime.utcnow()
-        org.last_login_ip = client_ip
-        db.commit()
-        db.refresh(org)
-    else:
-        # Provision fresh enterprise organization for new Google user
-        default_company = (name or clean_email.split("@")[0]).replace(".", " ").title()
-        comp_name = default_company
-        counter = 1
-        while db.query(Organization).filter(Organization.name == comp_name).first():
-            comp_name = f"{default_company} ({counter})"
-            counter += 1
-
-        org = Organization(
-            name=comp_name,
-            email=clean_email,
-            hashed_password=None,
-            first_name=name.split()[0] if name and " " in name else name,
-            last_name=name.split()[-1] if name and " " in name else None,
-            auth_provider="google",
-            google_id=google_id,
-            profile_picture=picture,
-            is_email_verified=True,
-            failed_login_attempts=0,
-            last_login_at=datetime.utcnow(),
-            last_login_ip=client_ip,
+    if not org or not org.username or not org.hashed_password:
+        raise HTTPException(
+            status_code=400,
+            detail="Account not registered. Please register first with a username, password, and role.",
         )
-        db.add(org)
-        db.commit()
-        db.refresh(org)
+
+    org.google_id = google_id or org.google_id
+    org.profile_picture = picture or org.profile_picture
+    org.is_email_verified = True
+    org.failed_login_attempts = 0
+    org.locked_until = None
+    org.last_login_at = datetime.utcnow()
+    org.last_login_ip = client_ip
+    db.commit()
+    db.refresh(org)
 
     # Issue Enterprise JWT token
     access_token = create_access_token(
-        data={"sub": org.email, "org_id": org.id, "provider": "google"},
+        data={
+            "sub": org.email,
+            "org_id": org.id,
+            "username": org.username,
+            "role": org.role or "viewer",
+            "provider": "google"
+        },
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES * 4),
     )
 
@@ -420,3 +463,138 @@ def update_organization(
     db.commit()
     db.refresh(current_org)
     return current_org
+
+
+# 🟢 RBAC: CHECK IF SINGLE ADMIN SLOT IS OCCUPIED
+@router.get("/admin-exists")
+def check_admin_exists(db: Session = Depends(get_db)):
+    existing_admin = db.query(Organization).filter(Organization.role == "admin").first()
+    return {"admin_exists": bool(existing_admin)}
+
+
+# 🟢 RBAC: NON-ADMIN USER REQUESTS ESCALATION TO ADMIN
+@router.post("/request-admin")
+def request_admin_role(
+    payload: RoleEscalationCreate,
+    db: Session = Depends(get_db),
+    current_org: Organization = Depends(get_current_organization),
+):
+    if (current_org.role or "viewer").lower() == "admin":
+        raise HTTPException(status_code=400, detail="You are already the active Admin.")
+
+    existing_pending = db.query(RoleEscalationRequest).filter(
+        RoleEscalationRequest.requester_id == current_org.id,
+        RoleEscalationRequest.status == "pending",
+    ).first()
+    if existing_pending:
+        raise HTTPException(status_code=400, detail="You already have a pending Admin escalation request.")
+
+    req = RoleEscalationRequest(
+        requester_id=current_org.id,
+        requested_role="admin",
+        reason=(payload.reason or "").strip() or "Requesting Admin privileges.",
+        status="pending",
+    )
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return {
+        "success": True,
+        "message": "Admin role escalation request submitted to the current Admin.",
+        "request_id": req.id,
+        "status": req.status,
+    }
+
+
+# 🟢 RBAC: CURRENT USER ESCALATION STATUS
+@router.get("/my-escalation-status")
+def get_my_escalation_status(
+    db: Session = Depends(get_db),
+    current_org: Organization = Depends(get_current_organization),
+):
+    latest = db.query(RoleEscalationRequest).filter(
+        RoleEscalationRequest.requester_id == current_org.id
+    ).order_by(RoleEscalationRequest.created_at.desc()).first()
+    if not latest:
+        return {"has_request": False}
+    return {
+        "has_request": True,
+        "id": latest.id,
+        "status": latest.status,
+        "reason": latest.reason,
+        "created_at": latest.created_at.isoformat() if latest.created_at else None,
+        "reviewed_at": latest.reviewed_at.isoformat() if latest.reviewed_at else None,
+    }
+
+
+# 🟢 RBAC: ADMIN VIEWS ESCALATION REQUESTS
+@router.get("/escalation-requests")
+def list_escalation_requests(
+    db: Session = Depends(get_db),
+    current_admin: Organization = Depends(require_admin),
+):
+    reqs = db.query(RoleEscalationRequest).order_by(RoleEscalationRequest.created_at.desc()).all()
+    items = []
+    for r in reqs:
+        requester = db.query(Organization).filter(Organization.id == r.requester_id).first()
+        items.append({
+            "id": r.id,
+            "requester_id": r.requester_id,
+            "requester_username": requester.username if requester else "Unknown",
+            "requester_email": requester.email if requester else "",
+            "requester_name": requester.name if requester else "",
+            "current_role": requester.role if requester else "viewer",
+            "requested_role": r.requested_role,
+            "reason": r.reason,
+            "status": r.status,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "reviewed_at": r.reviewed_at.isoformat() if r.reviewed_at else None,
+        })
+    return {"requests": items}
+
+
+# 🟢 RBAC: ADMIN APPROVES OR REJECTS ESCALATION (ATOMIC SINGLE-ADMIN TRANSFER)
+@router.post("/escalation-requests/{req_id}/review")
+def review_escalation_request(
+    req_id: int,
+    payload: RoleEscalationReview,
+    db: Session = Depends(get_db),
+    current_admin: Organization = Depends(require_admin),
+):
+    req = db.query(RoleEscalationRequest).filter(RoleEscalationRequest.id == req_id).first()
+    if not req:
+        raise HTTPException(status_code=404, detail="Escalation request not found.")
+    if req.status != "pending":
+        raise HTTPException(status_code=400, detail=f"Request has already been {req.status}.")
+    if req.requester_id == current_admin.id:
+        raise HTTPException(status_code=400, detail="Cannot review your own request.")
+
+    action = (payload.action or "").strip().lower()
+    if action not in {"approve", "reject"}:
+        raise HTTPException(status_code=400, detail="Action must be 'approve' or 'reject'.")
+
+    if action == "approve":
+        requester = db.query(Organization).filter(Organization.id == req.requester_id).first()
+        if not requester:
+            raise HTTPException(status_code=404, detail="Requester account not found.")
+        # Atomic single-admin transfer: promote requester, demote current admin to analyst
+        current_admin.role = "analyst"
+        requester.role = "admin"
+        req.status = "approved"
+        req.reviewed_by_id = current_admin.id
+        req.reviewed_at = datetime.utcnow()
+        db.commit()
+        return {
+            "success": True,
+            "message": f"Admin role transferred to '{requester.username}'. Your role is now 'analyst'.",
+            "new_admin_username": requester.username,
+        }
+    else:
+        req.status = "rejected"
+        req.reviewed_by_id = current_admin.id
+        req.reviewed_at = datetime.utcnow()
+        db.commit()
+        return {
+            "success": True,
+            "message": "Escalation request rejected.",
+        }

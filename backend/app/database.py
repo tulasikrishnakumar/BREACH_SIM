@@ -84,6 +84,12 @@ def init_db():
             if "last_login_ip" not in org_columns:
                 conn.execute(text("ALTER TABLE organizations ADD COLUMN last_login_ip VARCHAR"))
                 print("[*] Database Migration: Added 'last_login_ip' column to 'organizations' table.")
+            if "username" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN username VARCHAR"))
+                print("[*] Database Migration: Added 'username' column to 'organizations' table.")
+            if "role" not in org_columns:
+                conn.execute(text("ALTER TABLE organizations ADD COLUMN role VARCHAR DEFAULT 'viewer'"))
+                print("[*] Database Migration: Added 'role' column to 'organizations' table.")
 
         # 🟢 Ensure composite indexes exist on employees table for fast 35k regional heatmaps
         try:

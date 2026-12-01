@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useContext } from "react";
 import * as XLSX from "xlsx";
+import { AuthContext } from "../context/AuthContext";
 import {
   ShieldAlert,
   ShieldCheck,
@@ -47,6 +48,7 @@ import { useModal } from "../context/ModalContext";
 
 export default function RiskProfiling() {
   const { showAlert, showConfirm, showToast } = useModal();
+  const { isAdmin, userRole } = useContext(AuthContext) || {};
 
   // Helper for safe JSON localStorage retrieval
   const getStored = (key, fallback) => {
@@ -131,6 +133,23 @@ export default function RiskProfiling() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStatusText, setUploadStatusText] = useState("");
   const [totalCohortCount, setTotalCohortCount] = useState(() => getStored("risk_total_cohort_count", 0));
+
+  // Manual Candidate Entry State (Full Employee Details)
+  const [manualCandidates, setManualCandidates] = useState([]);
+  const [manualForm, setManualForm] = useState({
+    employee_id: "",
+    name: "",
+    email: "",
+    department: "Retail Branch Operations",
+    branch: "",
+    region: "West",
+    role: ""
+  });
+
+  // Simulation Bulk Management & Employee Delete State
+  const [isManageSimulationsOpen, setIsManageSimulationsOpen] = useState(false);
+  const [selectedCampaignIds, setSelectedCampaignIds] = useState([]);
+  const [isDeletingEmployees, setIsDeletingEmployees] = useState(false);
 
   // Priority 2: Simulation Dispatch Speed & Pacing State
   const [dispatchMode, setDispatchMode] = useState(() => {
@@ -246,9 +265,14 @@ export default function RiskProfiling() {
     if (targetMode === "upload" && (totalCohortCount > 0 || importedCohort.length > 0)) {
       return totalCohortCount || importedCohort.length;
     }
+    if (targetMode === "manual") {
+      const formHasEmail = manualForm.email.trim().includes("@") &&
+        !manualCandidates.some((c) => c.email.toLowerCase() === manualForm.email.trim().toLowerCase());
+      return manualCandidates.length + (formHasEmail ? 1 : 0);
+    }
     if (!targetEmailsText) return 0;
     return targetEmailsText.split(/[,\s\n\r]+/).filter((e) => e && e.includes("@")).length;
-  }, [targetMode, totalCohortCount, importedCohort, targetEmailsText]);
+  }, [targetMode, totalCohortCount, importedCohort, targetEmailsText, manualCandidates, manualForm.email]);
 
   // Smart Volume & Speed Compatibility Advisor (Priority 2)
   const speedAdvisor = useMemo(() => {
@@ -311,6 +335,8 @@ export default function RiskProfiling() {
     try {
       if (activeCampaignId !== null && activeCampaignId !== undefined) {
         localStorage.setItem("risk_active_campaign_id", JSON.stringify(activeCampaignId));
+      } else {
+        localStorage.removeItem("risk_active_campaign_id");
       }
     } catch (_) { }
   }, [activeCampaignId]);
@@ -414,9 +440,10 @@ export default function RiskProfiling() {
           // Check if active campaign still exists in loaded list
           const existing = res.data.find((c) => String(c.id) === String(activeCampaignId));
           if (existing) {
+            setCampaignName(existing.name);
             setCampaignStats(existing.stats || { sent: 0, opened: 0, clicked: 0, submitted: 0 });
-          } else if (!activeCampaignId) {
-            // Select first campaign if none selected
+          } else {
+            // Auto-select first valid campaign if none selected or stored ID is stale
             const first = res.data[0];
             setActiveCampaignId(first.id);
             setCampaignName(first.name);
@@ -424,6 +451,17 @@ export default function RiskProfiling() {
             if (first.template) setTemplate(first.template);
             setCampaignStats(first.stats || { sent: 0, opened: 0, clicked: 0, submitted: 0 });
           }
+        } else {
+          setActiveCampaignId(null);
+          setCampaignName("Enterprise Social Engineering Simulation");
+          setCampaignStats({ sent: 0, opened: 0, clicked: 0, submitted: 0 });
+          setLastGeneratedLink("");
+          setWsLogs([]);
+          try {
+            localStorage.removeItem("risk_active_campaign_id");
+            localStorage.removeItem("risk_last_link");
+            localStorage.removeItem("risk_ws_logs");
+          } catch (_) { }
         }
       }
     } catch (err) {
@@ -485,10 +523,10 @@ export default function RiskProfiling() {
 
   // Delete Campaign
   const handleDeleteCampaign = (targetId) => {
-    const cid = targetId || activeCampaignId;
+    const cid = targetId || activeCampaignId || campaignsList[0]?.id;
     if (!cid) return;
     const targetCamp = campaignsList.find((c) => String(c.id) === String(cid));
-    const targetName = targetCamp?.name || `Campaign #${cid}`;
+    const targetName = targetCamp?.name || campaignName || "Selected Campaign";
 
     showConfirm({
       title: "Delete Simulation Campaign",
@@ -517,9 +555,17 @@ export default function RiskProfiling() {
               setCampaignName("Enterprise Social Engineering Simulation");
               setCampaignStats({ sent: 0, opened: 0, clicked: 0, submitted: 0 });
             }
+            fetchSummarySilently();
+            fetchEmployeesSilently();
+            fetchCampaigns();
           }
         } catch (err) {
           console.error("Failed to delete campaign:", err);
+          if (err.response?.status === 404) {
+            fetchCampaigns();
+            showToast({ type: "info", message: "Campaign list synced with server." });
+            return;
+          }
           showAlert({
             title: "Delete Failed",
             message: err.response?.data?.detail || "Could not delete campaign.",
@@ -528,6 +574,205 @@ export default function RiskProfiling() {
         }
       }
     });
+  };
+
+  // Bulk Delete Selected Launched Simulations
+  const handleBulkDeleteCampaigns = () => {
+    if (selectedCampaignIds.length === 0) return;
+    showConfirm({
+      title: `DELETE ${selectedCampaignIds.length} SIMULATION(S)?`,
+      message: `Are you sure you want to permanently delete ${selectedCampaignIds.length} selected simulation campaign(s) and all their telemetry?`,
+      variant: "danger",
+      confirmText: `Delete ${selectedCampaignIds.length} Simulation(s)`,
+      cancelText: "Cancel",
+      onConfirm: async () => {
+        try {
+          await API.post("/phishing/delete/bulk", { campaign_ids: selectedCampaignIds });
+          showToast({ type: "success", message: `Deleted ${selectedCampaignIds.length} simulation campaign(s).` });
+          setSelectedCampaignIds([]);
+          setIsManageSimulationsOpen(false);
+          fetchSummarySilently();
+          fetchEmployeesSilently();
+          fetchCampaigns();
+        } catch (err) {
+          showAlert({
+            title: "Bulk Delete Failed",
+            message: err.response?.data?.detail || "Could not delete selected simulations.",
+            variant: "danger"
+          });
+        }
+      }
+    });
+  };
+
+  // Delete All Launched Simulations
+  const handleDeleteAllCampaigns = () => {
+    if (campaignsList.length === 0) return;
+    showConfirm({
+      title: "DELETE ALL LAUNCHED SIMULATIONS?",
+      message: `This will permanently delete all ${campaignsList.length} simulation campaign(s), events, and captured credentials. This action cannot be undone.`,
+      variant: "danger",
+      confirmText: "Delete All Simulations",
+      cancelText: "Cancel",
+      onConfirm: async () => {
+        try {
+          await API.delete("/phishing/delete/all");
+          showToast({ type: "success", message: "All launched simulations deleted." });
+          setCampaignsList([]);
+          setSelectedCampaignIds([]);
+          setIsManageSimulationsOpen(false);
+          setActiveCampaignId(null);
+          setCampaignName("Enterprise Social Engineering Simulation");
+          setCampaignStats({ sent: 0, opened: 0, clicked: 0, submitted: 0 });
+          fetchSummarySilently();
+          fetchEmployeesSilently();
+        } catch (err) {
+          showAlert({
+            title: "Delete All Failed",
+            message: err.response?.data?.detail || "Could not delete all simulations.",
+            variant: "danger"
+          });
+        }
+      }
+    });
+  };
+
+  // Delete Single Employee
+  const handleDeleteSingleEmployee = (emp) => {
+    showConfirm({
+      title: "DELETE EMPLOYEE RECORD?",
+      message: `Permanently remove ${emp.name} (${emp.employee_id}) from the Employee Directory and clear their training/telemetry records?`,
+      variant: "danger",
+      confirmText: "Delete Employee",
+      cancelText: "Cancel",
+      onConfirm: async () => {
+        try {
+          setIsDeletingEmployees(true);
+          await API.delete(`/risk-profile/employees/${emp.id}`);
+          setSelectedIds((prev) => prev.filter((id) => id !== emp.id));
+          showToast({ type: "success", message: `Deleted ${emp.name} (${emp.employee_id}).` });
+          fetchSummarySilently();
+          fetchEmployeesSilently();
+        } catch (err) {
+          showAlert({
+            title: "Delete Failed",
+            message: err.response?.data?.detail || "Could not delete employee.",
+            variant: "danger"
+          });
+        } finally {
+          setIsDeletingEmployees(false);
+        }
+      }
+    });
+  };
+
+  // Bulk Delete Selected Employees
+  const handleBulkDeleteEmployees = () => {
+    if (selectedIds.length === 0) return;
+    showConfirm({
+      title: `DELETE ${selectedIds.length} SELECTED EMPLOYEE(S)?`,
+      message: `Are you sure you want to permanently remove ${selectedIds.length} selected employee(s) from the directory?`,
+      variant: "danger",
+      confirmText: `Delete ${selectedIds.length} Employee(s)`,
+      cancelText: "Cancel",
+      onConfirm: async () => {
+        try {
+          setIsDeletingEmployees(true);
+          const res = await API.post("/risk-profile/employees/bulk-delete", { employee_ids: selectedIds });
+          setSelectedIds([]);
+          showToast({ type: "success", message: res.data?.message || `Deleted ${selectedIds.length} employee(s).` });
+          fetchSummarySilently();
+          fetchEmployeesSilently();
+        } catch (err) {
+          showAlert({
+            title: "Bulk Delete Failed",
+            message: err.response?.data?.detail || "Could not delete selected employees.",
+            variant: "danger"
+          });
+        } finally {
+          setIsDeletingEmployees(false);
+        }
+      }
+    });
+  };
+
+  // Delete All Employees
+  const handleDeleteAllEmployees = () => {
+    if (totalEmployees === 0) return;
+    showConfirm({
+      title: "DELETE ALL EMPLOYEES?",
+      message: `This will permanently remove all ${totalEmployees.toLocaleString()} employee record(s) and their associated training/telemetry data. This action cannot be undone.`,
+      variant: "danger",
+      confirmText: "Delete All Employees",
+      cancelText: "Cancel",
+      onConfirm: async () => {
+        try {
+          setIsDeletingEmployees(true);
+          const res = await API.post("/risk-profile/employees/bulk-delete", { delete_all: true });
+          setSelectedIds([]);
+          setPage(1);
+          showToast({ type: "success", message: res.data?.message || "All employee records deleted." });
+          fetchSummarySilently();
+          fetchEmployeesSilently();
+        } catch (err) {
+          showAlert({
+            title: "Delete All Failed",
+            message: err.response?.data?.detail || "Could not delete all employees.",
+            variant: "danger"
+          });
+        } finally {
+          setIsDeletingEmployees(false);
+        }
+      }
+    });
+  };
+
+  // Manual Candidate Add / Remove
+  const handleAddManualCandidate = () => {
+    const cleanEmail = manualForm.email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      showToast({ type: "error", message: "Please enter a valid candidate email address." });
+      return;
+    }
+    if (!manualForm.name.trim()) {
+      showToast({ type: "error", message: "Please enter the candidate's full name." });
+      return;
+    }
+    if (!manualForm.branch.trim() || !manualForm.role.trim()) {
+      showToast({ type: "error", message: "Please enter both Branch and Role so no placeholder data is used." });
+      return;
+    }
+    if (manualCandidates.some((c) => c.email.toLowerCase() === cleanEmail)) {
+      showToast({ type: "info", message: `${cleanEmail} is already in your manual candidate list.` });
+      return;
+    }
+    const newEntry = {
+      employee_id: manualForm.employee_id.trim(),
+      name: manualForm.name.trim(),
+      email: cleanEmail,
+      department: manualForm.department.trim(),
+      branch: manualForm.branch.trim(),
+      region: manualForm.region.trim(),
+      role: manualForm.role.trim()
+    };
+    const nextList = [...manualCandidates, newEntry];
+    setManualCandidates(nextList);
+    setTargetEmailsText(nextList.map((c) => c.email).join(", "));
+    setManualForm({
+      employee_id: "",
+      name: "",
+      email: "",
+      department: manualForm.department,
+      branch: "",
+      region: manualForm.region,
+      role: ""
+    });
+  };
+
+  const handleRemoveManualCandidate = (emailToRemove) => {
+    const nextList = manualCandidates.filter((c) => c.email !== emailToRemove);
+    setManualCandidates(nextList);
+    setTargetEmailsText(nextList.map((c) => c.email).join(", "));
   };
 
   // Pause / Stop Active Campaign
@@ -589,6 +834,21 @@ export default function RiskProfiling() {
   // Re-fetch employees when filters or page change
   useEffect(() => {
     fetchEmployees();
+  }, [page, selectedRegion, selectedDepartment, selectedRiskLevel, repeatOnly, searchQuery]);
+
+  // Real-time DB Synchronization (5s background poll + window focus sync)
+  useEffect(() => {
+    const syncNow = () => {
+      fetchSummarySilently();
+      fetchEmployeesSilently();
+      fetchCampaigns();
+    };
+    const intervalId = setInterval(syncNow, 5000);
+    window.addEventListener("focus", syncNow);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("focus", syncNow);
+    };
   }, [page, selectedRegion, selectedDepartment, selectedRiskLevel, repeatOnly, searchQuery]);
 
   // Live WebSocket Breach Stream & Auto-Sync (Self-Healing Auto-Reconnect)
@@ -727,6 +987,9 @@ export default function RiskProfiling() {
               fetchSummarySilently();
               fetchEmployeesSilently();
               fetchCampaigns();
+            } else if (message.type === "employees_updated") {
+              fetchSummarySilently();
+              fetchEmployeesSilently();
             } else if (message.type === "import_progress") {
               setIsUploadingFile(true);
               setUploadProgress(message.percent || 0);
@@ -980,10 +1243,36 @@ export default function RiskProfiling() {
   // Deploy Social Engineering Attack Simulation
   const handleDeploySimulation = async () => {
     if (isSending) return;
-    const rawAddrs = targetEmailsText
-      .split(/[,\s\n\r]+/)
-      .map((s) => s.trim())
-      .filter((s) => s && s.includes("@"));
+
+    let manualCandidatesToSend = [...manualCandidates];
+    if (targetMode === "manual" && manualForm.email.trim()) {
+      const cleanFormEmail = manualForm.email.trim().toLowerCase();
+      if (!manualForm.name.trim() || !manualForm.branch.trim() || !manualForm.role.trim()) {
+        showToast({
+          type: "error",
+          message: "Please fill Name, Email, Branch, and Role for the manual candidate."
+        });
+        return;
+      }
+      if (!manualCandidatesToSend.some((c) => c.email.toLowerCase() === cleanFormEmail)) {
+        manualCandidatesToSend.push({
+          employee_id: manualForm.employee_id.trim(),
+          name: manualForm.name.trim(),
+          email: cleanFormEmail,
+          department: manualForm.department.trim(),
+          branch: manualForm.branch.trim(),
+          region: manualForm.region.trim(),
+          role: manualForm.role.trim()
+        });
+      }
+    }
+
+    const rawAddrs = targetMode === "manual"
+      ? manualCandidatesToSend.map((c) => c.email).filter((s) => s && s.includes("@"))
+      : targetEmailsText
+          .split(/[,\s\n\r]+/)
+          .map((s) => s.trim())
+          .filter((s) => s && s.includes("@"));
 
     if (rawAddrs.length === 0) {
       showToast({
@@ -1002,6 +1291,9 @@ export default function RiskProfiling() {
         template: template,
         dispatch_mode: dispatchMode
       };
+      if (targetMode === "manual" && manualCandidatesToSend.length > 0) {
+        payload.candidates = manualCandidatesToSend;
+      }
       if (activeCampaignId) {
         payload.campaign_id = activeCampaignId;
       }
@@ -1399,43 +1691,52 @@ export default function RiskProfiling() {
               className="hidden"
             />
 
-            <button
-              onClick={scrollToCockpit}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 border border-blue-500 text-white text-xs font-mono font-bold tracking-wider shadow-md shadow-blue-600/25 transition-all cursor-pointer active:scale-95"
-              title="Configure and deploy live social engineering simulation attack"
-            >
-              <Crosshair size={14} className="text-cyan-200" />
-              <span>Launch Simulation</span>
-            </button>
+            {isAdmin && (
+              <>
+                <button
+                  onClick={scrollToCockpit}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 border border-blue-500 text-white text-xs font-mono font-bold tracking-wider shadow-md shadow-blue-600/25 transition-all cursor-pointer active:scale-95"
+                  title="Configure and deploy live social engineering simulation attack"
+                >
+                  <Crosshair size={14} className="text-cyan-200" />
+                  <span>Launch Simulation</span>
+                </button>
 
-            <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-[#0b0f19] p-1 rounded-xl border border-slate-200 dark:border-slate-800 flex-wrap">
-              <button
-                onClick={() => importFileRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-mono font-semibold transition-all cursor-pointer shadow-sm active:scale-95"
-                title="Upload candidate Excel/CSV with columns: Employee ID, Name, Email, Department, Branch, Region, Role"
-              >
-                <Upload size={13} />
-                <span>Import Excel</span>
-              </button>
+                <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-[#0b0f19] p-1 rounded-xl border border-slate-200 dark:border-slate-800 flex-wrap">
+                  <button
+                    onClick={() => importFileRef.current?.click()}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-mono font-semibold transition-all cursor-pointer shadow-sm active:scale-95"
+                    title="Upload candidate Excel/CSV with columns: Employee ID, Name, Email, Department, Branch, Region, Role"
+                  >
+                    <Upload size={13} />
+                    <span>Import Excel</span>
+                  </button>
 
-              <button
-                onClick={handleDownloadTemplate}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
-                title="Download pre-formatted sample Excel template for client"
-              >
-                <FileSpreadsheet size={13} className="text-cyan-600 dark:text-cyan-400" />
-                <span>Template</span>
-              </button>
+                  <button
+                    onClick={handleDownloadTemplate}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
+                    title="Download pre-formatted sample Excel template for client"
+                  >
+                    <FileSpreadsheet size={13} className="text-cyan-600 dark:text-cyan-400" />
+                    <span>Template</span>
+                  </button>
 
-              <button
-                onClick={handleRefresh}
-                disabled={refreshing}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
-              >
-                <RefreshCw size={13} className={refreshing ? "animate-spin text-cyan-600 dark:text-cyan-400" : ""} />
-                <span>{refreshing ? "Updating..." : "Refresh"}</span>
-              </button>
-            </div>
+                  <button
+                    onClick={handleRefresh}
+                    disabled={refreshing}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-mono font-semibold transition-all cursor-pointer"
+                  >
+                    <RefreshCw size={13} className={refreshing ? "animate-spin text-cyan-600 dark:text-cyan-400" : ""} />
+                    <span>{refreshing ? "Updating..." : "Refresh"}</span>
+                  </button>
+                </div>
+              </>
+            )}
+            {!isAdmin && (
+              <span className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-mono font-bold uppercase">
+                Read-Only ({userRole || "viewer"})
+              </span>
+            )}
 
             <div className="flex items-center gap-1.5">
               <button
@@ -1900,10 +2201,31 @@ export default function RiskProfiling() {
                   <Crosshair size={12} className="text-blue-600 dark:text-blue-400" />
                   ATTACK LAUNCHPAD
                 </span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 ${wsConnected ? "bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300" : "bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-500/40 text-amber-700 dark:text-amber-300"}`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${wsConnected ? "bg-emerald-500 animate-ping" : "bg-amber-500"}`}></span>
-                  {wsConnected ? "LIVE" : "CONNECTING"}
-                </span>
+                {(() => {
+                  const hasActiveSim = campaignsList.some((c) => c.status === "active");
+                  if (!wsConnected) {
+                    return (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-500/40 text-amber-700 dark:text-amber-300">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                        CONNECTING
+                      </span>
+                    );
+                  }
+                  if (hasActiveSim) {
+                    return (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                        LIVE SIMULATION
+                      </span>
+                    );
+                  }
+                  return (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>
+                      IDLE — READY
+                    </span>
+                  );
+                })()}
               </div>
               <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 font-sans tracking-tight">
                 Attack Simulation
@@ -1954,7 +2276,7 @@ export default function RiskProfiling() {
                   )}
                   {campaignsList.map((c) => (
                     <option key={c.id} value={c.id}>
-                      #{c.id} • {c.name} ({c.status?.toUpperCase() || "ACTIVE"}) — Sent: {c.stats?.sent || 0}
+                      {c.name} ({c.status?.toUpperCase() || "ACTIVE"}) — Sent: {c.stats?.sent || 0}
                     </option>
                   ))}
                 </select>
@@ -2034,8 +2356,96 @@ export default function RiskProfiling() {
                   <span>Delete</span>
                 </button>
               )}
+
+              {campaignsList.length > 1 && (
+                <button
+                  onClick={() => setIsManageSimulationsOpen((prev) => !prev)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-mono font-semibold transition-all cursor-pointer"
+                  title="Select multiple launched simulations to delete"
+                >
+                  <Filter size={13} />
+                  <span>{isManageSimulationsOpen ? "Close Manager" : "Manage / Bulk Delete"}</span>
+                </button>
+              )}
+
+              {campaignsList.length > 0 && (
+                <button
+                  onClick={handleDeleteAllCampaigns}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-mono font-semibold transition-all cursor-pointer shadow-xs"
+                  title="Delete all launched simulations"
+                >
+                  <Trash2 size={13} />
+                  <span>Delete All</span>
+                </button>
+              )}
             </div>
           </div>
+
+          {/* 🟢 INLINE MANAGE / BULK DELETE LAUNCHED SIMULATIONS PANEL */}
+          {isManageSimulationsOpen && campaignsList.length > 0 && (
+            <div className="p-4 bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-500/30 rounded-xl relative z-10 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-mono font-bold text-slate-900 dark:text-slate-100 uppercase">
+                  Select Launched Simulations to Delete ({selectedCampaignIds.length} selected)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selectedCampaignIds.length === campaignsList.length) {
+                        setSelectedCampaignIds([]);
+                      } else {
+                        setSelectedCampaignIds(campaignsList.map((c) => c.id));
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    {selectedCampaignIds.length === campaignsList.length ? "Deselect All" : "Select All"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={selectedCampaignIds.length === 0}
+                    onClick={handleBulkDeleteCampaigns}
+                    className="px-3 py-1 rounded bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white text-xs font-mono font-bold cursor-pointer"
+                  >
+                    Delete Selected ({selectedCampaignIds.length})
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
+                {campaignsList.map((c) => {
+                  const isChecked = selectedCampaignIds.includes(c.id);
+                  return (
+                    <label
+                      key={c.id}
+                      className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs font-mono transition-all ${
+                        isChecked
+                          ? "bg-rose-50 dark:bg-rose-950/50 border-rose-400 text-rose-900 dark:text-rose-200"
+                          : "bg-white dark:bg-[#0b0f19] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() =>
+                          setSelectedCampaignIds((prev) =>
+                            prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id]
+                          )
+                        }
+                        className="cursor-pointer"
+                      />
+                      <div className="truncate">
+                        <div className="font-bold truncate">{c.name}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          {c.status?.toUpperCase() || "ACTIVE"} • Sent: {c.stats?.sent || 0}
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* 🟢 INLINE NEW CAMPAIGN PROVISIONING PANEL */}
           {isNewCampaignModalOpen && (
@@ -2432,19 +2842,153 @@ export default function RiskProfiling() {
                   </div>
                 )}
 
-                {/* Tab 4: Manual Input */}
+                {/* Tab 4: Manual Input (Full Employee Details) */}
                 {targetMode === "manual" && (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                      <span>Enter target email addresses (comma, space, or newline separated):</span>
+                  <div className="bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-3">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
+                        Enter Candidate Details (Synced to Employee Directory &amp; All Dashboards)
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                        {manualCandidates.length} added
+                      </span>
                     </div>
-                    <textarea
-                      rows={2}
-                      value={targetEmailsText}
-                      onChange={(e) => setTargetEmailsText(e.target.value)}
-                      className="w-full bg-white dark:bg-[#121826] border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-900 dark:text-slate-200 focus:border-cyan-500 focus:outline-none"
-                      placeholder="e.g. user@enterprise.com, employee@company.com"
-                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Employee ID (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={manualForm.employee_id}
+                          onChange={(e) => setManualForm((p) => ({ ...p, employee_id: e.target.value }))}
+                          placeholder="e.g. EMP-1042"
+                          className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-200"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Full Name *
+                        </label>
+                        <input
+                          type="text"
+                          value={manualForm.name}
+                          onChange={(e) => setManualForm((p) => ({ ...p, name: e.target.value }))}
+                          placeholder="e.g. Priya Sharma"
+                          className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-200"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="block text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Email Address *
+                        </label>
+                        <input
+                          type="email"
+                          value={manualForm.email}
+                          onChange={(e) => setManualForm((p) => ({ ...p, email: e.target.value }))}
+                          placeholder="e.g. priya.sharma@company.com"
+                          className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-200"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Department *
+                        </label>
+                        <select
+                          value={manualForm.department}
+                          onChange={(e) => setManualForm((p) => ({ ...p, department: e.target.value }))}
+                          className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-200 cursor-pointer"
+                        >
+                          <option value="Retail Branch Operations">Retail Branch Operations</option>
+                          <option value="Treasury & Forex">Treasury &amp; Forex</option>
+                          <option value="Wealth & Private Banking">Wealth &amp; Private Banking</option>
+                          <option value="Corporate & Wholesale Banking">Corporate &amp; Wholesale Banking</option>
+                          <option value="IT & Cloud Infrastructure">IT &amp; Cloud Infrastructure</option>
+                          <option value="Credit & Risk Underwriting">Credit &amp; Risk Underwriting</option>
+                          <option value="Senior Leadership & CXO">Senior Leadership &amp; CXO</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Branch *
+                        </label>
+                        <input
+                          type="text"
+                          value={manualForm.branch}
+                          onChange={(e) => setManualForm((p) => ({ ...p, branch: e.target.value }))}
+                          placeholder="e.g. Bengaluru MG Road"
+                          className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-200"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Region *
+                        </label>
+                        <select
+                          value={manualForm.region}
+                          onChange={(e) => setManualForm((p) => ({ ...p, region: e.target.value }))}
+                          className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-200 cursor-pointer"
+                        >
+                          <option value="West">West</option>
+                          <option value="North">North</option>
+                          <option value="South">South</option>
+                          <option value="East">East</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                          Role *
+                        </label>
+                        <input
+                          type="text"
+                          value={manualForm.role}
+                          onChange={(e) => setManualForm((p) => ({ ...p, role: e.target.value }))}
+                          placeholder="e.g. Branch Manager"
+                          className="w-full bg-slate-50 dark:bg-[#0b0f19] border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-slate-200"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={handleAddManualCandidate}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-mono font-bold transition-all cursor-pointer shadow-xs"
+                      >
+                        <Plus size={13} />
+                        <span>Add Candidate to Queue</span>
+                      </button>
+                    </div>
+
+                    {manualCandidates.length > 0 && (
+                      <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800 max-h-36 overflow-y-auto">
+                        {manualCandidates.map((c) => (
+                          <div
+                            key={c.email}
+                            className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b0f19] border border-slate-200 dark:border-slate-800 text-[11px] font-mono"
+                          >
+                            <div className="truncate text-slate-800 dark:text-slate-200">
+                              <strong>{c.name}</strong> ({c.email}) • {c.department} • {c.branch} ({c.region}) • {c.role}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveManualCandidate(c.email)}
+                              className="text-rose-600 hover:text-rose-500 cursor-pointer shrink-0 p-0.5"
+                              title="Remove candidate"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -2751,32 +3295,54 @@ export default function RiskProfiling() {
               </div>
             </div>
 
-            {/* Bulk Action Button */}
-            {selectedIds.length > 0 && (
-              <div className="flex items-center gap-2.5 flex-wrap bg-slate-50 dark:bg-[#0b0f19] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800">
-                <span className="text-xs font-mono font-semibold text-cyan-700 dark:text-cyan-400">
-                  {selectedIds.length} employees selected
-                </span>
+            {/* Bulk & Directory Actions */}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {selectedIds.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap bg-slate-50 dark:bg-[#0b0f19] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800">
+                  <span className="text-xs font-mono font-semibold text-cyan-700 dark:text-cyan-400">
+                    {selectedIds.length} selected
+                  </span>
+                  <button
+                    onClick={() => {
+                      handleSyncCheckedRows();
+                      scrollToCockpit();
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95"
+                  >
+                    <Crosshair size={13} />
+                    <span>Target ({selectedIds.length})</span>
+                  </button>
+                  <button
+                    onClick={handleBulkAssign}
+                    disabled={isAssigning}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95"
+                  >
+                    <GraduationCap size={13} />
+                    <span>Bulk Remediation</span>
+                  </button>
+                  <button
+                    onClick={handleBulkDeleteEmployees}
+                    disabled={isDeletingEmployees}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95"
+                  >
+                    <Trash2 size={13} />
+                    <span>Delete Selected ({selectedIds.length})</span>
+                  </button>
+                </div>
+              )}
+
+              {isAdmin && totalEmployees > 0 && (
                 <button
-                  onClick={() => {
-                    handleSyncCheckedRows();
-                    scrollToCockpit();
-                  }}
-                  className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95"
+                  onClick={handleDeleteAllEmployees}
+                  disabled={isDeletingEmployees}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-600 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 hover:text-white font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50"
+                  title="Delete all employees from the directory"
                 >
-                  <Crosshair size={14} />
-                  <span>Target in Cockpit ({selectedIds.length})</span>
+                  <Trash2 size={13} />
+                  <span>Delete All</span>
                 </button>
-                <button
-                  onClick={handleBulkAssign}
-                  disabled={isAssigning}
-                  className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-95"
-                >
-                  <GraduationCap size={14} />
-                  <span>Bulk Remediation</span>
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {/* Filter Controls Bar */}
@@ -2991,37 +3557,50 @@ export default function RiskProfiling() {
 
                       {/* Action */}
                       <td className="p-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleSimulateRow(emp)}
-                            className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-600/20 hover:bg-blue-600 border border-blue-200 dark:border-blue-500/40 text-blue-700 dark:text-blue-300 hover:text-white font-mono text-[10px] font-bold tracking-wider transition-all cursor-pointer flex items-center gap-1 active:scale-95"
-                            title={`Simulate phishing attack against ${emp.name}`}
-                          >
-                            <Crosshair size={11} />
-                            <span>Simulate</span>
-                          </button>
+                        {isAdmin ? (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => handleSimulateRow(emp)}
+                              className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-600/20 hover:bg-blue-600 border border-blue-200 dark:border-blue-500/40 text-blue-700 dark:text-blue-300 hover:text-white font-mono text-[10px] font-bold tracking-wider transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                              title={`Simulate phishing attack against ${emp.name}`}
+                            >
+                              <Crosshair size={11} />
+                              <span>Simulate</span>
+                            </button>
 
-                          {emp.remediation_status === "CLEARED" ? (
+                            {emp.remediation_status === "CLEARED" ? (
+                              <button
+                                onClick={() => handleAssignSingle(emp)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-mono text-[10px] font-semibold transition-all cursor-pointer border border-slate-300 dark:border-slate-700"
+                              >
+                                Assign Training
+                              </button>
+                            ) : emp.remediation_status === "PENDING_ASSIGNMENT" ? (
+                              <button
+                                onClick={() => handleAssignSingle(emp)}
+                                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer shadow-sm"
+                              >
+                                Enroll LMS
+                              </button>
+                            ) : (
+                              <span className="text-[10px] font-mono text-cyan-600 dark:text-cyan-400 font-semibold flex items-center justify-end gap-1">
+                                <CheckCircle2 size={12} />
+                                Enrolled
+                              </span>
+                            )}
+
                             <button
-                              onClick={() => handleAssignSingle(emp)}
-                              className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-mono text-[10px] font-semibold transition-all cursor-pointer border border-slate-300 dark:border-slate-700"
+                              onClick={() => handleDeleteSingleEmployee(emp)}
+                              disabled={isDeletingEmployees}
+                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-600 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:text-white transition-all cursor-pointer disabled:opacity-50"
+                              title={`Delete ${emp.name}`}
                             >
-                              Assign Training
+                              <Trash2 size={12} />
                             </button>
-                          ) : emp.remediation_status === "PENDING_ASSIGNMENT" ? (
-                            <button
-                              onClick={() => handleAssignSingle(emp)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer shadow-sm"
-                            >
-                              Enroll LMS
-                            </button>
-                          ) : (
-                            <span className="text-[10px] font-mono text-cyan-600 dark:text-cyan-400 font-semibold flex items-center justify-end gap-1">
-                              <CheckCircle2 size={12} />
-                              Enrolled
-                            </span>
-                          )}
-                        </div>
+                          </div>
+                        ) : (
+                          <span className="text-[10px] font-mono text-slate-400">Read-Only</span>
+                        )}
                       </td>
                     </tr>
                   ))

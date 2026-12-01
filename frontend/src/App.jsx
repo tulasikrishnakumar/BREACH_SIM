@@ -24,7 +24,7 @@ import OrgRegister from "./pages/OrgRegister";
 
 
 const ProtectedRoute = ({ children }) => {
-  const { user, loading, logout } = useContext(AuthContext);
+  const { user, loading, logout, userRole, isLearner } = useContext(AuthContext);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains("dark"));
 
@@ -105,7 +105,16 @@ const ProtectedRoute = ({ children }) => {
             <div className="flex items-center gap-2 border-l border-slate-200 dark:border-slate-800 pl-4 h-4">
               <span className="w-1.5 h-1.5 rounded-sm bg-emerald-500 animate-pulse"></span>
               <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 tracking-wider uppercase">
-                {user?.name || "RoBlockSec"}
+                {user?.username || user?.name || "RoBlockSec"}
+              </span>
+              <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${
+                userRole === "admin"
+                  ? "bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/30"
+                  : userRole === "learner"
+                  ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30"
+                  : "bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-500/30"
+              }`}>
+                {userRole}
               </span>
               <span className="text-slate-300 dark:text-slate-700">|</span>
               <span className="text-[10px] font-semibold text-slate-500 tracking-widest uppercase">Live Session</span>
@@ -134,17 +143,19 @@ const ProtectedRoute = ({ children }) => {
               </div>
             </button>
 
-            {/* Documentation PDF shortcut */}
-            <a 
-              href={`${getApiBaseUrl()}/docs-pdf`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-2.5 h-8 rounded-sm border border-cyan-400/50 dark:border-cyan-500/30 bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 hover:bg-cyan-100 dark:hover:bg-cyan-500/20 hover:border-cyan-500 cursor-pointer transition-all duration-200 text-xs font-semibold"
-              title="Download Platform Documentation (PDF)"
-            >
-              <FileText size={13} className="text-cyan-600 dark:text-cyan-400" />
-              <span>Docs PDF</span>
-            </a>
+            {/* Documentation PDF shortcut (hidden for learners) */}
+            {!isLearner && (
+              <a 
+                href={`${getApiBaseUrl()}/docs-pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-2.5 h-8 rounded-sm border border-cyan-400/50 dark:border-cyan-500/30 bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 hover:bg-cyan-100 dark:hover:bg-cyan-500/20 hover:border-cyan-500 cursor-pointer transition-all duration-200 text-xs font-semibold"
+                title="Download Platform Documentation (PDF)"
+              >
+                <FileText size={13} className="text-cyan-600 dark:text-cyan-400" />
+                <span>Docs PDF</span>
+              </a>
+            )}
 
             {/* Profile settings shortcut */}
             <Link 
@@ -184,6 +195,14 @@ const ProtectedRoute = ({ children }) => {
   );
 };
 
+const NonLearnerRoute = ({ children }) => {
+  const { isLearner } = useContext(AuthContext);
+  if (isLearner) {
+    return <Navigate to="/lms-training" replace />;
+  }
+  return children;
+};
+
 import { ModalProvider } from "./context/ModalContext";
 
 function App() {
@@ -203,14 +222,14 @@ function App() {
             <Route path="/*" element={
               <ProtectedRoute>
                 <Routes>
-                  <Route path="/dashboard" element={<Home />} />
-                  <Route path="/phishing" element={<RiskProfiling />} />
-                  <Route path="/profile-risk" element={<RiskProfiling />} />
+                  <Route path="/dashboard" element={<NonLearnerRoute><Home /></NonLearnerRoute>} />
+                  <Route path="/phishing" element={<NonLearnerRoute><RiskProfiling /></NonLearnerRoute>} />
+                  <Route path="/profile-risk" element={<NonLearnerRoute><RiskProfiling /></NonLearnerRoute>} />
                   <Route path="/lms-training" element={<LmsTraining />} />
-                  <Route path="/reporter-analytics" element={<ReporterAnalytics />} />
-                  <Route path="/remediator" element={<Remediator />} />
-                  <Route path="/cxo-cohort" element={<CxoCohort />} />
-                  <Route path="/ciso-review" element={<CisoReview />} />
+                  <Route path="/reporter-analytics" element={<NonLearnerRoute><ReporterAnalytics /></NonLearnerRoute>} />
+                  <Route path="/remediator" element={<NonLearnerRoute><Remediator /></NonLearnerRoute>} />
+                  <Route path="/cxo-cohort" element={<NonLearnerRoute><CxoCohort /></NonLearnerRoute>} />
+                  <Route path="/ciso-review" element={<NonLearnerRoute><CisoReview /></NonLearnerRoute>} />
                   <Route path="/profile" element={<Profile />} />
                 </Routes>
               </ProtectedRoute>

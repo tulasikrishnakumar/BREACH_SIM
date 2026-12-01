@@ -1,4 +1,6 @@
 import random
+import secrets
+import string
 import io
 import csv
 import re
@@ -26,7 +28,8 @@ def invalidate_summary_cache():
 from app.database import SessionLocal
 from app.models.risk_profile import Employee
 from app.models.organization import Organization
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, require_admin
+from app.core.security import get_password_hash
 from app.websocket.manager import manager
 
 router = APIRouter()
@@ -471,11 +474,68 @@ def get_employees(
     }
 
 
+def _provision_learner_account(db: Session, emp: Employee):
+    """Create or update a learner-only login account for an LMS-enrolled employee and return (username, temp_password)."""
+    clean_email = (emp.email or "").strip().lower()
+    if not clean_email or "@" not in clean_email:
+        return None, None
+
+    alphabet = string.ascii_letters + string.digits
+    temp_password = "Lms@" + "".join(secrets.choice(alphabet) for _ in range(8))
+    hashed_pw = get_password_hash(temp_password)
+
+    existing = db.query(Organization).filter(Organization.email == clean_email).first()
+    if existing:
+        if (existing.role or "viewer").lower() == "learner":
+            if not existing.username:
+                base_uname = re.sub(r"[^a-zA-Z0-9_.-]", "", (emp.employee_id or clean_email.split("@")[0]).lower()) or "learner"
+                uname = base_uname
+                idx = 1
+                while db.query(Organization).filter(func.lower(Organization.username) == uname.lower(), Organization.id != existing.id).first():
+                    uname = f"{base_uname}{idx}"
+                    idx += 1
+                existing.username = uname
+            existing.hashed_password = hashed_pw
+            db.flush()
+            return existing.username, temp_password
+        return existing.username or clean_email, "(Use your existing portal password)"
+
+    base_uname = re.sub(r"[^a-zA-Z0-9_.-]", "", (emp.employee_id or clean_email.split("@")[0]).lower()) or "learner"
+    uname = base_uname
+    idx = 1
+    while db.query(Organization).filter(func.lower(Organization.username) == uname.lower()).first():
+        uname = f"{base_uname}{idx}"
+        idx += 1
+
+    base_org_name = (emp.name or clean_email.split("@")[0]).strip()
+    org_display = f"{base_org_name} (Learner)"
+    counter = 1
+    while db.query(Organization).filter(Organization.name == org_display).first():
+        org_display = f"{base_org_name} (Learner {counter})"
+        counter += 1
+
+    learner_user = Organization(
+        name=org_display,
+        username=uname,
+        email=clean_email,
+        hashed_password=hashed_pw,
+        role="learner",
+        first_name=base_org_name.split()[0] if base_org_name else None,
+        last_name=base_org_name.split()[-1] if base_org_name and " " in base_org_name else None,
+        is_email_verified=True,
+        auth_provider="local",
+    )
+    db.add(learner_user)
+    db.flush()
+    return uname, temp_password
+
+
 @router.post("/assign-remediation")
 def assign_remediation_training(
     payload: RemediationRequest,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin: Organization = Depends(require_admin)
 ):
     """
     Enrolls flagged repeat clickers / vulnerable employees into mandatory LMS remediation courses.
@@ -525,18 +585,24 @@ def assign_remediation_training(
             else:
                 existing_enr.status = "IN_PROGRESS"
 
-            # Construct personalized direct LMS access link
-            direct_course_link = f"{frontend_url}/training?employee_id={emp.id}&course_id={target_course.id}"
+            # Construct personalized direct LMS access link & learner portal login credentials
+            direct_course_link = f"{frontend_url}/lms-training?employee_id={emp.id}&course_id={target_course.id}"
+            login_url = f"{frontend_url}/login"
             if not sample_direct_link:
                 sample_direct_link = direct_course_link
 
-            # Generate HTML email notification
+            learner_username, learner_password = _provision_learner_account(db, emp)
+
+            # Generate HTML email notification including Username & Password
             email_html = template_lms_enrollment(
                 name=emp.name,
                 course_title=target_course.title,
                 course_code=target_course.code,
                 duration_mins=target_course.duration_mins,
-                course_link=direct_course_link
+                course_link=direct_course_link,
+                login_url=login_url,
+                username=learner_username,
+                password=learner_password,
             )
 
             # Schedule real-time email delivery via SMTP in background
@@ -580,7 +646,7 @@ class EmployeeBulkImportRequest(BaseModel):
 
 
 @router.post("/import-employees")
-def import_employees(payload: EmployeeBulkImportRequest, db: Session = Depends(get_db)):
+async def import_employees(payload: EmployeeBulkImportRequest, db: Session = Depends(get_db), current_admin: Organization = Depends(require_admin)):
     """
     Imports or synchronizes an employee Excel/CSV candidate directory.
     Matches by email, updating existing profiles or provisioning new employee records.
@@ -629,6 +695,8 @@ def import_employees(payload: EmployeeBulkImportRequest, db: Session = Depends(g
             imported += 1
 
     db.commit()
+    invalidate_summary_cache()
+    await manager.broadcast({"type": "employees_updated"})
     return {
         "success": True,
         "imported": imported,
@@ -639,7 +707,7 @@ def import_employees(payload: EmployeeBulkImportRequest, db: Session = Depends(g
 
 
 @router.post("/upload-file")
-async def upload_candidate_file(file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def upload_candidate_file(file: UploadFile = File(...), db: Session = Depends(get_db), current_admin: Organization = Depends(require_admin)):
     """
     High-scale, streaming multipart file ingester (Supports 35,000+ candidates).
     Processes .xlsx, .xls, and .csv files in 1,000-row chunks with O(1) in-memory
@@ -904,4 +972,57 @@ def export_ciso_audit_pdf(db: Session = Depends(get_db)):
         media_type="application/pdf",
         filename=f"Enterprise_CISO_Audit_Report_{timestamp}.pdf"
     )
+
+
+class EmployeeBulkDeleteRequest(BaseModel):
+    employee_ids: Optional[List[int]] = None
+    delete_all: bool = False
+
+
+def _delete_employees_by_ids(db: Session, emp_ids: List[int]) -> int:
+    if not emp_ids:
+        return 0
+    from app.models.cxo_cohort import CxoProfile
+    from app.models.remediator import RemediationAction
+    from app.models.reporter import ReportedEmail, ReporterLeaderboard
+
+    db.query(TrainingEnrollment).filter(TrainingEnrollment.employee_id.in_(emp_ids)).delete(synchronize_session=False)
+    db.query(CxoProfile).filter(CxoProfile.employee_id.in_(emp_ids)).delete(synchronize_session=False)
+    db.query(RemediationAction).filter(RemediationAction.employee_id.in_(emp_ids)).delete(synchronize_session=False)
+    db.query(ReportedEmail).filter(ReportedEmail.employee_id.in_(emp_ids)).delete(synchronize_session=False)
+    db.query(ReporterLeaderboard).filter(ReporterLeaderboard.employee_id.in_(emp_ids)).delete(synchronize_session=False)
+
+    deleted_count = db.query(Employee).filter(Employee.id.in_(emp_ids)).delete(synchronize_session=False)
+    db.commit()
+    invalidate_summary_cache()
+    return deleted_count
+
+
+@router.delete("/employees/{emp_id}")
+async def delete_single_employee(emp_id: int, db: Session = Depends(get_db), current_admin: Organization = Depends(require_admin)):
+    """Deletes a single employee and all associated dependent records."""
+    emp = db.query(Employee).filter(Employee.id == emp_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found.")
+    _delete_employees_by_ids(db, [emp_id])
+    await manager.broadcast({"type": "employees_updated"})
+    return {"success": True, "deleted_count": 1, "message": f"Deleted employee {emp.name} ({emp.employee_id})."}
+
+
+@router.post("/employees/bulk-delete")
+async def bulk_delete_employees(payload: EmployeeBulkDeleteRequest, db: Session = Depends(get_db), current_admin: Organization = Depends(require_admin)):
+    """Deletes selected employees or all employees at once."""
+    if payload.delete_all:
+        all_ids = [row[0] for row in db.query(Employee.id).all()]
+        deleted_count = _delete_employees_by_ids(db, all_ids)
+        await manager.broadcast({"type": "employees_updated"})
+        return {"success": True, "deleted_count": deleted_count, "message": f"Deleted all {deleted_count} employee record(s)."}
+
+    if not payload.employee_ids:
+        raise HTTPException(status_code=400, detail="No employee IDs provided for deletion.")
+
+    valid_ids = [row[0] for row in db.query(Employee.id).filter(Employee.id.in_(payload.employee_ids)).all()]
+    deleted_count = _delete_employees_by_ids(db, valid_ids)
+    await manager.broadcast({"type": "employees_updated"})
+    return {"success": True, "deleted_count": deleted_count, "message": f"Deleted {deleted_count} selected employee(s)."}
 

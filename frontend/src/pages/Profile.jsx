@@ -1,18 +1,76 @@
-import { useContext, useState, useEffect } from "react";
+import { useContext, useState, useEffect, useCallback } from "react";
 import { AuthContext } from "../context/AuthContext";
+import API from "../services/api";
 import { 
   Building, Mail, Phone, Shield, Key, Award, LogOut, Terminal, 
-  CheckCircle2, Edit3, Clipboard, RefreshCw, AlertCircle, Save, X 
+  CheckCircle2, Edit3, Clipboard, RefreshCw, AlertCircle, Save, X, UserCheck 
 } from "lucide-react";
 import ConfirmModal from "../components/ConfirmModal";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Profile() {
-  const { user, logout, updateProfile } = useContext(AuthContext);
+  const { user, logout, updateProfile, isAdmin, userRole, refreshUser } = useContext(AuthContext);
   const [apiKey, setApiKey] = useState("DCD-A8X9-K2L9-0823-1102");
   const [showKey, setShowKey] = useState(false);
   const [showConfirmLogout, setShowConfirmLogout] = useState(false);
-  const [activeTab, setActiveTab] = useState("identity"); // "identity" | "gateway"
+  const [activeTab, setActiveTab] = useState("identity"); // "identity" | "gateway" | "rbac"
+
+  // RBAC Escalation State
+  const [escalationRequests, setEscalationRequests] = useState([]);
+  const [myEscalationStatus, setMyEscalationStatus] = useState(null);
+  const [escalationReason, setEscalationReason] = useState("");
+  const [rbacLoading, setRbacLoading] = useState(false);
+  const [rbacMsg, setRbacMsg] = useState("");
+  const [rbacErr, setRbacErr] = useState("");
+
+  const fetchRbacState = useCallback(async () => {
+    try {
+      if (isAdmin) {
+        const res = await API.get("/auth/escalation-requests");
+        setEscalationRequests(res.data?.requests || []);
+      } else {
+        const res = await API.get("/auth/my-escalation-status");
+        setMyEscalationStatus(res.data || null);
+      }
+    } catch (_) {}
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (user) fetchRbacState();
+  }, [user, fetchRbacState]);
+
+  const handleRequestAdmin = async (e) => {
+    e.preventDefault();
+    setRbacErr("");
+    setRbacMsg("");
+    setRbacLoading(true);
+    try {
+      const res = await API.post("/auth/request-admin", { reason: escalationReason });
+      setRbacMsg(res.data?.message || "Admin escalation request submitted.");
+      setEscalationReason("");
+      fetchRbacState();
+    } catch (err) {
+      setRbacErr(err.response?.data?.detail || "Failed to submit escalation request.");
+    } finally {
+      setRbacLoading(false);
+    }
+  };
+
+  const handleReviewEscalation = async (reqId, action) => {
+    setRbacErr("");
+    setRbacMsg("");
+    setRbacLoading(true);
+    try {
+      const res = await API.post(`/auth/escalation-requests/${reqId}/review`, { action });
+      setRbacMsg(res.data?.message || `Request ${action}d.`);
+      await refreshUser();
+      await fetchRbacState();
+    } catch (err) {
+      setRbacErr(err.response?.data?.detail || "Failed to process escalation request.");
+    } finally {
+      setRbacLoading(false);
+    }
+  };
 
   // Edit form state
   const [isEditing, setIsEditing] = useState(false);
@@ -119,7 +177,7 @@ export default function Profile() {
       </div>
 
       {/* 🟢 TABS NAVIGATION */}
-      <div className="flex gap-2 border-b border-[var(--border)] pb-px">
+      <div className="flex gap-2 border-b border-[var(--border)] pb-px flex-wrap">
         <button
           onClick={() => setActiveTab("identity")}
           className={`px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider transition-all duration-200 border-b-2 cursor-pointer ${
@@ -141,6 +199,22 @@ export default function Profile() {
           style={{ borderTopLeftRadius: '6px', borderTopRightRadius: '6px' }}
         >
           [ Gateway Access Key ]
+        </button>
+        <button
+          onClick={() => { setActiveTab("rbac"); fetchRbacState(); }}
+          className={`px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider transition-all duration-200 border-b-2 cursor-pointer flex items-center gap-2 ${
+            activeTab === "rbac" 
+              ? "text-amber-600 dark:text-amber-400 border-amber-500 bg-amber-500/10" 
+              : "text-[var(--text-muted)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+          }`}
+          style={{ borderTopLeftRadius: '6px', borderTopRightRadius: '6px' }}
+        >
+          <span>[ Role &amp; Escalation ]</span>
+          {isAdmin && escalationRequests.filter((r) => r.status === "pending").length > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] leading-none">
+              {escalationRequests.filter((r) => r.status === "pending").length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -356,7 +430,7 @@ export default function Profile() {
                 </div>
               </div>
             </motion.div>
-          ) : (
+          ) : activeTab === "gateway" ? (
             <motion.div
               key="gateway-tab"
               initial={{ opacity: 0, y: 10 }}
@@ -404,6 +478,151 @@ export default function Profile() {
                     </button>
                   </div>
                 </div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="rbac-tab"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-6"
+            >
+              <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6 shadow-sm space-y-5">
+                <div className="flex items-center justify-between border-b border-[var(--border)] pb-4 flex-wrap gap-3">
+                  <div className="flex items-center gap-3">
+                    <UserCheck size={20} className="text-amber-500" />
+                    <div>
+                      <h2 className="text-base font-bold text-[var(--text-primary)]">RBAC Role &amp; Single-Admin Governance</h2>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        Username: <strong>{user?.username || "N/A"}</strong> • Active Role: <strong className="uppercase">{userRole}</strong>
+                      </p>
+                    </div>
+                  </div>
+                  <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase border ${
+                    isAdmin
+                      ? "bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/30"
+                      : "bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-500/30"
+                  }`}>
+                    {userRole}
+                  </span>
+                </div>
+
+                {rbacErr && (
+                  <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs">
+                    {rbacErr}
+                  </div>
+                )}
+                {rbacMsg && (
+                  <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs">
+                    {rbacMsg}
+                  </div>
+                )}
+
+                {!isAdmin ? (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)] text-xs text-[var(--text-secondary)] leading-relaxed">
+                      Only the single active <strong>Admin</strong> can launch simulations, import/delete employees, or modify platform configuration. You can request the current Admin to escalate and transfer the Admin role to your account below.
+                    </div>
+
+                    {myEscalationStatus?.has_request && (
+                      <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] text-xs space-y-1">
+                        <div className="font-bold text-[var(--text-primary)]">
+                          Latest Escalation Request Status:{" "}
+                          <span className={`uppercase ${
+                            myEscalationStatus.status === "pending"
+                              ? "text-amber-600"
+                              : myEscalationStatus.status === "approved"
+                              ? "text-emerald-600"
+                              : "text-rose-600"
+                          }`}>
+                            {myEscalationStatus.status}
+                          </span>
+                        </div>
+                        {myEscalationStatus.reason && (
+                          <div className="text-[var(--text-muted)]">Reason: {myEscalationStatus.reason}</div>
+                        )}
+                      </div>
+                    )}
+
+                    {myEscalationStatus?.status !== "pending" && (
+                      <form onSubmit={handleRequestAdmin} className="space-y-3">
+                        <div>
+                          <label className="block text-xs font-bold text-[var(--text-secondary)] mb-1">
+                            Reason for Admin Escalation Request
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={escalationReason}
+                            onChange={(e) => setEscalationReason(e.target.value)}
+                            placeholder="e.g. Taking over Q4 security operations and campaign management..."
+                            className="w-full p-3 rounded-xl border border-[var(--border)] bg-[var(--bg-input)] text-xs text-[var(--text-primary)]"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={rbacLoading}
+                          className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider cursor-pointer shadow-sm"
+                        >
+                          {rbacLoading ? "Submitting..." : "Request Admin Role"}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-900 dark:text-amber-200">
+                      <strong>Single-Admin Transfer Policy:</strong> Approving an escalation request will promote the requester to <strong>Admin</strong> and automatically transition your account to <strong>Analyst</strong> (read-only).
+                    </div>
+
+                    {escalationRequests.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border)] rounded-xl">
+                        No Admin escalation requests at this time.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {escalationRequests.map((req) => (
+                          <div key={req.id} className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="space-y-1 text-xs">
+                              <div className="font-bold text-[var(--text-primary)]">
+                                {req.requester_username} ({req.requester_email})
+                                <span className="ml-2 text-[10px] uppercase px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                  Current: {req.current_role}
+                                </span>
+                              </div>
+                              <div className="text-[var(--text-secondary)]">{req.reason}</div>
+                              <div className="text-[10px] text-[var(--text-muted)]">
+                                Status: <strong className="uppercase">{req.status}</strong>
+                              </div>
+                            </div>
+
+                            {req.status === "pending" && (
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={rbacLoading}
+                                  onClick={() => handleReviewEscalation(req.id, "approve")}
+                                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                                >
+                                  Approve &amp; Transfer
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={rbacLoading}
+                                  onClick={() => handleReviewEscalation(req.id, "reject")}
+                                  className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </motion.div>
           )}

@@ -1,10 +1,14 @@
 import { useState, useContext, useEffect, useRef } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
-import { ShieldCheck, Mail, Lock, CheckCircle, XCircle, Eye, EyeOff, Building2, AlertCircle, ArrowRight } from "lucide-react";
+import { ShieldCheck, Mail, Lock, CheckCircle, XCircle, Eye, EyeOff, Building2, AlertCircle, ArrowRight, User, Shield } from "lucide-react";
+import API from "../services/api";
 
 export default function OrgRegister() {
   const [companyName, setCompanyName] = useState("");
+  const [username, setUsername] = useState("");
+  const [role, setRole] = useState("viewer");
+  const [adminExists, setAdminExists] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -20,17 +24,24 @@ export default function OrgRegister() {
   const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [googleEmailInput, setGoogleEmailInput] = useState("");
   const [googleNameInput, setGoogleNameInput] = useState("");
+  const [googleUsernameInput, setGoogleUsernameInput] = useState("");
+  const [googlePasswordInput, setGooglePasswordInput] = useState("");
+  const [googleRoleInput, setGoogleRoleInput] = useState("viewer");
+  const [googleModalError, setGoogleModalError] = useState("");
 
   const hasGoogleClientId = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
   const { register, loginWithGoogle, user } = useContext(AuthContext);
   const navigate = useNavigate();
   const googleBtnRef = useRef(null);
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated & check if Admin slot is occupied
   useEffect(() => {
     if (user) {
-      navigate("/dashboard");
+      navigate(user.role === "learner" ? "/lms-training" : "/dashboard");
     }
+    API.get("/auth/admin-exists")
+      .then((res) => setAdminExists(Boolean(res.data?.admin_exists)))
+      .catch(() => {});
   }, [user, navigate]);
 
   // Password requirements checklist
@@ -104,7 +115,11 @@ export default function OrgRegister() {
     setSuccessMsg("");
 
     if (!companyName.trim()) {
-      setError("Please enter your organization or enterprise name.");
+      setError("Please enter your organization or display name.");
+      return;
+    }
+    if (!username.trim() || username.trim().length < 3 || !/^[a-zA-Z0-9_.-]+$/.test(username.trim())) {
+      setError("Please enter a valid username (min 3 chars; letters, numbers, '.', '_', '-' only).");
       return;
     }
     if (!isEmailValid) {
@@ -126,11 +141,11 @@ export default function OrgRegister() {
 
     setLoading(true);
     try {
-      await register(email.trim(), password, companyName.trim());
-      setSuccessMsg("Account registered successfully! Redirecting to security console...");
+      const data = await register(email.trim(), password, companyName.trim(), username.trim(), role);
+      setSuccessMsg(data?.message || "Account registered successfully! Redirecting to sign in...");
       setTimeout(() => {
-        navigate("/dashboard");
-      }, 1000);
+        navigate("/login");
+      }, 1500);
     } catch (err) {
       const detail = err.response?.data?.detail;
       if (typeof detail === "string") {
@@ -157,34 +172,48 @@ export default function OrgRegister() {
     }
   };
 
-  // Complete Google SSO from Modal
+  // Complete Google Registration from Modal (requires username, password, and role)
   const handleCompleteGoogleModal = async (e) => {
     e.preventDefault();
-    if (!googleEmailInput.trim()) return;
+    setGoogleModalError("");
+    const cleanEmail = googleEmailInput.trim().toLowerCase();
+    const cleanName = googleNameInput.trim();
+    const cleanUsername = googleUsernameInput.trim();
+
+    if (!cleanEmail || !emailPattern.test(cleanEmail)) {
+      setGoogleModalError("Please enter a valid Google email address.");
+      return;
+    }
+    if (!cleanName) {
+      setGoogleModalError("Please enter your enterprise or display name.");
+      return;
+    }
+    if (!cleanUsername || cleanUsername.length < 3 || !/^[a-zA-Z0-9_.-]+$/.test(cleanUsername)) {
+      setGoogleModalError("Username must be at least 3 characters (letters, numbers, '.', '_', '-' only).");
+      return;
+    }
+    if (
+      googlePasswordInput.length < 8 ||
+      !/[A-Z]/.test(googlePasswordInput) ||
+      !/[a-z]/.test(googlePasswordInput) ||
+      !/\d/.test(googlePasswordInput) ||
+      !/[@$!%*?&#_^~-]/.test(googlePasswordInput)
+    ) {
+      setGoogleModalError("Password must be 8+ chars with uppercase, lowercase, number, and special symbol.");
+      return;
+    }
 
     setLoading(true);
-    setError("");
     try {
-      const cleanEmail = googleEmailInput.trim().toLowerCase();
-      const name = googleNameInput.trim() || cleanEmail.split("@")[0].replace(".", " ").toUpperCase();
-      
-      const payloadObj = {
-        iss: "https://accounts.google.com",
-        sub: `google-${Date.now()}`,
-        email: cleanEmail,
-        email_verified: true,
-        name: name,
-        picture: `https://api.dicebear.com/7.x/initials/svg?seed=${cleanEmail}`,
-      };
-      const headerStr = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-      const payloadStr = btoa(JSON.stringify(payloadObj));
-      const simulatedCredential = `${headerStr}.${payloadStr}.signature_verified`;
-
-      await loginWithGoogle(simulatedCredential);
+      const data = await register(cleanEmail, googlePasswordInput, cleanName, cleanUsername, googleRoleInput);
       setShowGoogleModal(false);
-      navigate("/dashboard");
+      setSuccessMsg(data?.message || "Account registered successfully! Redirecting to sign in...");
+      setTimeout(() => {
+        navigate("/login");
+      }, 1500);
     } catch (err) {
-      setError(err.response?.data?.detail || "Google registration failed. Please try again.");
+      const detail = err.response?.data?.detail;
+      setGoogleModalError(typeof detail === "string" ? detail : "Google registration failed. Please check your details.");
     } finally {
       setLoading(false);
     }
@@ -257,7 +286,7 @@ export default function OrgRegister() {
           {/* Company Name */}
           <div className="space-y-1.5">
             <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center gap-2">
-              <Building2 size={12} className="text-purple-400" /> Enterprise / Bank Name
+              <Building2 size={12} className="text-purple-400" /> Enterprise / Display Name
             </label>
             <input
               type="text"
@@ -265,8 +294,48 @@ export default function OrgRegister() {
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
               className="w-full p-3 bg-[#020617] border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-purple-500 transition-colors"
-              placeholder="Apex Financial Group / Defense Org"
+              placeholder="Yes Bank / Security Operations"
             />
+          </div>
+
+          {/* Username */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center gap-2">
+              <User size={12} className="text-purple-400" /> Username
+            </label>
+            <input
+              type="text"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full p-3 bg-[#020617] border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-purple-500 transition-colors"
+              placeholder="e.g. ciso_admin or analyst_01"
+              autoComplete="username"
+            />
+          </div>
+
+          {/* RBAC Role Selector */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest flex items-center gap-2">
+              <Shield size={12} className="text-purple-400" /> Select Account Role
+            </label>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="w-full p-3 bg-[#020617] border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-purple-500 transition-colors cursor-pointer"
+            >
+              <option value="viewer">Viewer (Read-Only Dashboards &amp; Reports)</option>
+              <option value="analyst">Security Analyst (Read-Only &amp; Audit Export)</option>
+              <option value="learner">LMS Learner (Security Training Only)</option>
+              <option value="admin">
+                {adminExists ? "Admin (Requires Approval from Current Admin)" : "Admin (Full Control — Primary Slot Available)"}
+              </option>
+            </select>
+            {role === "admin" && adminExists && (
+              <p className="text-[11px] text-amber-400 leading-relaxed pt-1">
+                Note: The single Admin slot is currently occupied. Your account will be created as <strong>Viewer</strong> and an Admin escalation request will be sent to the current Admin.
+              </p>
+            )}
           </div>
 
           {/* Email Address */}
@@ -434,12 +503,12 @@ export default function OrgRegister() {
         </p>
       </div>
 
-      {/* Enterprise Google SSO Modal */}
+      {/* Enterprise Google Registration Modal */}
       {showGoogleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-[#0f172a] border border-slate-700 rounded-3xl p-7 max-w-sm w-full shadow-2xl relative">
-            <div className="flex flex-col items-center mb-5 text-center">
-              <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center mb-3 shadow-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in" style={{ backgroundColor: "rgba(15, 23, 42, 0.7)", backdropFilter: "blur(6px)" }}>
+          <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 rounded-3xl p-7 max-w-md w-full shadow-2xl relative">
+            <div className="flex flex-col items-center mb-4 text-center">
+              <div className="w-12 h-12 bg-white border border-slate-200 rounded-2xl flex items-center justify-center mb-3 shadow-md">
                 <svg className="w-6 h-6" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                   <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
@@ -447,40 +516,86 @@ export default function OrgRegister() {
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-bold text-white">Google Workspace Setup</h3>
-              <p className="text-xs text-slate-400 mt-1">Register instantly with corporate Google identity</p>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Register with Google Email</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Configure your username, password, and RBAC role</p>
             </div>
 
-            <form onSubmit={handleCompleteGoogleModal} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Google Work Email</label>
+            {googleModalError && (
+              <div className="p-3 mb-4 rounded-xl bg-rose-50 dark:bg-red-500/10 border border-rose-200 dark:border-red-500/30 text-rose-700 dark:text-red-400 text-xs">
+                {googleModalError}
+              </div>
+            )}
+
+            <form onSubmit={handleCompleteGoogleModal} className="space-y-3.5">
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest">Google Work / Gmail Address</label>
                 <input
                   type="email"
                   required
                   value={googleEmailInput}
                   onChange={(e) => setGoogleEmailInput(e.target.value)}
-                  className="w-full p-3 bg-[#020617] border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-purple-500"
-                  placeholder="analyst@enterprise.com"
+                  className="w-full p-2.5 bg-slate-50 dark:bg-[#020617] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-sm focus:outline-none focus:border-purple-500"
+                  placeholder="name@gmail.com"
                   autoFocus
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Organization / Full Name</label>
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest">Enterprise / Display Name</label>
                 <input
                   type="text"
+                  required
                   value={googleNameInput}
                   onChange={(e) => setGoogleNameInput(e.target.value)}
-                  className="w-full p-3 bg-[#020617] border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-purple-500"
-                  placeholder="Acme Security / Alex Morgan"
+                  className="w-full p-2.5 bg-slate-50 dark:bg-[#020617] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-sm focus:outline-none focus:border-purple-500"
+                  placeholder="Yes Bank / Alex Morgan"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest">Username</label>
+                  <input
+                    type="text"
+                    required
+                    value={googleUsernameInput}
+                    onChange={(e) => setGoogleUsernameInput(e.target.value)}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-[#020617] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-sm focus:outline-none focus:border-purple-500"
+                    placeholder="ciso_admin"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest">Role</label>
+                  <select
+                    value={googleRoleInput}
+                    onChange={(e) => setGoogleRoleInput(e.target.value)}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-[#020617] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-sm focus:outline-none focus:border-purple-500 cursor-pointer"
+                  >
+                    <option value="viewer">Viewer</option>
+                    <option value="analyst">Analyst</option>
+                    <option value="learner">LMS Learner</option>
+                    <option value="admin">{adminExists ? "Admin (Request)" : "Admin"}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-600 dark:text-slate-400 font-bold uppercase tracking-widest">Password (8+ chars, upper/lower/digit/symbol)</label>
+                <input
+                  type="password"
+                  required
+                  value={googlePasswordInput}
+                  onChange={(e) => setGooglePasswordInput(e.target.value)}
+                  className="w-full p-2.5 bg-slate-50 dark:bg-[#020617] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-sm focus:outline-none focus:border-purple-500"
+                  placeholder="••••••••••••"
                 />
               </div>
 
               <div className="pt-2 flex gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowGoogleModal(false)}
-                  className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                  onClick={() => { setShowGoogleModal(false); setGoogleModalError(""); }}
+                  className="flex-1 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -489,7 +604,7 @@ export default function OrgRegister() {
                   disabled={loading}
                   className="flex-1 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  {loading ? "Registering..." : "Continue"}
+                  {loading ? "Registering..." : "Register"}
                 </button>
               </div>
             </form>

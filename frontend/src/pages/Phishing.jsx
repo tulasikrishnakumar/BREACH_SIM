@@ -144,22 +144,32 @@ export default function Phishing() {
       .catch((err) => console.error("Summary Sync Error:", err));
   }, [campaignId, isPreviewOpen]);
 
-  // Load campaigns on mount
-  useEffect(() => {
+  // Load & real-time sync campaigns with DB
+  const syncCampaignsFromDb = () => {
     API.get("/dashboard/campaigns")
       .then((res) => {
-        setCampaigns(res.data);
-        if (!campaignId) {
-          const active = res.data.find(c => c.status === "active");
-          if (active) {
-            setCampaignId(active.id);
-          } else if (res.data.length > 0) {
-            setCampaignId(res.data[0].id);
-          }
+        const list = res.data || [];
+        setCampaigns(list);
+        if (list.length === 0) {
+          setCampaignId("");
+          setUsers([]);
+        } else if (!campaignId || !list.some((c) => String(c.id) === String(campaignId))) {
+          const active = list.find((c) => c.status === "active");
+          setCampaignId(active ? active.id : list[0].id);
         }
       })
       .catch((err) => console.error("Campaigns load error:", err));
-  }, []);
+  };
+
+  useEffect(() => {
+    syncCampaignsFromDb();
+    const intervalId = setInterval(syncCampaignsFromDb, 5000);
+    window.addEventListener("focus", syncCampaignsFromDb);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener("focus", syncCampaignsFromDb);
+    };
+  }, [campaignId]);
 
   // Sync campaign user details whenever campaignId changes
   useEffect(() => {
@@ -206,6 +216,14 @@ export default function Phishing() {
           try {
             const message = JSON.parse(event.data);
             const time = new Date().toLocaleTimeString();
+
+            if (message.type === "campaign_update" || message.type === "dispatch_complete" || message.type === "dispatch_paused" || message.type === "dispatch_resumed") {
+              syncCampaignsFromDb();
+              return;
+            }
+            if (message.type === "employees_updated" || message.type === "import_progress" || message.type === "import_complete") {
+              return;
+            }
 
             const logEntry = `[${time}] ${message.type.toUpperCase()} → ${message.email || message.tracking_id}`;
             if (message.type === "sent" && message.link) {

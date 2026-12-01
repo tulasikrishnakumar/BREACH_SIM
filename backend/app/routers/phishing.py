@@ -18,7 +18,7 @@ from app.models.event import Event
 from app.schemas.phishing import EmailSchema
 from app.services.email_service import get_template, send_email_async
 from app.websocket.manager import manager
-from app.core.dependencies import get_current_organization, get_db
+from app.core.dependencies import get_current_organization, get_db, require_admin
 from app.database import SessionLocal
 from app.models.organization import Organization
 from app.models.risk_profile import Employee
@@ -211,24 +211,25 @@ def check_email_diagnostics():
 
 
 # 🟢 SYNC SIMULATION EVENT TO RISK PROFILING (BLOCK 1)
-def sync_employee_phishing_event(db: Session, email: str, event_type: str, org_id: int = None):
+def sync_employee_phishing_event(db: Session, email: str, event_type: str, org_id: int = None, candidate_info: dict = None):
     try:
         if not email or "@" not in email:
             return
         clean_email = email.strip().lower()
+        info = candidate_info or {}
         emp = db.query(Employee).filter(Employee.email == clean_email).first()
         if not emp:
-            name_parts = clean_email.split("@")[0].replace(".", " ").replace("_", " ").title()
+            fallback_name = clean_email.split("@")[0].replace(".", " ").replace("_", " ").title()
             emp_id_num = random.randint(10000, 99999)
             emp = Employee(
                 organization_id=org_id or 1,
-                employee_id=f"EMP-{emp_id_num}",
-                name=name_parts,
+                employee_id=(info.get("employee_id") or "").strip() or f"EMP-{emp_id_num}",
+                name=(info.get("name") or "").strip() or fallback_name,
                 email=clean_email,
-                department="Retail Branch Operations",
-                branch="Mumbai BKC Flagship",
-                region="West",
-                role="Banking Officer",
+                department=(info.get("department") or "").strip() or "Unassigned",
+                branch=(info.get("branch") or "").strip() or "Unassigned",
+                region=(info.get("region") or "").strip() or "Unassigned",
+                role=(info.get("role") or "").strip() or "Staff",
                 risk_score=20.0,
                 risk_level="LOW",
                 simulations_sent=0,
@@ -241,6 +242,13 @@ def sync_employee_phishing_event(db: Session, email: str, event_type: str, org_i
             )
             db.add(emp)
             db.flush()
+        elif info:
+            if (info.get("employee_id") or "").strip(): emp.employee_id = info["employee_id"].strip()
+            if (info.get("name") or "").strip(): emp.name = info["name"].strip()
+            if (info.get("department") or "").strip(): emp.department = info["department"].strip()
+            if (info.get("branch") or "").strip(): emp.branch = info["branch"].strip()
+            if (info.get("region") or "").strip(): emp.region = info["region"].strip()
+            if (info.get("role") or "").strip(): emp.role = info["role"].strip()
 
         if event_type == "sent":
             emp.simulations_sent += 1
@@ -259,8 +267,80 @@ def sync_employee_phishing_event(db: Session, email: str, event_type: str, org_i
             emp.remediation_status = "PENDING_ASSIGNMENT"
             emp.risk_level = "CRITICAL"
         db.commit()
+        from app.routers.risk_profile import invalidate_summary_cache
+        invalidate_summary_cache()
     except Exception as e:
         print(f"[!] Warning: Failed to sync employee risk event: {e}")
+
+
+def ensure_employees_registered(db: Session, emails: list[str], org_id: int, candidates_map: dict = None):
+    """Ensure every targeted simulation candidate exists in the Employee directory with user-entered details immediately on launch."""
+    try:
+        clean_emails = list({e.strip().lower() for e in emails if e and "@" in e})
+        if not clean_emails:
+            return
+        cmap = candidates_map or {}
+        existing_rows = db.query(Employee).filter(Employee.email.in_(clean_emails)).all()
+        existing_map = {row.email.lower(): row for row in existing_rows if row.email}
+
+        new_employees = []
+        updated_any = False
+        for clean_email in clean_emails:
+            info = cmap.get(clean_email) or {}
+            if clean_email in existing_map:
+                emp = existing_map[clean_email]
+                if (info.get("employee_id") or "").strip():
+                    emp.employee_id = info["employee_id"].strip()
+                    updated_any = True
+                if (info.get("name") or "").strip():
+                    emp.name = info["name"].strip()
+                    updated_any = True
+                if (info.get("department") or "").strip():
+                    emp.department = info["department"].strip()
+                    updated_any = True
+                if (info.get("branch") or "").strip():
+                    emp.branch = info["branch"].strip()
+                    updated_any = True
+                if (info.get("region") or "").strip():
+                    emp.region = info["region"].strip()
+                    updated_any = True
+                if (info.get("role") or "").strip():
+                    emp.role = info["role"].strip()
+                    updated_any = True
+                continue
+
+            fallback_name = clean_email.split("@")[0].replace(".", " ").replace("_", " ").title()
+            emp_id_num = random.randint(10000, 99999)
+            new_employees.append(
+                Employee(
+                    organization_id=org_id or 1,
+                    employee_id=(info.get("employee_id") or "").strip() or f"EMP-{emp_id_num}",
+                    name=(info.get("name") or "").strip() or fallback_name,
+                    email=clean_email,
+                    department=(info.get("department") or "").strip() or "Unassigned",
+                    branch=(info.get("branch") or "").strip() or "Unassigned",
+                    region=(info.get("region") or "").strip() or "Unassigned",
+                    role=(info.get("role") or "").strip() or "Staff",
+                    risk_score=20.0,
+                    risk_level="LOW",
+                    simulations_sent=0,
+                    simulations_clicked=0,
+                    simulations_submitted=0,
+                    simulations_reported=0,
+                    is_repeat_clicker=False,
+                    remediation_status="CLEARED",
+                    created_at=datetime.utcnow()
+                )
+            )
+        if new_employees:
+            db.add_all(new_employees)
+        if new_employees or updated_any:
+            db.commit()
+            from app.routers.risk_profile import invalidate_summary_cache
+            invalidate_summary_cache()
+    except Exception as e:
+        db.rollback()
+        print(f"[!] Warning: Failed to pre-register simulation employees: {e}")
 
 
 
@@ -454,7 +534,7 @@ async def send_phishing(
     request: Request,
     data: EmailSchema,
     background_tasks: BackgroundTasks,
-    current_org: Organization = Depends(get_current_organization),
+    current_org: Organization = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     # 🟢 MULTI-TENANCY: Assign campaign to current organization or reuse existing
@@ -493,12 +573,26 @@ async def send_phishing(
     # 🟢 Use the Dynamic Tunnel URL
     base_url = tunnel.current_url
 
-    # 🟢 Clean, parse, and strictly validate email addresses
+    # 🟢 Clean, parse, and strictly validate email addresses & collect manual candidate details
+    candidates_map = {}
     raw_candidates = []
+    if data.candidates:
+        for c in data.candidates:
+            c_email = (c.email or "").strip()
+            if c_email:
+                raw_candidates.append(c_email)
+                candidates_map[c_email.lower()] = {
+                    "employee_id": c.employee_id,
+                    "name": c.name,
+                    "department": c.department,
+                    "branch": c.branch,
+                    "region": c.region,
+                    "role": c.role,
+                }
     for raw in data.emails:
         for addr in re.split(r'[,\s\n\r]+', raw):
             addr = addr.strip()
-            if addr:
+            if addr and addr.lower() not in {x.lower() for x in raw_candidates}:
                 raw_candidates.append(addr)
 
     if not raw_candidates:
@@ -553,6 +647,9 @@ async def send_phishing(
     campaign.dispatched_targets = len(sent_set)
     db.commit()
 
+    # Immediately register all targeted candidates in the Employee directory with their full details
+    ensure_employees_registered(db, emails_list, current_org.id, candidates_map=candidates_map)
+
     # If small test (<= 5 targets) in Turbo mode, execute synchronously for instant single-click test
     if mode == "turbo" and len(emails_list) <= 5:
         first_link = None
@@ -563,12 +660,14 @@ async def send_phishing(
             if not first_link:
                 first_link = click_link
 
-            html_content = get_template(data.template, email.split("@")[0], click_link)
+            c_info = candidates_map.get(email.lower()) or {}
+            recipient_display = (c_info.get("name") or "").strip() or email.split("@")[0]
+            html_content = get_template(data.template, recipient_display, click_link)
             html_content += f'<img src="{open_pixel}" width="1" height="1" style="display:block; border:0;" />'
 
             await send_email_async(email, data.subject, html_content)
             db.add(Event(campaign_id=campaign.id, organization_id=current_org.id, user_email=email, event_type="sent", ip_address="local"))
-            sync_employee_phishing_event(db, email, "sent", current_org.id)
+            sync_employee_phishing_event(db, email, "sent", current_org.id, candidate_info=c_info)
 
             # Update queue item to sent
             q_item = db.query(SimulationDispatchQueue).filter(
@@ -625,7 +724,7 @@ async def send_phishing(
 async def resume_campaign(
     campaign_id: int,
     background_tasks: BackgroundTasks,
-    current_org: Organization = Depends(get_current_organization),
+    current_org: Organization = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     """Resumes a paused or interrupted simulation campaign from its persistent queue."""
@@ -703,7 +802,7 @@ async def list_phishing_campaigns(current_org: Organization = Depends(get_curren
     return result
 
 @router.post("/campaign/create")
-async def create_new_campaign(data: CampaignCreateSchema, current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
+async def create_new_campaign(data: CampaignCreateSchema, current_org: Organization = Depends(require_admin), db: Session = Depends(get_db)):
     """Provisions a fresh simulation campaign for the organization."""
     if not data.name or not data.name.strip():
         raise HTTPException(status_code=400, detail="Campaign name cannot be empty.")
@@ -736,7 +835,7 @@ async def create_new_campaign(data: CampaignCreateSchema, current_org: Organizat
     }
 
 @router.post("/{campaign_id}/stop")
-async def stop_campaign(campaign_id: int, current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
+async def stop_campaign(campaign_id: int, current_org: Organization = Depends(require_admin), db: Session = Depends(get_db)):
     campaign = db.query(Campaign).filter(Campaign.id == campaign_id, Campaign.organization_id == current_org.id).first()
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
@@ -749,9 +848,10 @@ class BulkDeleteSchema(BaseModel):
     campaign_ids: list[int]
 
 @router.delete("/delete/all")
-async def delete_all_campaigns(current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
+async def delete_all_campaigns(current_org: Organization = Depends(require_admin), db: Session = Depends(get_db)):
     campaign_ids = [c.id for c in db.query(Campaign.id).filter(Campaign.organization_id == current_org.id).all()]
     if campaign_ids:
+        db.query(SimulationDispatchQueue).filter(SimulationDispatchQueue.campaign_id.in_(campaign_ids)).delete(synchronize_session=False)
         db.query(Event).filter(Event.campaign_id.in_(campaign_ids)).delete(synchronize_session=False)
         db.query(Credential).filter(Credential.campaign_id.in_(campaign_ids)).delete(synchronize_session=False)
         db.query(Campaign).filter(Campaign.id.in_(campaign_ids)).delete(synchronize_session=False)
@@ -761,9 +861,10 @@ async def delete_all_campaigns(current_org: Organization = Depends(get_current_o
     return {"status": "success", "message": "All campaigns deleted"}
 
 @router.post("/delete/bulk")
-async def delete_bulk_campaigns(data: BulkDeleteSchema, current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
+async def delete_bulk_campaigns(data: BulkDeleteSchema, current_org: Organization = Depends(require_admin), db: Session = Depends(get_db)):
     valid_ids = [c.id for c in db.query(Campaign.id).filter(Campaign.id.in_(data.campaign_ids), Campaign.organization_id == current_org.id).all()]
     if valid_ids:
+        db.query(SimulationDispatchQueue).filter(SimulationDispatchQueue.campaign_id.in_(valid_ids)).delete(synchronize_session=False)
         db.query(Event).filter(Event.campaign_id.in_(valid_ids)).delete(synchronize_session=False)
         db.query(Credential).filter(Credential.campaign_id.in_(valid_ids)).delete(synchronize_session=False)
         db.query(Campaign).filter(Campaign.id.in_(valid_ids)).delete(synchronize_session=False)
@@ -772,10 +873,11 @@ async def delete_bulk_campaigns(data: BulkDeleteSchema, current_org: Organizatio
     return {"status": "success", "message": f"{len(valid_ids)} campaigns deleted", "deleted_count": len(valid_ids)}
 
 @router.delete("/{campaign_id}")
-async def delete_campaign(campaign_id: int, current_org: Organization = Depends(get_current_organization), db: Session = Depends(get_db)):
+async def delete_campaign(campaign_id: int, current_org: Organization = Depends(require_admin), db: Session = Depends(get_db)):
     campaign = db.query(Campaign).filter(Campaign.id == campaign_id, Campaign.organization_id == current_org.id).first()
     if not campaign:
         raise HTTPException(status_code=404, detail="Campaign not found")
+    db.query(SimulationDispatchQueue).filter(SimulationDispatchQueue.campaign_id == campaign_id).delete(synchronize_session=False)
     db.query(Event).filter(Event.campaign_id == campaign_id).delete(synchronize_session=False)
     db.query(Credential).filter(Credential.campaign_id == campaign_id).delete(synchronize_session=False)
     db.delete(campaign)

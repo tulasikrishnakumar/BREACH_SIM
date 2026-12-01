@@ -95,15 +95,17 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
-  // Enterprise Registration
-  const register = async (email, password, companyName) => {
+  // Enterprise Registration (strictly requires username, email, password, role; redirects to login)
+  const register = async (email, password, companyName, username, role = "viewer") => {
     const res = await API.post("/auth/register", {
+      username: username.trim(),
       email: email.trim().toLowerCase(),
       password,
-      name: companyName ? companyName.trim() : email.split("@")[0],
+      name: companyName ? companyName.trim() : username.trim(),
+      role,
     });
 
-    // If access token returned, immediately store and login
+    // Only store token if backend explicitly issued one
     if (res.data?.access_token) {
       localStorage.setItem("token", res.data.access_token);
       if (res.data.user) {
@@ -113,11 +115,30 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
+  // Refresh current user profile & role
+  const refreshUser = useCallback(async () => {
+    try {
+      const meRes = await API.get("/auth/me");
+      setUser(meRes.data);
+      return meRes.data;
+    } catch (_) {
+      return null;
+    }
+  }, []);
+
   // Sign out
   const logout = useCallback(() => {
     API.post("/auth/logout").catch(() => {});
     localStorage.removeItem("token");
     sessionStorage.removeItem("token");
+    try {
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith("risk_")) localStorage.removeItem(k);
+      });
+      Object.keys(sessionStorage).forEach((k) => {
+        if (k.startsWith("phish_")) sessionStorage.removeItem(k);
+      });
+    } catch (_) {}
     setUser(null);
   }, []);
 
@@ -128,16 +149,24 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
+  const userRole = (user?.role || "viewer").toLowerCase();
+  const isAdmin = userRole === "admin";
+  const isLearner = userRole === "learner";
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        userRole,
+        isAdmin,
+        isLearner,
         login,
         loginWithGoogle,
         register,
         logout,
         loading,
         updateProfile,
+        refreshUser,
       }}
     >
       {children}

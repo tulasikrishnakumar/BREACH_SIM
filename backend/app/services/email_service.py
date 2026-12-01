@@ -84,7 +84,24 @@ def template_suspension(name, link):
     </html>
     """
 
-def template_lms_enrollment(name, course_title, course_code, duration_mins, course_link):
+def template_lms_enrollment(name, course_title, course_code, duration_mins, course_link, login_url=None, username=None, password=None):
+    credentials_block = ""
+    if username and password:
+        credentials_block = f"""
+          <div style="background: #0f172a; border: 1px solid #0284c7; border-radius: 8px; padding: 16px 20px; margin: 18px 0;">
+            <div style="font-size: 12px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">
+              Your LMS Portal Login Credentials
+            </div>
+            <div style="font-size: 13px; color: #e2e8f0; line-height: 1.8;">
+              <strong>Portal URL:</strong> <a href="{login_url or course_link}" style="color: #38bdf8;">{login_url or course_link}</a><br/>
+              <strong>Username:</strong> <code style="background: #1e293b; padding: 2px 6px; border-radius: 4px; color: #f8fafc;">{username}</code><br/>
+              <strong>Temporary Password:</strong> <code style="background: #1e293b; padding: 2px 6px; border-radius: 4px; color: #fbbf24;">{password}</code>
+            </div>
+            <div style="font-size: 11px; color: #94a3b8; margin-top: 8px;">
+              Note: This learner account grants access strictly to Security Training (LMS) and your completion certificates.
+            </div>
+          </div>
+        """
     return f"""
     <!DOCTYPE html>
     <html>
@@ -121,8 +138,8 @@ def template_lms_enrollment(name, course_title, course_code, duration_mins, cour
             <div class="course-title">{course_title}</div>
             <div class="course-meta">Code: {course_code} &bull; Duration: {duration_mins} Minutes &bull; Passing Score: 80% &bull; Certificate: SHA-256 Audit Seal</div>
           </div>
-
-          <p>Please launch the course and complete the brief quiz assessment to satisfy your training requirement.</p>
+          {credentials_block}
+          <p>Please sign in with your credentials above (or use the direct link below) and complete the brief quiz assessment to satisfy your training requirement.</p>
 
           <div class="btn-container">
             <a href="{course_link}" class="btn" target="_blank">Start Course &amp; Assessment &rarr;</a>

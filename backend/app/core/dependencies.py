@@ -43,3 +43,21 @@ def get_current_organization(token: Optional[str] = Depends(oauth2_scheme), db: 
         detail="Authentication required. Please sign in to access this resource.",
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+def require_admin(current_org: Organization = Depends(get_current_organization)) -> Organization:
+    if (current_org.role or "viewer").lower() != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required. Only the active Admin can perform changes.",
+        )
+    return current_org
+
+
+def require_non_learner(current_org: Organization = Depends(get_current_organization)) -> Organization:
+    if (current_org.role or "viewer").lower() == "learner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Learner accounts can only access Security Training (LMS).",
+        )
+    return current_org

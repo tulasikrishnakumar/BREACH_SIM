@@ -8,11 +8,11 @@ import ConfirmModal from "./ConfirmModal";
 
 export default function Sidebar({ isOpen, setIsOpen }) {
   const location = useLocation();
-  const { user, logout } = useContext(AuthContext);
+  const { user, logout, isLearner } = useContext(AuthContext);
   const { sandboxData, scannerData, ddosData } = useSecurity();
   const [showSignOutModal, setShowSignOutModal] = useState(false);
 
-  const navItems = [
+  const allNavItems = [
     { name: "Command Center", path: "/dashboard", icon: LayoutDashboard },
     { name: "Risk Profiling", path: "/profile-risk", icon: ShieldAlert, badge: "Live", badgeColor: "text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-500/15 border-cyan-300 dark:border-cyan-500/30" },
     { name: "Security Training", path: "/lms-training", icon: GraduationCap, badge: "LMS", badgeColor: "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/30" },
@@ -22,6 +22,10 @@ export default function Sidebar({ isOpen, setIsOpen }) {
     { name: "Compliance Review", path: "/ciso-review", icon: Building, badge: "Audit", badgeColor: "text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/15 border-indigo-300 dark:border-indigo-500/30" },
     { name: "Profile Settings", path: "/profile", icon: User }
   ];
+
+  const navItems = isLearner
+    ? allNavItems.filter((item) => item.path === "/lms-training" || item.path === "/profile")
+    : allNavItems;
 
   return (
     <>
@@ -76,21 +80,23 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
         {/* Sidebar Footer - Platform Docs & Sign Out */}
         <div className="mt-auto border-t border-slate-200 dark:border-[#253040] p-4 flex flex-col gap-2">
-          <a
-            href={`${getApiBaseUrl()}/docs-pdf`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full flex items-center justify-between px-3 py-2 bg-cyan-50 dark:bg-slate-900/40 border border-cyan-400/40 dark:border-cyan-500/30 hover:border-cyan-500 hover:bg-cyan-100 dark:hover:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:text-cyan-800 dark:hover:text-cyan-200 text-[13px] font-semibold transition-all cursor-pointer rounded-sm group"
-            title="Download RoBlockSec Technical Audit Documentation (PDF)"
-          >
-            <div className="flex items-center gap-2.5">
-              <FileText size={14} className="shrink-0 text-cyan-600 dark:text-cyan-400 group-hover:scale-110 transition-transform" />
-              <span>Platform Docs</span>
-            </div>
-            <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-400/30 dark:border-cyan-500/30">
-              PDF
-            </span>
-          </a>
+          {!isLearner && (
+            <a
+              href={`${getApiBaseUrl()}/docs-pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-between px-3 py-2 bg-cyan-50 dark:bg-slate-900/40 border border-cyan-400/40 dark:border-cyan-500/30 hover:border-cyan-500 hover:bg-cyan-100 dark:hover:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:text-cyan-800 dark:hover:text-cyan-200 text-[13px] font-semibold transition-all cursor-pointer rounded-sm group"
+              title="Download RoBlockSec Technical Audit Documentation (PDF)"
+            >
+              <div className="flex items-center gap-2.5">
+                <FileText size={14} className="shrink-0 text-cyan-600 dark:text-cyan-400 group-hover:scale-110 transition-transform" />
+                <span>Platform Docs</span>
+              </div>
+              <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-400/30 dark:border-cyan-500/30">
+                PDF
+              </span>
+            </a>
+          )}
 
           <button
             onClick={() => setShowSignOutModal(true)}
