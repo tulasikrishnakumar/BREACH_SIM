@@ -280,17 +280,20 @@ def export_pdf(campaign_id: str, current_org: Organization = Depends(get_current
     
     from reportlab.platypus import Image
     _current_dir = os.path.dirname(os.path.abspath(__file__))
-    logo_img_path = os.path.abspath(os.path.join(_current_dir, "..", "..", "..", "frontend", "public", "logo.png"))
-    if not os.path.exists(logo_img_path):
-        logo_img_path = os.path.abspath(os.path.join(_current_dir, "..", "..", "frontend", "public", "logo.png"))
-    if os.path.exists(logo_img_path):
-        logo_flowable = Image(logo_img_path, width=35, height=10)
+    logo_candidates = [
+        os.path.abspath(os.path.join(_current_dir, "..", "assets", "logo.png")),
+        os.path.abspath(os.path.join(_current_dir, "..", "..", "..", "frontend", "public", "logo.png")),
+        os.path.abspath(os.path.join(_current_dir, "..", "..", "frontend", "public", "logo.png")),
+    ]
+    logo_img_path = next((p for p in logo_candidates if os.path.exists(p)), "")
+    if logo_img_path:
+        logo_flowable = Image(logo_img_path, width=75, height=28)
         logo_flowable.hAlign = 'LEFT'
         
         # Place logo image and sub-header text
         logo_header_text = Paragraph("<font size='8' color='#64748B'><b>SECURE TACTICAL CONTROL CENTER // AUDIT LOG</b></font>", logo_style)
         header_table_data = [[logo_flowable, logo_header_text]]
-        header_table = Table(header_table_data, colWidths=[42, 400])
+        header_table = Table(header_table_data, colWidths=[85, 400])
         header_table.setStyle(TableStyle([
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
             ('LEFTPADDING', (0, 0), (-1, -1), 0),

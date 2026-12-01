@@ -13,6 +13,7 @@ from reportlab.platypus import (
     PageBreak,
     KeepTogether,
     HRFlowable,
+    Image,
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfgen import canvas
@@ -208,6 +209,20 @@ def generate_ciso_audit_pdf(summary: dict, repeat_offenders: list, output_path: 
     # =========================================================================
 
     org_name = summary.get("enterprise_name", "ENTERPRISE ORGANIZATION")
+
+    # Corporate Brand Logo Header (YES BANK / Enterprise Logo)
+    _current_dir = os.path.dirname(os.path.abspath(__file__))
+    logo_candidates = [
+        os.path.abspath(os.path.join(_current_dir, "..", "assets", "logo.png")),
+        os.path.abspath(os.path.join(_current_dir, "..", "..", "..", "frontend", "public", "logo.png")),
+        os.path.abspath(os.path.join(_current_dir, "..", "..", "frontend", "public", "logo.png")),
+    ]
+    logo_img_path = next((p for p in logo_candidates if os.path.exists(p)), "")
+    if logo_img_path:
+        logo_flowable = Image(logo_img_path, width=82, height=30)
+        logo_flowable.hAlign = 'LEFT'
+        story.append(logo_flowable)
+        story.append(Spacer(1, 8))
 
     # Header Badges
     badge_data = [

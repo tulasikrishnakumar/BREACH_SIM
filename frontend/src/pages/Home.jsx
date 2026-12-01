@@ -132,7 +132,7 @@ export default function Home() {
   if (securityScore < 75) { scoreColor = "text-amber-500"; scoreBg = "bg-amber-500"; }
   if (securityScore < 50) { scoreColor = "text-red-500"; scoreBg = "bg-red-500"; }
 
-  const generatePDF = () => {
+  const generatePDF = async () => {
     const doc = new jsPDF();
     const getNextY = (margin = 12, fallback = 25) => {
       if (doc.lastAutoTable && typeof doc.lastAutoTable.finalY === 'number') {
@@ -140,6 +140,19 @@ export default function Home() {
       }
       return fallback;
     };
+
+    try {
+      const logoImg = await new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = "/logo.png";
+      });
+      if (logoImg) {
+        doc.addImage(logoImg, "PNG", doc.internal.pageSize.width - 52, 8, 38, 14);
+      }
+    } catch (_) {}
     
     // Theme colors matching ReportLab PDF style
     const NAVY = [11, 19, 43];
