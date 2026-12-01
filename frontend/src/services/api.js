@@ -3,7 +3,7 @@ import { getApiBaseUrl } from "../config/apiConfig";
 
 const API = axios.create({
   baseURL: getApiBaseUrl(),
-  timeout: 30000,
+  timeout: 65000,
 });
 
 // 🟢 Enterprise Request Interceptor: Attach Bearer token to all outgoing requests

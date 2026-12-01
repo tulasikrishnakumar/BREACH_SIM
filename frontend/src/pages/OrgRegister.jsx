@@ -393,28 +393,28 @@ export default function OrgRegister() {
 
             {/* Password checklist */}
             {password && (
-              <div className="bg-[#1e293b]/70 p-3 rounded-xl border border-slate-800 space-y-1.5 mt-2">
-                <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Password Strength</p>
+              <div className="bg-slate-50 dark:bg-[#1e293b]/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 mt-2">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">Password Strength</p>
                 <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                   <div className="flex items-center gap-1.5">
-                    {pwdRequirements.length ? <CheckCircle className="text-emerald-400 shrink-0" size={12} /> : <XCircle className="text-slate-500 shrink-0" size={12} />}
-                    <span className={pwdRequirements.length ? "text-slate-200" : "text-slate-500"}>8+ chars</span>
+                    {pwdRequirements.length ? <CheckCircle className="text-emerald-600 dark:text-emerald-400 shrink-0" size={13} /> : <XCircle className="text-slate-400 dark:text-slate-500 shrink-0" size={13} />}
+                    <span className={pwdRequirements.length ? "text-emerald-700 dark:text-emerald-300 font-medium" : "text-slate-500 dark:text-slate-400"}>8+ chars</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {pwdRequirements.uppercase ? <CheckCircle className="text-emerald-400 shrink-0" size={12} /> : <XCircle className="text-slate-500 shrink-0" size={12} />}
-                    <span className={pwdRequirements.uppercase ? "text-slate-200" : "text-slate-500"}>Uppercase (A-Z)</span>
+                    {pwdRequirements.uppercase ? <CheckCircle className="text-emerald-600 dark:text-emerald-400 shrink-0" size={13} /> : <XCircle className="text-slate-400 dark:text-slate-500 shrink-0" size={13} />}
+                    <span className={pwdRequirements.uppercase ? "text-emerald-700 dark:text-emerald-300 font-medium" : "text-slate-500 dark:text-slate-400"}>Uppercase (A-Z)</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {pwdRequirements.lowercase ? <CheckCircle className="text-emerald-400 shrink-0" size={12} /> : <XCircle className="text-slate-500 shrink-0" size={12} />}
-                    <span className={pwdRequirements.lowercase ? "text-slate-200" : "text-slate-500"}>Lowercase (a-z)</span>
+                    {pwdRequirements.lowercase ? <CheckCircle className="text-emerald-600 dark:text-emerald-400 shrink-0" size={13} /> : <XCircle className="text-slate-400 dark:text-slate-500 shrink-0" size={13} />}
+                    <span className={pwdRequirements.lowercase ? "text-emerald-700 dark:text-emerald-300 font-medium" : "text-slate-500 dark:text-slate-400"}>Lowercase (a-z)</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {pwdRequirements.number ? <CheckCircle className="text-emerald-400 shrink-0" size={12} /> : <XCircle className="text-slate-500 shrink-0" size={12} />}
-                    <span className={pwdRequirements.number ? "text-slate-200" : "text-slate-500"}>Digit (0-9)</span>
+                    {pwdRequirements.number ? <CheckCircle className="text-emerald-600 dark:text-emerald-400 shrink-0" size={13} /> : <XCircle className="text-slate-400 dark:text-slate-500 shrink-0" size={13} />}
+                    <span className={pwdRequirements.number ? "text-emerald-700 dark:text-emerald-300 font-medium" : "text-slate-500 dark:text-slate-400"}>Digit (0-9)</span>
                   </div>
                   <div className="flex items-center gap-1.5 col-span-2">
-                    {pwdRequirements.specialChar ? <CheckCircle className="text-emerald-400 shrink-0" size={12} /> : <XCircle className="text-slate-500 shrink-0" size={12} />}
-                    <span className={pwdRequirements.specialChar ? "text-slate-200" : "text-slate-500"}>Special symbol (@$!%*?&#)</span>
+                    {pwdRequirements.specialChar ? <CheckCircle className="text-emerald-600 dark:text-emerald-400 shrink-0" size={13} /> : <XCircle className="text-slate-400 dark:text-slate-500 shrink-0" size={13} />}
+                    <span className={pwdRequirements.specialChar ? "text-emerald-700 dark:text-emerald-300 font-medium" : "text-slate-500 dark:text-slate-400"}>Special symbol (@$!%*?&#)</span>
                   </div>
                 </div>
               </div>
